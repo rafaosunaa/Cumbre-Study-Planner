@@ -2,6 +2,24 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { initial, blank, add, sum, validate, done } from "../src/model.ts";
 import { simulate } from "../src/planner.ts";
+import { starter, locationAt, equip, wallet } from "../src/expedition.ts";
+test("la expedición conserva el historial y cobra una sola vez por pieza", () => {
+  const s = setup();
+  s.log.push({ id: "walk", g: s.goals[0].id, q: 1, date, m: 25 });
+  const t = trail(s, date);
+  assert.equal(t.coins, 15);
+  assert.equal(locationAt(t.xp).altitude, 175);
+  assert.equal(locationAt(100).index, 1);
+  assert.equal(locationAt(600).route, 1);
+  assert.equal(locationAt(600).altitude, 0);
+  assert.throws(() => equip(starter, "fox", t));
+  assert.throws(() => equip(starter, "crown", { coins: 100, level: 2 }));
+  const h = equip(starter, "mint", t);
+  assert.equal(wallet(h, t), 5);
+  assert.deepEqual(equip(h, "mint", t), h);
+  assert.deepEqual(trail({ ...s, explorer: h }, date), t);
+  assert.deepEqual(starter.owned, []);
+});
 const date = "2027-03-28";
 function setup(total = 240, cap = 300) {
   const s = initial();

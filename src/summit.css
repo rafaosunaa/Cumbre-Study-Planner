@@ -42,7 +42,6 @@ body {
 }
 h1,
 h2,
-.journey strong,
 .passport h3,
 .summary strong,
 .focus h1 {
@@ -211,8 +210,6 @@ dialog::backdrop {
 .passport h3,
 .j-meta,
 .j-meta span,
-.j-meter,
-.j-link,
 .xp-toast {
   display: flex;
   align-items: center;
@@ -308,50 +305,6 @@ dialog::backdrop {
 .app .month button.active small {
   color: inherit;
 }
-.journey {
-  --paper: #f6e8cd;
-  width: 100%;
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding: 0;
-  display: block;
-  text-align: left;
-  background: var(--paper);
-  border: 1px solid #78552726;
-  border-radius: 20px;
-  margin: 0 0 23px;
-  color: #183e33;
-  container-type: inline-size;
-}
-.dark .journey {
-  --paper: #20383b;
-  border-color: #516962;
-  color: var(--fg);
-}
-.journey:hover {
-  background: var(--paper);
-  color: #183e33;
-}
-.dark .journey:hover {
-  color: var(--fg);
-}
-.journey .scenery {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 68%;
-  height: 100%;
-  z-index: -1;
-  pointer-events: none;
-}
-.j-copy {
-  display: block;
-  position: relative;
-  padding: 26px 0 28px 3.4%;
-  width: 44%;
-  max-width: 510px;
-}
 .j-meta {
   font-size: 13px;
   gap: 18px;
@@ -372,69 +325,6 @@ dialog::backdrop {
 }
 .j-meta span + span svg {
   fill: currentColor;
-}
-.journey strong {
-  display: block;
-  font-size: clamp(30px, 3.55cqw, 48px);
-  line-height: 1.1;
-  margin: 15px 0 8px;
-}
-.j-hint {
-  font-weight: 480;
-  display: block;
-  max-width: 38ch;
-  line-height: 1.42;
-  font-size: 14px;
-}
-.j-meter {
-  margin-top: 18px;
-  font-size: 12px;
-  gap: 14px;
-  max-width: 330px;
-  font-variant-numeric: tabular-nums;
-}
-.j-meter progress {
-  appearance: none;
-  flex: 1;
-  min-width: 0;
-  height: 8px;
-  overflow: hidden;
-  border-radius: 12px;
-  border: 0;
-  background: #19382a25;
-  accent-color: var(--rust);
-}
-.dark .j-meter progress {
-  background: #ffffff25;
-}
-.j-meter progress::-webkit-progress-bar {
-  background: transparent;
-}
-.j-meter progress::-webkit-progress-value {
-  background: var(--rust);
-  border-radius: 8px;
-  transition: width 0.6s;
-}
-.j-meter progress::-moz-progress-bar {
-  background: var(--rust);
-}
-.j-link {
-  position: absolute;
-  bottom: 15px;
-  right: 19px;
-  color: #fff6e2;
-  font-size: 13px;
-  background: #113629e6;
-  padding: 7px 12px;
-  border: 1px solid #ffffff50;
-  border-radius: 22px;
-}
-.j-link svg {
-  width: 16px;
-}
-.journey:hover .j-link {
-  background: #faf1d8;
-  color: #173c34;
 }
 .passport h3 {
   margin: 25px 0 14px;
@@ -539,58 +429,6 @@ dialog::backdrop {
     height: 32px;
   }
 }
-@container (max-width:850px) {
-  .journey .scenery {
-    width: 64%;
-    mask-image: linear-gradient(to right, transparent 4%, #000 38%);
-    height: 100%;
-  }
-  .j-copy {
-    width: 49%;
-    padding-block: 22px;
-  }
-  .j-meta {
-    gap: 9px;
-  }
-  .journey strong {
-    font-size: 28px;
-  }
-  .j-hint {
-    font-size: 13px;
-  }
-}
-@container (max-width:670px) {
-  .journey .scenery {
-    width: 100%;
-    height: auto;
-    top: auto;
-    bottom: 0;
-    aspect-ratio: 760/260;
-    mask-image: linear-gradient(transparent, #000 38%);
-  }
-  .j-copy {
-    width: auto;
-    max-width: none;
-    padding: 16px 18px 33cqw;
-  }
-  .journey strong {
-    margin: 10px 0 6px;
-    font-size: 29px;
-  }
-  .j-hint {
-    max-width: 100%;
-  }
-  .j-meter {
-    margin-top: 12px;
-  }
-  .j-link {
-    bottom: 10px;
-    right: auto;
-    left: 15px;
-    font-size: 12px;
-    padding: 5px 10px;
-  }
-}
 @media (max-width: 800px) {
   main {
     padding-top: 14px;
@@ -610,10 +448,7 @@ dialog::backdrop {
   header .primary {
     padding: 8px 11px;
   }
-  .journey {
-    margin-bottom: 18px;
-    border-radius: 15px;
-  }
+
   .summary > div:first-child {
     display: block;
   }

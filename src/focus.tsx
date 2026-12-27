@@ -1,3 +1,8 @@
+import { Landscape } from "./landscape.tsx";
+import { starter } from "./expedition.ts";
+import { trail } from "./trail.ts";
+import { today } from "./model.ts";
+import { useMemo } from "react";
 import { FileLink } from "./courses.tsx";
 import { useEffect, useState } from "react";
 import type { State, Slot } from "./model.ts";
@@ -80,6 +85,11 @@ export function Focus({
   );
   const left = Math.ceil((limit - elapsed) / 1000),
     total = timer.studied + (timer.rest ? 0 : elapsed);
+  const day = today();
+  const stats = useMemo(() => trail(s, day), [s, day]);
+  const projected =
+    Math.min(Math.max(0, 120 - stats.minutes), total / 60000) +
+    (total > 0 && !stats.earned ? 10 : 0);
   const goal = s.goals.find((g) => g.id === x.g)!;
   const material = s.materials.find((m) => m.id === goal.materialId);
   const prior = s.log
@@ -100,9 +110,31 @@ export function Focus({
   }
   return (
     <div className="focus">
-      <h2>
-        {goal.subject} · {goal.name}
-      </h2>
+      {!s.hideTrail && (
+        <>
+          <div className="map-view">
+            <Landscape
+              h={s.explorer ?? starter}
+              xp={stats.xp + projected}
+              preview
+              walking={!!timer.start && !!left && !timer.rest}
+              rest={timer.rest}
+            />
+          </div>
+          <small className="projection">
+            {timer.rest
+              ? "Descanso en el campamento"
+              : timer.minutes
+                ? "Avance previsto · +" +
+                  Math.floor(projected) +
+                  " XP al registrar"
+                : (s.explorer?.name ?? starter.name) +
+                  " · Nivel " +
+                  stats.level}
+          </small>
+        </>
+      )}
+      <h2>{[goal.subject, goal.name].filter(Boolean).join(" · ")}</h2>
       <p>{rangeLabel(s, x)}</p>
       {material && (
         <FileLink

@@ -1,0 +1,844 @@
+@import "@fontsource/jersey-10/latin-400.css";
+.app {
+  --pixel: "Jersey 10", monospace;
+  --surface: #f9f4e7;
+  --bg: #fffaf0;
+  --side: #f3ecdb;
+  --line: #ded3b9;
+  --fg: #142f26;
+  --muted: #576557;
+  --light: #e4e9cd;
+  --edge: #ae9e79;
+  --night: #102e27;
+  --shine: #ffe7a7;
+}
+.app.dark {
+  --surface: #0c211f;
+  --bg: #18332e;
+  --side: #203e37;
+  --line: #425b51;
+  --fg: #fff3d4;
+  --muted: #c0d0bd;
+  --light: #274d40;
+  --edge: #496e5e;
+}
+.app main {
+  max-width: 1390px;
+  padding-top: 16px;
+}
+.app header {
+  margin-bottom: 15px;
+}
+.app header h1,
+.app h2,
+.app .summary strong,
+.app .now h2,
+.app .passport h3,
+.app .missions h3,
+.app .store-header h3,
+.app .expedition h3 {
+  font-family: "DM Sans", sans-serif;
+  font-weight: 850;
+  letter-spacing: -0.04em;
+}
+.app header h1 {
+  font-size: clamp(28px, 3.8vw, 48px);
+}
+.app .today-date {
+  border-left: 2px solid var(--edge);
+  padding-left: 17px;
+  font-size: 16px;
+}
+.today-date b {
+  display: none;
+}
+.app aside {
+  background: #102e27;
+  border-right: 3px solid #263d2a;
+}
+.app aside h2 .brand {
+  font: 400 40px/1 var(--pixel);
+  letter-spacing: 0.3px;
+  color: #ffedc9;
+}
+.app aside h2 .brand svg {
+  border: none;
+  width: 47px;
+  height: 44px;
+}
+.app aside button.active {
+  background: #f4eac6;
+  color: #102e27;
+}
+.app aside button.active svg {
+  color: #102e27;
+}
+.app button,
+.app a,
+.app .primary,
+.app input,
+.app select,
+.app textarea {
+  border-radius: 7px;
+}
+.app button.primary {
+  box-shadow:
+    inset 0 -3px #0003,
+    inset 0 2px #ffffff38;
+  font-weight: 760;
+}
+.app button.primary:active {
+  box-shadow: inset 0 3px #0002;
+}
+.app section,
+.app dialog,
+.app .guide-list {
+  border-radius: 11px;
+  border-color: var(--line);
+}
+.app dialog {
+  border: 2px solid var(--edge);
+}
+.app section:not(.coach) {
+  box-shadow: 0 3px 0 #59431a0a;
+}
+.app .now {
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--rust);
+}
+.app .now .pixel-book {
+  width: 74px;
+  height: 64px;
+  float: right;
+  margin: 0 0 8px 15px;
+  transform: rotate(5deg);
+  filter: drop-shadow(0 4px #54290425);
+}
+.app .now h2 {
+  font-size: 26px;
+}
+.app .now > small {
+  font-size: 12px;
+}
+.app .summary {
+  padding-bottom: 12px;
+}
+.app .summary strong {
+  font-size: 20px;
+}
+.camp {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid var(--night);
+  margin-bottom: 18px;
+  background: var(--night);
+  box-shadow: 0 3px #50421b22;
+}
+.camp .journey,
+.map-view {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 2.5;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: #263f39;
+  overflow: hidden;
+}
+.app .camp .journey:focus-visible {
+  outline-offset: -4px;
+  outline-color: var(--shine);
+}
+.terrain,
+.backdrop {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+}
+.backdrop {
+  background: url("./sierra.png") center/100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+.mountain-1 .backdrop {
+  filter: hue-rotate(-34deg) saturate(1.2);
+}
+.mountain-2 .backdrop {
+  filter: hue-rotate(35deg) saturate(0.72) brightness(1.08);
+}
+.dark .terrain .backdrop {
+  filter: brightness(0.58) saturate(0.82) hue-rotate(18deg);
+}
+.dark .terrain:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(#1b1b6377, #182e6033 70%, #1d103333);
+}
+.lamps,
+.embers {
+  position: absolute;
+  display: block;
+  z-index: 1;
+  pointer-events: none;
+}
+.lamps {
+  right: 4%;
+  top: 19%;
+  width: 7%;
+  height: 8%;
+  background: radial-gradient(ellipse, #ffbd4f66, transparent 70%);
+  mix-blend-mode: screen;
+}
+.embers {
+  left: 12.4%;
+  top: 78%;
+  width: 3.3%;
+  height: 9%;
+  background: radial-gradient(
+    ellipse,
+    #ffed93dd,
+    #ff921460 52%,
+    transparent 70%
+  );
+  animation: flicker 0.8s steps(3) infinite alternate;
+  transform-origin: bottom;
+}
+.hud {
+  background: #112e26f5;
+  box-shadow:
+    0 0 0 2px #14271f,
+    0 3px 0 2px #1614055c;
+  border: 2px solid #dbc486;
+  border-radius: 6px;
+  color: #fff4d8;
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 3;
+  line-height: 1.04;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 8px 12px;
+}
+.hud svg {
+  color: #ffd76e;
+}
+.hud.purse {
+  top: 5%;
+  right: 2%;
+  gap: 6px;
+}
+.purse .coin {
+  margin-left: 7px;
+}
+.purse svg:first-child {
+  color: #fb823a;
+  fill: #f4ac43;
+}
+.hud.player {
+  left: 2%;
+  top: 5%;
+  padding: 8px 12px 8px 7px;
+  text-align: left;
+  gap: 10px;
+}
+.player > .sprite {
+  width: 62px;
+  height: 62px;
+  border-radius: 3px;
+  background: #446654;
+  box-shadow: inset 0 0 0 2px #839176;
+}
+.player > span {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 9px;
+  min-width: 145px;
+}
+.player b {
+  font: normal 27px/0.95 var(--pixel);
+  max-width: 15ch;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  letter-spacing: 0.4px;
+}
+.player > span > span {
+  font-size: 13px;
+  color: var(--shine);
+}
+.hud small {
+  color: #fff3cd;
+  font-size: 11px;
+  grid-column: 1/-1;
+}
+.player .bar-xp {
+  display: block;
+  grid-column: 1/-1;
+  background: #4f5948;
+  margin: 5px 0 4px;
+  height: 10px;
+  overflow: hidden;
+  position: relative;
+  border-radius: 2px;
+}
+.bar-xp span {
+  display: block;
+  background: linear-gradient(#ffe785 20%, #ffc249 20% 75%, #cc8119 75%);
+  height: 100%;
+  transition: width 0.6s;
+}
+.bar-xp:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(10% - 2px),
+    #192d21 calc(10% - 2px) 10%
+  );
+}
+.hud.place {
+  bottom: 4%;
+  right: 2%;
+  font-size: 14px;
+  gap: 7px;
+  padding: 7px 10px;
+}
+.walker {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  height: clamp(45px, 31%, 155px);
+  aspect-ratio: 35/42;
+  display: block;
+  z-index: 2;
+}
+.walker > .sprite,
+.mannequin .sprite,
+.sample .sprite {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(1px 2px 0 #120e1c44);
+}
+.walker .pointer {
+  position: absolute;
+  left: 40%;
+  top: -15%;
+  width: 22%;
+  height: 10%;
+  color: white;
+  text-shadow: 1px 2px 0 black;
+  font: 24px/1 var(--pixel);
+  filter: drop-shadow(1px 2px 0 #432509);
+}
+.walker:not(.resting) .pointer:before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #fff4b7;
+  clip-path: polygon(0 0, 50% 100%, 100% 0, 75% 0, 50% 50%, 25% 0);
+}
+.footprint {
+  position: absolute;
+  bottom: -3%;
+  width: 80%;
+  height: 10%;
+  border-radius: 100%;
+  left: 5%;
+  background: #38271b70;
+}
+.pet {
+  width: 48%;
+  height: 42%;
+  position: absolute;
+  bottom: 0;
+  left: -42%;
+  filter: drop-shadow(1px 2px 0 #40281966);
+}
+.pet.bird {
+  bottom: 53%;
+  width: 39%;
+  left: -35%;
+  animation: float-bird 2.6s ease-in-out infinite alternate;
+}
+.walker.resting .sprite {
+  transform-origin: bottom;
+  transform: scale(0.88) translateY(3%);
+}
+.walking .foot-a,
+.walking .foot-b,
+.walking .staff {
+  transform-origin: 50% 70%;
+  animation: hike 0.4s steps(4) infinite alternate;
+}
+.walking .foot-b,
+.walking .staff {
+  animation-delay: -0.4s;
+}
+.walking .hiker-body {
+  animation: stride 0.2s steps(2) infinite alternate;
+}
+@keyframes hike {
+  from {
+    transform: rotate(-17deg);
+  }
+  to {
+    transform: rotate(23deg);
+  }
+}
+@keyframes stride {
+  to {
+    transform: translateY(-1px);
+  }
+}
+@keyframes float-bird {
+  to {
+    transform: translateY(-17%);
+  }
+}
+@keyframes flicker {
+  to {
+    opacity: 0.52;
+    transform: scale(0.8, 1.3);
+  }
+}
+.coin {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  shape-rendering: crispEdges;
+}
+.camp-menu {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr 1fr 0.85fr;
+  gap: 0;
+  background: var(--night);
+  padding: 4px 0;
+}
+.camp-menu button {
+  color: #fff3d3;
+  font-size: 14px;
+  gap: 8px;
+  padding: 11px 6px;
+  border-radius: 0;
+}
+.camp-menu button + button {
+  border-left: 1px solid #ffffff24;
+}
+.camp-menu svg {
+  color: #ffcb73;
+}
+.app .camp-menu button:hover:not(.primary, .journey, .checked) {
+  background: #2f5142;
+  color: #fff;
+}
+.app dialog:has(.focus, .inventory, .customize, .expedition) {
+  width: min(720px, 95vw);
+}
+.map-view {
+  border-radius: 7px;
+}
+.app .focus {
+  padding: 10px 0 0;
+}
+.focus .map-view {
+  margin-bottom: 10px;
+}
+.focus .projection {
+  color: var(--blue);
+  font-weight: 750;
+}
+.app .focus h2 {
+  margin: 12px auto;
+  font-size: 21px;
+}
+.app .focus h1 {
+  font: 400 88px/0.96 var(--pixel);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1px;
+}
+.app .focus .actions {
+  margin: 6px auto;
+}
+.app .focus .actions button,
+.app .focus > button {
+  margin: 7px auto;
+}
+.customize {
+  display: grid;
+  grid-template-columns: 34% 1fr;
+  gap: 18px;
+}
+.customize .fields {
+  gap: 9px 14px;
+  margin: 0;
+}
+.customize label {
+  min-width: 0;
+}
+.customize select {
+  width: 100%;
+}
+.fitting {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 15px;
+  min-width: 0;
+  background: radial-gradient(#ffeaad, #d4e4ae);
+  color: #16362a;
+  border: 2px solid #b0aa72;
+  border-radius: 9px;
+}
+.fitting b {
+  font: 28px/1 var(--pixel);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+  padding: 0 8px;
+}
+.mannequin {
+  position: relative;
+  height: 165px;
+  aspect-ratio: 35/42;
+}
+.mannequin .pet {
+  left: -20%;
+}
+.store-header {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  padding: 12px 16px 12px 30px;
+  background: var(--side);
+  border-radius: 9px;
+  margin: 12px 0;
+}
+.store-header .mannequin {
+  height: 94px;
+  flex-shrink: 0;
+}
+.store-header h3 {
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+}
+.store-header small {
+  margin-top: 5px;
+}
+.shelf,
+.route-map {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.shelf button,
+.route-map button {
+  justify-content: flex-start;
+  text-align: left;
+  border: 1px solid var(--line);
+  padding: 8px 12px;
+}
+.shelf button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.shelf button:disabled:not(.equipped) {
+  color: var(--muted);
+}
+.shelf .equipped,
+.route-map button[aria-pressed="true"] {
+  background: var(--light);
+  border-color: var(--blue);
+}
+.shelf small,
+.missions b,
+.inventory b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sample {
+  width: 48px;
+  height: 57px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+.sample .pet {
+  position: static;
+  width: 42px;
+  height: 40px;
+}
+.inventory .actions {
+  justify-content: flex-end;
+  position: sticky;
+  bottom: -22px;
+  background: var(--bg);
+  padding: 13px 0;
+}
+.inventory .actions button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.missions section {
+  padding: 14px;
+  margin: 14px 0;
+}
+.missions section .row {
+  margin-bottom: 4px;
+}
+.missions section p {
+  margin: 4px 0;
+}
+.missions progress {
+  width: 100%;
+  accent-color: var(--blue);
+}
+.missions .row {
+  flex-wrap: wrap;
+}
+.expedition .row {
+  margin: 4px 0 10px;
+  flex-wrap: wrap;
+}
+.expedition h3 {
+  margin: 0;
+}
+.expedition p {
+  margin: 12px 0;
+  min-height: 1.6em;
+}
+@media (min-width: 1350px) {
+  .app main:has(.camp) {
+    max-width: 1290px;
+  }
+}
+@media (max-width: 1050px) {
+  .camp-menu button {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .player > .sprite {
+    width: 43px;
+    height: 43px;
+  }
+  .hud {
+    font-size: 13px;
+  }
+  .walker {
+    height: 28%;
+  }
+}
+@media (max-width: 800px) {
+  .app header h1 {
+    font-size: clamp(17px, 5vw, 25px);
+  }
+  .app header h1:has(+ .today-date) {
+    font-size: 28px;
+  }
+  .app .today-date {
+    font-size: 13px;
+    border: none;
+    padding: 0;
+  }
+  .today-date b {
+    display: inline;
+  }
+  .app main {
+    padding-top: 12px;
+  }
+}
+@media (max-width: 620px) {
+  .camp {
+    margin-inline: -5px;
+  }
+  .camp-menu {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 2px 0;
+  }
+  .camp-menu button {
+    flex-direction: column;
+    justify-content: flex-start;
+    line-height: 1.15;
+    font-size: 11px;
+    padding: 8px 1px 6px;
+  }
+  .camp-menu button:first-child {
+    font-size: 0;
+    gap: 0;
+  }
+  .camp-menu button:first-child:after {
+    content: "Personaje";
+    font-size: 11px;
+    margin-top: 5px;
+  }
+  .camp .journey {
+    aspect-ratio: auto;
+    padding-top: 52px;
+  }
+  .camp .terrain {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2.5;
+  }
+  .hud {
+    box-shadow: none;
+    padding: 4px;
+    gap: 4px;
+    border: none;
+    border-radius: 0;
+    font-size: 12px;
+  }
+  .hud.player {
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 52px;
+    padding: 4px 8px;
+    gap: 8px;
+  }
+  .player > .sprite {
+    height: 40px;
+    width: 40px;
+  }
+  .player > span {
+    min-width: 0;
+    width: calc(100% - 46px);
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 3px 6px;
+  }
+  .player b {
+    font-size: 20px;
+    max-width: clamp(54px, 23vw, 130px);
+  }
+  .player > span > span {
+    font-size: 11px;
+  }
+  .player .bar-xp {
+    grid-column: 1/3;
+    min-width: 0;
+    margin: 0;
+  }
+  .hud small {
+    font-size: 10px;
+    grid-column: 3/4;
+  }
+  .hud.purse {
+    right: 7px;
+    top: 3px;
+    font-size: 11px;
+    padding: 3px 0;
+  }
+  .hud.purse svg {
+    width: 14px;
+    height: 14px;
+  }
+  .hud.place {
+    bottom: 4px;
+    right: 4px;
+    border-radius: 4px;
+    font-size: 10px;
+    padding: 4px 6px;
+  }
+  .place svg {
+    width: 12px;
+    height: 12px;
+  }
+  .walker {
+    height: 31%;
+  }
+  .app .now .pixel-book {
+    width: 50px;
+    height: 44px;
+  }
+  .app .now h2 {
+    font-size: 22px;
+  }
+  .app .summary strong {
+    font-size: 18px;
+  }
+  .app .now {
+    padding: 15px;
+  }
+  .customize {
+    display: block;
+  }
+  .customize .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .customize .wide {
+    grid-column: 1/-1;
+  }
+  .fitting {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 5px;
+  }
+  .fitting .mannequin {
+    height: 78px;
+    flex-shrink: 0;
+  }
+  .fitting b {
+    font-size: 22px;
+    max-width: 45%;
+  }
+  .store-header {
+    gap: 12px;
+    padding-left: 17px;
+  }
+  .store-header .mannequin {
+    height: 70px;
+  }
+  .shelf button {
+    flex-direction: column;
+    text-align: center;
+    font-size: 13px;
+    gap: 4px;
+    padding: 8px 3px;
+  }
+  .shelf small {
+    justify-content: center;
+  }
+  .inventory .actions {
+    bottom: -15px;
+  }
+  .route-map button {
+    gap: 6px;
+    padding: 8px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 360px) {
+  .camp-menu button,
+  .camp-menu button:first-child:after {
+    font-size: 10px;
+  }
+  .camp-menu button:first-child {
+    font-size: 0;
+  }
+  .hud.place {
+    font-size: 9px;
+  }
+  .inventory .actions {
+    gap: 4px;
+  }
+  .inventory .actions button {
+    font-size: 12px;
+  }
+}

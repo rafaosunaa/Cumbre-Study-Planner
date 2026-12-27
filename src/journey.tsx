@@ -1,5 +1,4 @@
 import {
-  ArrowUpRight,
   Flame,
   Compass,
   Tent,
@@ -13,23 +12,43 @@ import {
   Footprints,
 } from "lucide-react";
 import { trail, stops } from "./trail.ts";
-import { Landscape } from "./landscape.tsx";
+
 import { today, type State } from "./model.ts";
 import { days } from "./forms.tsx";
 
 export function Mark() {
   return (
-    <svg viewBox="0 0 48 48" aria-hidden="true">
-      <rect width="48" height="48" rx="14" fill="#174e42" />
-      <circle cx="32" cy="14" r="6" fill="#ffaf69" />
-      <path d="M5 33L19 10 29 27 34 21 43 33 25 36Z" fill="#fff5df" />
-      <path d="M15 22l4-7 5 9-5-3-3 3Z" fill="#174e42" />
+    <svg viewBox="0 0 40 36" shapeRendering="crispEdges" aria-hidden="true">
       <path
-        d="M7 37q12-1 17 3 6-4 17-3"
-        stroke="#ffe0a6"
-        strokeWidth="2"
-        fill="none"
+        fill="#ffb452"
+        d="M25 1h8v2h2v2h2v7h-2v2h-2v2h-8v-2h-2v-2h-2V5h2V3h2Z"
       />
+      <path
+        fill="#fff1bc"
+        d="M1 27h3v-4h3v-4h3v-5h3V9h3V5h4v5h3v5h3v4h3v-3h3v4h3v4h3v4H1z"
+      />
+      <path fill="#318473" d="M6 28v-4h4v-4h3v-4h3v4h3v-3h3v5h3v3h3v3z" />
+      <path fill="#ffc365" d="M2 30h14v2h8v-2h14v2H26v2H14v-2H2z" />
+    </svg>
+  );
+}
+export function PixelBook() {
+  return (
+    <svg
+      className="pixel-book"
+      viewBox="0 0 34 27"
+      aria-hidden="true"
+      shapeRendering="crispEdges"
+    >
+      <path fill="#40251d" d="M0 5h3V2h10v1h8V2h10v3h3v19H21v2h-8v-2H0z" />
+      <path fill="#cb4e29" d="M1 7h32v15H20v2h-6v-2H1z" />
+      <path fill="#deb06a" d="M3 5h28v15h-9v1H12v-1H3z" />
+      <path fill="#fff2bb" d="M4 3h8v1h3v2h2V5h4V3h9v15h-8v1h-4v1h-3v-2H4z" />
+      <path
+        fill="#ae7c46"
+        d="M6 7h6v1H6zM6 10h8v1H6zM6 13h7v1H6zM20 7h8v1h-8zM21 10h6v1h-6zM19 13h9v1h-9zM16 5h1v15h-1z"
+      />
+      <path fill="#e05726" d="M20 15h3v11h-1v-2h-1v2h-1z" />
     </svg>
   );
 }
@@ -60,46 +79,6 @@ function hint(t: Stats, target: number) {
   return t.streak
     ? "Una sesión o una ficha mantiene tu racha."
     : "Suma tus primeros 10 XP con una sesión o una ficha.";
-}
-export function Journey({
-  s,
-  dark,
-  open,
-}: {
-  s: State;
-  dark: boolean;
-  open: () => void;
-}) {
-  const t = trail(s, today());
-  return (
-    <button
-      className="journey"
-      onClick={open}
-      aria-label="Mi travesía · Ver niveles, racha y logros"
-    >
-      <Landscape level={t.level} dark={dark} />
-      <span className="j-copy">
-        <span className="j-meta">
-          <span>
-            <Compass /> Nivel {t.level}
-          </span>
-          <span>
-            <Flame />{" "}
-            {t.streak ? count(t.streak) + " de racha" : "Inicia tu racha"}
-          </span>
-        </span>
-        <strong>{stops[(t.level - 1) % stops.length]}</strong>
-        <span className="j-hint">{hint(t, s.target)}</span>
-        <span className="j-meter">
-          <progress value={t.xp % 100} max="100" />
-          {t.xp % 100} / 100 XP
-        </span>
-      </span>
-      <span className="j-link">
-        Mi travesía <ArrowUpRight />
-      </span>
-    </button>
-  );
 }
 export function Passport({ s }: { s: State }) {
   const day = today(),

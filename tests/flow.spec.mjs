@@ -46,6 +46,7 @@ test("agenda, persistencia, copia y móvil", async ({ page: p, context }) => {
   await expect(p.getByText(/páginas 1–60/).first()).toBeVisible();
   await button("Empezar");
   await button("Arranque de 10 min");
+  await expect(p.locator(".focus .walker.walking")).toBeVisible();
   await button("Pausar");
   await button("Continuar");
   await button("Terminar");
@@ -75,6 +76,13 @@ test("agenda, persistencia, copia y móvil", async ({ page: p, context }) => {
   await button("Guardar ronda (1)");
   await expect(p.locator(".recall-link")).toContainText("Al día");
   await expect(p.locator(".journey")).toContainText("35 / 100 XP");
+  await button("Inventario");
+  await p
+    .locator(".shelf button")
+    .filter({ hasText: "Zorro del bosque" })
+    .click();
+  await button("Confirmar equipo");
+  await expect(p.locator(".camp .walker .pet.fox")).toBeVisible();
   await p.locator(".journal summary").click();
   await expect(p.locator(".history")).toContainText("Revisar el núcleo");
   await button("Mis objetivos");
@@ -141,7 +149,7 @@ test("el icono y el nombre de la aplicación vuelven a Hoy", async ({
   page,
 }) => {
   await page.goto("./");
-  const brand = page.getByRole("button", { name: "Study Planner, ir a Hoy" });
+  const brand = page.getByRole("button", { name: "Cumbre, ir a Hoy" });
   const title = page.locator("main header h1");
   await page.getByRole("button", { name: "Universidad", exact: true }).click();
   await brand.locator("svg").click();

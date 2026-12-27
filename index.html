@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Study Planner</title>
+    <title>Cumbre</title>
     <script>
       // This guard must also run when the application module cannot load.
       function startupHelp() {
@@ -13,8 +13,8 @@
         panel.querySelector(".loading-track").remove();
         panel.querySelector("p").textContent =
           panel.dataset.step === "storage"
-            ? "El navegador tarda en abrir la agenda local. Cierra las demás pestañas de Study Planner y comprueba que este sitio pueda guardar datos."
-            : "No se pudo iniciar Study Planner. Comprueba tu conexión y vuelve a abrir la versión actual.";
+            ? "El navegador tarda en abrir la agenda local. Cierra las demás pestañas de Cumbre y comprueba que este sitio pueda guardar datos."
+            : "No se pudo iniciar Cumbre. Comprueba tu conexión y vuelve a abrir la versión actual.";
         panel.removeAttribute("id");
         panel.querySelector("a").hidden = false;
       }
@@ -138,7 +138,7 @@
     <div id="root">
       <div class="welcome" id="startup" role="status">
         <img src="./logo.svg" alt="" width="62" height="62" />
-        <strong>Study Planner</strong>
+        <strong>Cumbre</strong>
         <p>Preparando tu jornada…</p>
         <div class="loading-track" aria-hidden="true"></div>
         <a

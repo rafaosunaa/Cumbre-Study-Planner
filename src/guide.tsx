@@ -277,6 +277,20 @@ const lessons: Lesson[] = [
     ],
   },
   {
+    title: "Crear tu personaje y conseguir equipo",
+    icon: GraduationCap,
+    group: "Sesiones",
+    action: "today",
+    label: "Ir al campamento",
+    keywords: "mapa expedición inventario mascotas monedas misiones cofre",
+    steps: [
+      "En Hoy, pulsa Crear personaje, elige tu aspecto y una mascota y guarda los cambios. Puedes volver a Personaje para cambiar de equipo.",
+      "Abre Misiones para ver tus recompensas. Ganas 5 monedas al estudiar, 10 al registrar 25 minutos y 5 al repasar una ficha. Cada nivel da otras 10 monedas.",
+      "En Inventario, elige un objeto disponible y pulsa Confirmar equipo. Usa Mapa para explorar la subida sin modificar tu avance.",
+      "En concentración, el personaje camina con el cronómetro. Guarda los minutos reales al terminar para consolidar el avance.",
+    ],
+  },
+  {
     title: "Subir de nivel y mantener la racha",
     icon: Target,
     group: "Sesiones",
@@ -284,7 +298,7 @@ const lessons: Lesson[] = [
     label: "Ver mi travesía",
     keywords: "experiencia xp sellos medallas puntos logros",
     steps: [
-      "En Hoy, pulsa Mi travesía para ver los niveles y los sellos que has conseguido.",
+      "En Hoy, pulsa Logros para ver los niveles y los sellos que has conseguido.",
       "Suma 10 XP por un día con actividad, un punto por minuto registrado hasta 120 y 5 por ficha diferente repasada hasta cinco al día. Cada 100 XP subes de nivel.",
       "Los días libres de tu horario no rompen la racha. Puedes ocultar la travesía en Configuración → Preferencias.",
     ],
@@ -363,7 +377,7 @@ export function Guide({ s, actions }: { s: State; actions: Actions }) {
         </div>
       </section>
       <div className="guide-head">
-        <h2>Cómo usar Study Planner</h2>
+        <h2>Cómo usar Cumbre</h2>
         <label>
           <Search />
           <input

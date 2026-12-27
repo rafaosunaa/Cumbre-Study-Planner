@@ -148,7 +148,53 @@ const progress = z.object({
 const windowSchema = z
   .tuple([num.max(1439), num.max(1440)])
   .refine(([a, b]) => a <= b);
+const explorer = z
+  .object({
+    name: z.string().trim().min(1).max(20),
+    skin: num.max(4),
+    hair: num.max(4),
+    style: num.max(2),
+    hat: z.enum(["beanie", "bare", "green", "sun", "crown"]),
+    jacket: z.enum(["gold", "red", "blue", "violet", "mint"]),
+    bag: z.enum(["leather", "forest", "glacier", "night"]),
+    pet: z.enum(["none", "bird", "fox", "cat"]),
+    owned: z
+      .array(
+        z.enum([
+          "sun",
+          "crown",
+          "violet",
+          "mint",
+          "glacier",
+          "night",
+          "fox",
+          "cat",
+        ]),
+      )
+      .max(8),
+  })
+  .refine(
+    (h) =>
+      new Set(h.owned).size === h.owned.length &&
+      [h.hat, h.jacket, h.bag, h.pet].every((v) =>
+        [
+          "beanie",
+          "bare",
+          "green",
+          "gold",
+          "red",
+          "blue",
+          "leather",
+          "forest",
+          "none",
+          "bird",
+          ...h.owned,
+        ].includes(v),
+      ),
+  );
+export type Explorer = z.infer<typeof explorer>;
 const schema = z.object({
+  explorer: explorer.optional(),
   schema: z.literal(1),
   rev: num,
   areas: z.array(area),

@@ -52,8 +52,16 @@ export function trail(s: State, day: string) {
     const date = add(monday, i);
     return { date, studied: days.has(date), rest: !required(date) };
   });
+  const coins =
+    dates.reduce((sum, d) => {
+      const entry = days.get(d)!;
+      return sum + 5 + (entry.minutes >= 25 ? 10 : 0) + (entry.reviews ? 5 : 0);
+    }, 0) +
+    (level - 1) * 10;
   return {
     xp,
+    coins,
+    reviewedToday: days.get(day)?.reviews ?? 0,
     level,
     streak,
     best,
@@ -76,6 +84,7 @@ export function award(before: State, after: State, day: string) {
     " · +" +
     (b.xp - a.xp) +
     " XP" +
+    (b.coins > a.coins ? " · +" + (b.coins - a.coins) + " monedas" : "") +
     (b.level > a.level
       ? " · ¡Nivel " + b.level + "! " + stops[(b.level - 1) % stops.length]
       : b.active >= after.target && a.active < after.target

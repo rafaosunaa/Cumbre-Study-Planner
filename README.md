@@ -1,10 +1,14 @@
-# Study Planner
+# Cumbre
 
 Agenda personal en español para convertir páginas, preguntas o ejercicios en sesiones diarias. Las áreas comparten las mismas horas disponibles. El cálculo y los documentos permanecen en el navegador.
 
-[Abrir en GitHub Pages](https://rafaosunaa.github.io/study-planner/)
+[Abrir en GitHub Pages](https://rafaelosuna.dev/study-planner/)
 
-![Agenda de ejemplo en escritorio](docs/desktop.png)
+## Expedición
+
+En **Hoy**, personaliza tu personaje y consulta las misiones. El estudio y los repasos guardados aportan experiencia y monedas. Cada 100 XP subes de nivel y cada 600 XP completas una montaña. En **Mapa** puedes explorar las etapas y en **Inventario** probar equipo antes de confirmar la compra. Las monedas solo se obtienen estudiando.
+
+Cumbre conserva la dirección y el almacenamiento local de Study Planner. La progresión se inspira en [Habitica](https://github.com/HabitRPG/habitica), con gráficos propios y sin penalizaciones por descansar.
 
 ## Asignaturas y exámenes
 

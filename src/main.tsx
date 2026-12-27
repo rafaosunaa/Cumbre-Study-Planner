@@ -77,7 +77,16 @@ import { Progress, Proposal, record, undo } from "./plan.tsx";
 import { download } from "./imports.ts";
 import "./style.css";
 import "./summit.css";
-import { Mark, Journey, Passport } from "./journey.tsx";
+import { Mark, Passport, PixelBook } from "./journey.tsx";
+import {
+  Adventure,
+  Character,
+  Expedition,
+  Inventory,
+  Missions,
+  type Panel,
+} from "./camp.tsx";
+import "./cumbre.css";
 import { trail, award } from "./trail.ts";
 
 function Modal({
@@ -650,6 +659,23 @@ function App({ data }: { data: State }) {
     .slice()
     .reverse()
     .find((l) => l.rating === "Mal" || l.rating === "Regular");
+  function camp(panel: Panel) {
+    const screens = {
+      Personaje: <Character {...props} />,
+      Mapa: <Expedition s={s} />,
+      Inventario: <Inventory {...props} />,
+      Misiones: <Missions s={s} />,
+      Logros: <Passport s={s} />,
+    };
+    open(
+      panel === "Logros"
+        ? "Mi travesía"
+        : panel === "Mapa"
+          ? "Mapa de expedición"
+          : panel,
+      screens[panel],
+    );
+  }
   const navigation = nav.slice(0, 4).map(navButton);
   return (
     <div className={"app " + (dark ? "dark" : "")}>
@@ -657,11 +683,11 @@ function App({ data }: { data: State }) {
         <h2>
           <button
             className="brand"
-            aria-label="Study Planner, ir a Hoy"
+            aria-label="Cumbre, ir a Hoy"
             onClick={() => navigate(0)}
           >
             <Mark />
-            Study Planner
+            Cumbre
           </button>
         </h2>
         {navigation}
@@ -693,7 +719,12 @@ function App({ data }: { data: State }) {
       <main>
         <header>
           <h1>{course ? "Asignatura" : nav[view]}</h1>
-          {view === 0 && <span className="today-date">{fmt(date)}</span>}
+          {view === 0 && (
+            <span className="today-date">
+              <b>Cumbre · </b>
+              {fmt(date)}
+            </span>
+          )}
           <button
             className="theme-switch"
             title={switchLabel}
@@ -821,13 +852,7 @@ function App({ data }: { data: State }) {
             </button>
           </div>
         )}
-        {view === 0 && !s.hideTrail && (
-          <Journey
-            s={s}
-            dark={dark}
-            open={() => open("Mi travesía", <Passport s={s} />)}
-          />
-        )}
+        {view === 0 && !s.hideTrail && <Adventure s={s} show={camp} />}
         {view === 0 && examList().length > 0 && (
           <div className="upcoming">{examList()}</div>
         )}
@@ -862,6 +887,7 @@ function App({ data }: { data: State }) {
               <div>
                 {first ? (
                   <section className="now">
+                    <PixelBook />
                     <small>
                       <Flag /> Próxima sesión
                     </small>
@@ -898,6 +924,7 @@ function App({ data }: { data: State }) {
                   </section>
                 ) : (
                   <section className="now start-here">
+                    <PixelBook />
                     <small>
                       <Flag />
                       {actual.length ? "Jornada completada" : "Tu próximo paso"}
@@ -1396,7 +1423,7 @@ function App({ data }: { data: State }) {
                     [
                       "BEGIN:VCALENDAR",
                       "VERSION:2.0",
-                      "PRODID:-//Study Planner//ES",
+                      "PRODID:-//Cumbre//ES",
                       ...exams.flatMap((e) => [
                         "BEGIN:VEVENT",
                         "UID:" + e.id + "@study-planner",
@@ -1470,7 +1497,7 @@ function failure(storage: boolean) {
       <strong>No se pudo abrir la agenda</strong>
       <p>
         {storage
-          ? "Comprueba que el navegador permita guardar datos de este sitio y que haya espacio disponible. Cierra las demás pestañas de Study Planner."
+          ? "Comprueba que el navegador permita guardar datos de este sitio y que haya espacio disponible. Cierra las demás pestañas de Cumbre."
           : "Vuelve a abrir la versión actual. La agenda guardada en este navegador se conserva."}
       </p>
       <a href={"./?recuperar=" + Date.now()}>Volver a abrir sin borrar datos</a>

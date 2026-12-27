@@ -14,7 +14,7 @@ test("guía accesible desde inicio, búsqueda, progreso y navegación móvil", a
   await expect(p).toHaveURL(/#guia$/);
   await expect(p.locator(".guide-start")).toContainText("0 de 4");
   await p.reload();
-  await expect(p.locator(".guide-list details")).toHaveCount(19);
+  await expect(p.locator(".guide-list details")).toHaveCount(20);
   await p.screenshot({ path: "test-results/guide.png" });
   await p.locator(".guide-path .suggested").click();
   await p.getByLabel("Lun inicio 1").fill("10:00");
