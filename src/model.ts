@@ -165,6 +165,7 @@ const schema = z.object({
   batch: z.array(key),
   dark: z.boolean(),
   theme: z.enum(["Sistema", "Claro", "Oscuro"]).optional(),
+  hideTrail: z.boolean().optional(),
   target: num.min(1).max(7).default(5),
   extra: z
     .array(z.array(windowSchema))

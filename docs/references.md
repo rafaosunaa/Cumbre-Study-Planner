@@ -18,3 +18,9 @@ Revisión de documentación pública, sin ejecutar ni incorporar código de esto
 ## Planificación adaptativa
 
 Se consultaron la [descripción de funciones](https://meluno.app/es), la [guía del planificador](https://meluno.app/es/planificador-de-estudio) y la [calculadora de carga](https://meluno.app/es/calculadora-carga-estudio) de Meluno. Las reglas de cálculo, los intervalos y la interfaz de Study Planner son propios. No se evaluó el área privada.
+
+## Constancia y motivación
+
+- [Habitica](https://github.com/HabitRPG/habitica) inspiró la progresión por niveles a partir de acciones reales.
+- [Loop Habit Tracker](https://github.com/iSoron/uhabits) sirvió de referencia para representar la constancia de forma visual.
+- [Anki](https://github.com/ankitects/anki) fue una referencia para dar valor al repaso. Los puntos y la racha se calculan mediante reglas propias.

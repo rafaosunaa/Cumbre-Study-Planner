@@ -23,7 +23,9 @@ import {
 } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Layers,
+  Play,
+  Flag,
+  Sunrise,
   Sun,
   Moon,
   House,
@@ -74,6 +76,9 @@ import {
 import { Progress, Proposal, record, undo } from "./plan.tsx";
 import { download } from "./imports.ts";
 import "./style.css";
+import "./summit.css";
+import { Mark, Journey, Passport } from "./journey.tsx";
+import { trail, award } from "./trail.ts";
 
 function Modal({
   title,
@@ -122,6 +127,7 @@ function App({ data }: { data: State }) {
     [menu, toggle] = useState(false),
     [modal, show] = useState<{ title: string; content: ReactNode }>(),
     [note, notify] = useState("");
+  const [reward, celebrate] = useState("");
   const [prior, revert] = useState<State>(),
     [system, theme] = useState(
       matchMedia("(prefers-color-scheme: dark)").matches,
@@ -175,6 +181,11 @@ function App({ data }: { data: State }) {
             /* El registro ya está guardado en IndexedDB. */
           }
         }
+      celebrate(
+        next.log !== s.log && message !== "Cambio deshecho"
+          ? award(s, updated, today())
+          : "",
+      );
       revert(s);
       set(updated);
       show(undefined);
@@ -228,6 +239,7 @@ function App({ data }: { data: State }) {
   const selected = area || visible[0]?.id || "";
   const navigate = (i: number, key = "") => {
     notify("");
+    celebrate("");
     toggle(false);
     if (i === 3 || view === 3) {
       history.replaceState(
@@ -590,9 +602,7 @@ function App({ data }: { data: State }) {
   const spent = sum(actual, (x) => x.m || minutes(gBy(x.g), x.q)),
     planned = sum(daily, (x) => x.m);
   const tomorrow = slots.filter((x) => x.date === add(today(), 1));
-  const weekCount = week.filter((d) =>
-    log.some((x) => x.date === d && (x.q || x.m)),
-  ).length;
+  const weekCount = view === 0 ? trail(s, today()).active : 0;
   const conflict = daily.some((x, i) =>
     daily.slice(0, i).some((y) => y.h + y.m > x.h),
   );
@@ -650,7 +660,7 @@ function App({ data }: { data: State }) {
             aria-label="Study Planner, ir a Hoy"
             onClick={() => navigate(0)}
           >
-            <Layers />
+            <Mark />
             Study Planner
           </button>
         </h2>
@@ -683,6 +693,7 @@ function App({ data }: { data: State }) {
       <main>
         <header>
           <h1>{course ? "Asignatura" : nav[view]}</h1>
+          {view === 0 && <span className="today-date">{fmt(date)}</span>}
           <button
             className="theme-switch"
             title={switchLabel}
@@ -747,13 +758,22 @@ function App({ data }: { data: State }) {
         )}
         {note ? (
           <div role="status" className="notice row">
-            {note}
+            <span>
+              {note}
+              {reward && <b className="xp-toast">{reward}</b>}
+            </span>
             {prior && (
               <button onClick={() => commit(prior, "Cambio deshecho")}>
                 Deshacer
               </button>
             )}
-            <button aria-label="Ocultar mensaje" onClick={() => notify("")}>
+            <button
+              aria-label="Ocultar mensaje"
+              onClick={() => {
+                notify("");
+                celebrate("");
+              }}
+            >
               <X />
             </button>
           </div>
@@ -791,10 +811,22 @@ function App({ data }: { data: State }) {
               Reforzar
             </button>
             <button onClick={() => more(false, false, true)}>Adelantar</button>
-            <button onClick={() => notify("Descanso elegido")}>
+            <button
+              onClick={() => {
+                notify("Descanso elegido");
+                celebrate("");
+              }}
+            >
               Descansar
             </button>
           </div>
+        )}
+        {view === 0 && !s.hideTrail && (
+          <Journey
+            s={s}
+            dark={dark}
+            open={() => open("Mi travesía", <Passport s={s} />)}
+          />
         )}
         {view === 0 && examList().length > 0 && (
           <div className="upcoming">{examList()}</div>
@@ -803,11 +835,17 @@ function App({ data }: { data: State }) {
           <>
             <div className="row summary">
               <div>
-                <strong>{fmt(date)}</strong>
+                <strong>
+                  <Sunrise /> Tu día
+                </strong>
                 <small>
-                  {duration(spent)} de {duration(spent + planned)}{" "}
-                  {actual.some((x) => !x.m) ? "(estimación)" : ""} · Meta
-                  semanal {weekCount} de {s.target} días
+                  {spent + planned > 0 && (
+                    <>
+                      {duration(spent)} de {duration(spent + planned)}{" "}
+                      {actual.some((x) => !x.m) ? "(estimación)" : ""} ·{" "}
+                    </>
+                  )}
+                  Meta semanal {weekCount} de {s.target} días
                 </small>
               </div>
               {deadlines[0] && (
@@ -824,7 +862,9 @@ function App({ data }: { data: State }) {
               <div>
                 {first ? (
                   <section className="now">
-                    <small>AHORA TOCA</small>
+                    <small>
+                      <Flag /> Próxima sesión
+                    </small>
                     <h2>
                       <i style={{ background: color(gBy(first.g)) }} />
                       {[gBy(first.g).subject, gBy(first.g).name]
@@ -839,6 +879,7 @@ function App({ data }: { data: State }) {
                       className="primary start"
                       onClick={() => focus(first)}
                     >
+                      <Play fill="currentColor" />
                       {timerValue("focus-" + first.id) ? "Retomar" : "Empezar"}
                     </button>
                     <div className="actions">
@@ -856,7 +897,11 @@ function App({ data }: { data: State }) {
                     </div>
                   </section>
                 ) : (
-                  <section>
+                  <section className="now start-here">
+                    <small>
+                      <Flag />
+                      {actual.length ? "Jornada completada" : "Tu próximo paso"}
+                    </small>
                     <h2>
                       {actual.length
                         ? "Todo hecho por hoy"
@@ -869,7 +914,9 @@ function App({ data }: { data: State }) {
                         ? "Mañana · " +
                           (tomorrow.map((x) => gBy(x.g).name).join(", ") ||
                             "Sin sesiones previstas")
-                        : "Define tu horario y revisa cómo encaja el trabajo."}
+                        : goals.length
+                          ? "Revisa tu horario y reparte lo pendiente."
+                          : "Elige una asignatura, decide qué quieres avanzar y te ayudaremos a repartirlo."}
                     </p>
                     <button
                       className="primary"
@@ -884,9 +931,11 @@ function App({ data }: { data: State }) {
                     )}
                   </section>
                 )}
-                <button className="less" onClick={() => more(true)}>
-                  Hoy tengo menos tiempo
-                </button>
+                {!!goals.length && (
+                  <button className="less" onClick={() => more(true)}>
+                    Hoy tengo menos tiempo
+                  </button>
+                )}
                 {!!actual.length && (
                   <details className="finished">
                     <summary>Hecho ({actual.length})</summary>
@@ -896,7 +945,50 @@ function App({ data }: { data: State }) {
               </div>
               <div>
                 <section>
-                  <h2>Tu jornada</h2>
+                  <h2>Esta semana</h2>
+                  <div className="trail-calendar">
+                    {week.map((d, i) => {
+                      const studied = log.some(
+                        (l) =>
+                          (l.date === d && (l.q || l.m)) ||
+                          l.card?.history.some((h) => h.date === d),
+                      );
+                      const pending = slots.some((x) => x.date === d);
+                      return (
+                        <button
+                          key={d}
+                          aria-current={d === today() ? "date" : undefined}
+                          aria-label={
+                            fmt(d) +
+                            (studied ? " · Estudiado" : "") +
+                            (pending ? " · Con sesiones" : "")
+                          }
+                          onClick={() => {
+                            navigate(1);
+                            span(1);
+                            pick(d);
+                            window.scrollTo(0, 0);
+                          }}
+                        >
+                          <small>{days[i]}</small>
+                          <b>{Number(d.slice(8))}</b>
+                          <span>
+                            {studied && <Check />}
+                            {pending && <i />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {!daily.length && (
+                    <p>
+                      {actual.length
+                        ? "Ya no quedan sesiones pendientes."
+                        : goals.length
+                          ? "Consulta otro día o revisa tu plan."
+                          : "Configura tu horario para que el plan respete tus días libres."}
+                    </p>
+                  )}
                   <Insights s={s} />
                   <RecallButton
                     s={s}
@@ -921,27 +1013,31 @@ function App({ data }: { data: State }) {
                     </div>
                   ))}
                   <Journal s={s} />
-                  <p>
-                    {duration(capacity(s, date))} disponibles ·{" "}
-                    {duration(planned)} pendientes
-                  </p>
-                  <button
-                    onClick={() =>
-                      open(
-                        "Cierre del día",
-                        <>
-                          <p>Hecho · {duration(spent)}</p>
-                          <p>Pendiente · {duration(planned)}</p>
-                          <h3>Mañana</h3>
-                          {tomorrow.length
-                            ? tomorrow.map((x) => item(x))
-                            : "Sin sesiones"}
-                        </>,
-                      )
-                    }
-                  >
-                    Cerrar el día
-                  </button>
+                  {(daily.length > 0 || actual.length > 0) && (
+                    <>
+                      <p>
+                        {duration(capacity(s, date))} disponibles ·{" "}
+                        {duration(planned)} pendientes
+                      </p>
+                      <button
+                        onClick={() =>
+                          open(
+                            "Cierre del día",
+                            <>
+                              <p>Hecho · {duration(spent)}</p>
+                              <p>Pendiente · {duration(planned)}</p>
+                              <h3>Mañana</h3>
+                              {tomorrow.length
+                                ? tomorrow.map((x) => item(x))
+                                : "Sin sesiones"}
+                            </>,
+                          )
+                        }
+                      >
+                        Cerrar el día
+                      </button>
+                    </>
+                  )}
                 </section>
                 <div className="actions">
                   <button onClick={availability}>
@@ -1197,6 +1293,24 @@ function App({ data }: { data: State }) {
             </section>
             <section>
               <h2>Preferencias</h2>
+              <label className="show-trail">
+                <input
+                  type="checkbox"
+                  key={String(!!s.hideTrail)}
+                  defaultChecked={!s.hideTrail}
+                  onChange={async (e) => {
+                    const input = e.currentTarget;
+                    input.disabled = true;
+                    const saved = await commit(
+                      { ...s, hideTrail: !input.checked },
+                      "Preferencias guardadas",
+                    );
+                    if (saved === false) input.checked = !s.hideTrail;
+                    input.disabled = false;
+                  }}
+                />{" "}
+                Mostrar mi travesía, niveles y racha
+              </label>
               <div className="actions">
                 <button onClick={availability}>Mi horario</button>
                 <label>

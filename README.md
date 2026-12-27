@@ -73,3 +73,12 @@ Todo este procesamiento es local y usa reglas explícitas. No incluye cuentas, s
 ## Guía integrada
 
 Abre **Guía** desde el menú lateral o desde la barra inferior del móvil. También puedes acceder mediante [el enlace directo](https://rafaelosuna.dev/study-planner/#guia). Los cuatro primeros pasos se calculan a partir del horario semanal, las asignaturas, los objetivos activos y las sesiones registradas. El buscador admite palabras sin tilde. Leer los tutoriales no modifica los datos de estudio.
+## Mi travesía
+
+En **Hoy**, pulsa el paisaje para consultar la semana, los niveles, el récord y seis sellos de estudio. Puedes ocultarlo en **Configuración → Preferencias**. El progreso se calcula con el historial local, sin cuenta ni clasificación pública.
+
+El primer registro positivo o repaso del día da 10 XP. Cada minuto registrado aporta 1 XP hasta 120 minutos diarios. Cada ficha distinta repasada suma 5 XP hasta cinco fichas al día. Una ronda debe guardarse para que cuente. Cada 100 XP se alcanza otro nivel. Cada ruta tiene seis etapas. Corregir el historial recalcula la puntuación.
+
+Los días civiles siguen la hora de Madrid. La racha se interrumpe al terminar un día de estudio sin actividad. Los descansos se determinan con el horario vigente y sus excepciones, así que cambiar el horario puede recalcular también la racha histórica. Sin horario semanal se consideran todos los días salvo descansos explícitos. Descansar nunca quita puntos.
+
+La ilustración de la sierra es vectorial. Las tipografías [Fraunces](public/fraunces-license.txt) y [DM Sans](public/dm-sans-license.txt) se incluyen localmente bajo SIL Open Font License 1.1.

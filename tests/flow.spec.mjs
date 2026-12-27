@@ -60,6 +60,12 @@ test("agenda, persistencia, copia y móvil", async ({ page: p, context }) => {
   await fill("q", "30");
   await fill("m", "150");
   await button("Registrar progreso");
+  await expect(p.locator(".xp-toast")).toContainText("+130 XP");
+  await expect(p.locator(".journey")).toContainText("Nivel 2");
+  await p.locator(".journey").click();
+  await expect(p.locator(".passport .won")).toHaveCount(2);
+  await p.screenshot({ path: "test-results/stamps.png" });
+  await button("Cerrar");
   await expect(p.locator("dialog")).toHaveCount(0);
   await p.reload();
   await p.locator(".recall-link").click();
@@ -68,6 +74,7 @@ test("agenda, persistencia, copia y móvil", async ({ page: p, context }) => {
   await button("Bien");
   await button("Guardar ronda (1)");
   await expect(p.locator(".recall-link")).toContainText("Al día");
+  await expect(p.locator(".journey")).toContainText("35 / 100 XP");
   await p.locator(".journal summary").click();
   await expect(p.locator(".history")).toContainText("Revisar el núcleo");
   await button("Mis objetivos");

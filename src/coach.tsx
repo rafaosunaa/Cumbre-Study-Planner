@@ -354,7 +354,7 @@ export function Insights({ s, course }: { s: State; course?: string }) {
           </div>
         ))}
       </div>
-      <small>Azul · registrado　 Gris · previsto</small>
+      <small>Verde · registrado　 Gris · previsto</small>
       {Array.from(groups, ([k, list]) => {
         const label =
           s.courses.find((c) => c.id === k)?.name ??

@@ -78,7 +78,7 @@ button:hover,
 .checked,
 .primary:hover {
   color: white;
-  background: #075fee;
+  background: #1b614f;
 }
 .primary:hover {
   filter: brightness(0.92);
@@ -335,7 +335,7 @@ a {
   flex: none;
 }
 .checked {
-  border-color: #075fee;
+  border-color: #1b614f;
 }
 .tag {
   border-left: 3px solid;
@@ -358,13 +358,13 @@ progress {
   border: none;
   border-radius: 20px;
   overflow: hidden;
-  accent-color: #0966fa;
+  accent-color: #1b614f;
 }
 progress::-webkit-progress-bar {
   background: var(--side);
 }
 progress::-webkit-progress-value {
-  background: #0966fa;
+  background: #1b614f;
   border-radius: 20px;
 }
 .stats {
@@ -406,7 +406,7 @@ input:not(.search input),
 select,
 textarea {
   border-radius: 8px;
-  border: 1px solid #94a4bc;
+  border: 1px solid #80978d;
   padding: 9px;
   max-width: 100%;
 }

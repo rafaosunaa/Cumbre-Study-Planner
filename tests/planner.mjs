@@ -278,3 +278,58 @@ test("repaso final reservado y déficit si cae en descanso", () => {
     20,
   );
 });
+import { trail, award } from "../src/trail.ts";
+test("la racha respeta el fin de semana y la excepción del lunes", () => {
+  const s = setup();
+  s.week[5] = s.week[6] = [0, 0];
+  const friday = "2027-03-26",
+    monday = add(friday, 3);
+  s.log = [{ id: "a", g: s.goals[0].id, q: 1, m: 25, date: friday }];
+  assert.equal(trail(s, monday).streak, 1);
+  assert.equal(trail(s, add(monday, 1)).streak, 0);
+  s.exceptions[monday] = [0, 0];
+  s.log.push({ ...s.log[0], id: "b", date: add(monday, 1) });
+  const t = trail(s, add(monday, 1));
+  assert.equal(t.streak, 2);
+  assert.equal(t.active, 1);
+  assert.equal(t.xp, 70);
+  assert.equal(t.best, 2);
+  assert.equal(trail(s, add(monday, 4)).best, 2);
+});
+test("XP limitada por día, sin duplicar fichas ni contar registros futuros", () => {
+  const s = setup();
+  const l = {
+    id: "e",
+    g: s.goals[0].id,
+    q: 1,
+    m: 140,
+    date,
+    card: {
+      question: "A",
+      answer: "B",
+      next: date,
+      history: [
+        { date, grade: "Bien" },
+        { date, grade: "Bien" },
+      ],
+    },
+  };
+  const next = {
+    ...s,
+    log: [l, { ...l, id: "f", date: add(date, 2), card: undefined }],
+  };
+  assert.equal(trail(next, date).xp, 135);
+  assert.equal(trail(next, date).level, 2);
+  assert.match(award(s, next, date), /Nivel 2/);
+  assert.equal(award(next, next, date), "");
+  assert.equal(award(s, { ...next, hideTrail: true }, date), "");
+  assert.equal(
+    trail({ ...s, log: [{ ...l, m: 0, q: 0, card: undefined }] }, date).xp,
+    0,
+  );
+  assert.equal(
+    trail({ ...s, log: [{ ...l, m: 0, card: undefined }] }, date).xp,
+    10,
+  );
+  assert.equal(trail({ ...s, log: [{ ...l, m: 0, q: 0 }] }, date).xp, 15);
+});

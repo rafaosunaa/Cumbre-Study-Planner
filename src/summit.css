@@ -1,0 +1,733 @@
+@font-face {
+  font-family: Fraunces;
+  src: url("@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2")
+    format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "DM Sans";
+  src: url("@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2")
+    format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+body {
+  font-family: "DM Sans", sans-serif;
+}
+.app {
+  --surface: #f7f5ed;
+  --bg: #fffefa;
+  --side: #efeee5;
+  --line: #dbded1;
+  --fg: #183c34;
+  --muted: #586860;
+  --blue: #12624f;
+  --light: #deede1;
+  --rust: #ac451e;
+  --gold: #ffbf78;
+  --display: Fraunces, Georgia, serif;
+  background: var(--surface);
+}
+.app.dark {
+  --surface: #102522;
+  --bg: #18332e;
+  --side: #203e37;
+  --line: #37554b;
+  --fg: #f7f2dc;
+  --muted: #bdcfc4;
+  --blue: #9ee1ba;
+  --light: #274d40;
+  --rust: #ffac7e;
+}
+h1,
+h2,
+.journey strong,
+.passport h3,
+.summary strong,
+.focus h1 {
+  font-family: var(--display);
+  font-weight: 610;
+  letter-spacing: -0.035em;
+}
+h2 {
+  font-size: 23px;
+}
+button,
+a {
+  font-weight: 620;
+}
+button {
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    transform 0.16s;
+}
+button:active {
+  transform: translateY(1px);
+}
+.app .primary,
+.app .checked {
+  background: #1b614f;
+  color: #fffdf1;
+}
+.app.dark .primary,
+.app.dark .checked {
+  background: #a5e0bb;
+  color: #0f362d;
+}
+.app .start {
+  background: #bd4a20;
+  color: white;
+}
+.app.dark .start {
+  background: #feb481;
+  color: #321b11;
+}
+.app .active,
+.app button:hover:not(.primary, .journey, .checked) {
+  color: var(--blue);
+  background: var(--light);
+}
+.app .guide-path .suggested span:first-child {
+  background: #1b614f;
+}
+.app :focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 3px;
+}
+.app input,
+.app textarea,
+.app select {
+  border-color: var(--line);
+  accent-color: var(--blue);
+}
+.app select option {
+  background: var(--bg);
+  color: var(--fg);
+}
+aside {
+  background: #123d34;
+  color: #f8f2dc;
+  padding: 28px 17px;
+  gap: 4px;
+  width: 238px;
+}
+.app.dark aside {
+  background: #0b1c19;
+}
+aside .row,
+aside footer small {
+  color: #b6cfc0;
+}
+aside .row > b {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+aside h2 {
+  padding: 0 2px 32px;
+}
+aside .brand {
+  font-family: var(--display);
+  font-size: 20px;
+  letter-spacing: -0.7px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+aside h2 .brand svg {
+  height: 39px;
+  width: 39px;
+  border-radius: 12px;
+  border: 1px solid #ffffff3b;
+}
+aside button {
+  font-weight: 520;
+}
+aside hr,
+aside footer {
+  border-color: #ffffff26;
+}
+aside hr {
+  margin-bottom: 13px;
+}
+aside footer small {
+  padding-top: 8px;
+  font-size: 12px;
+}
+.app aside button.active,
+.app aside button:hover:not(.primary) {
+  background: #ffffff17;
+  color: #fff5da;
+}
+.app aside button.active svg {
+  color: #ffb579;
+}
+aside i {
+  border: 2px solid #fff6;
+}
+main {
+  padding-top: 26px;
+}
+header {
+  margin-bottom: 22px;
+}
+header h1 {
+  font-size: 40px;
+}
+.today-date {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 15px;
+}
+.today-date::first-letter {
+  text-transform: uppercase;
+}
+header h1:has(+ .today-date) {
+  margin-right: 5px;
+}
+header .primary {
+  border-radius: 24px;
+  padding: 11px 20px;
+}
+header .theme-switch {
+  background: var(--bg);
+  border-color: var(--line);
+}
+section,
+dialog {
+  border-radius: 17px;
+}
+dialog::backdrop {
+  background: #081e18a8;
+}
+.app .now {
+  background: var(--bg);
+  border-top: 4px solid var(--rust);
+  padding: 25px;
+}
+.now > small,
+.summary strong,
+.passport h3,
+.j-meta,
+.j-meta span,
+.j-meter,
+.j-link,
+.xp-toast {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.now > small {
+  font-size: 11px;
+  color: var(--rust);
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 1.55px;
+}
+.now > small svg {
+  width: 15px;
+}
+.now h2 {
+  font-size: 30px;
+  line-height: 1.1;
+  margin: 15px 0;
+}
+.now .start {
+  border-radius: 12px;
+}
+.now .start svg {
+  width: 16px;
+}
+.now.start-here .primary {
+  margin: 21px 0 6px;
+}
+.start-here p {
+  font-size: 15px;
+}
+.summary {
+  padding: 0 0 18px;
+}
+.summary > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.summary strong {
+  font-size: 23px;
+  letter-spacing: -0.6px;
+}
+.summary strong svg {
+  color: var(--rust);
+  height: 24px;
+  width: 24px;
+}
+.summary small {
+  font-size: 14px;
+}
+.xp-toast {
+  display: inline;
+  color: var(--rust);
+}
+.show-trail {
+  display: block;
+  margin-bottom: 16px;
+}
+.app .coach,
+.app .journal,
+.app .measure,
+.app .guide-start {
+  background: var(--side);
+  border-color: var(--line);
+}
+.app .guide-list,
+.app .guide-head label {
+  background: var(--bg);
+}
+.app .guide-list details {
+  margin: 0;
+}
+.app .guide-list summary {
+  padding-block: 20px;
+}
+.app .guide-tabs button[aria-pressed="true"] {
+  background: var(--blue);
+  color: var(--bg);
+}
+.app .guide-example,
+.app .recall p {
+  border-color: var(--rust);
+}
+.app .week button.active,
+.app .month button.active {
+  background: var(--blue);
+  color: var(--bg);
+}
+.app .week button.active small,
+.app .month button.active small {
+  color: inherit;
+}
+.journey {
+  --paper: #f6e8cd;
+  width: 100%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 0;
+  display: block;
+  text-align: left;
+  background: var(--paper);
+  border: 1px solid #78552726;
+  border-radius: 20px;
+  margin: 0 0 23px;
+  color: #183e33;
+  container-type: inline-size;
+}
+.dark .journey {
+  --paper: #20383b;
+  border-color: #516962;
+  color: var(--fg);
+}
+.journey:hover {
+  background: var(--paper);
+  color: #183e33;
+}
+.dark .journey:hover {
+  color: var(--fg);
+}
+.journey .scenery {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 68%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+.j-copy {
+  display: block;
+  position: relative;
+  padding: 26px 0 28px 3.4%;
+  width: 44%;
+  max-width: 510px;
+}
+.j-meta {
+  font-size: 13px;
+  gap: 18px;
+  flex-wrap: wrap;
+  font-weight: 700;
+}
+.j-meta span:first-child {
+  letter-spacing: 1.2px;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.j-meta span + span {
+  color: var(--rust);
+}
+.j-meta svg {
+  width: 17px;
+  height: 17px;
+}
+.j-meta span + span svg {
+  fill: currentColor;
+}
+.journey strong {
+  display: block;
+  font-size: clamp(30px, 3.55cqw, 48px);
+  line-height: 1.1;
+  margin: 15px 0 8px;
+}
+.j-hint {
+  font-weight: 480;
+  display: block;
+  max-width: 38ch;
+  line-height: 1.42;
+  font-size: 14px;
+}
+.j-meter {
+  margin-top: 18px;
+  font-size: 12px;
+  gap: 14px;
+  max-width: 330px;
+  font-variant-numeric: tabular-nums;
+}
+.j-meter progress {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 0;
+  background: #19382a25;
+  accent-color: var(--rust);
+}
+.dark .j-meter progress {
+  background: #ffffff25;
+}
+.j-meter progress::-webkit-progress-bar {
+  background: transparent;
+}
+.j-meter progress::-webkit-progress-value {
+  background: var(--rust);
+  border-radius: 8px;
+  transition: width 0.6s;
+}
+.j-meter progress::-moz-progress-bar {
+  background: var(--rust);
+}
+.j-link {
+  position: absolute;
+  bottom: 15px;
+  right: 19px;
+  color: #fff6e2;
+  font-size: 13px;
+  background: #113629e6;
+  padding: 7px 12px;
+  border: 1px solid #ffffff50;
+  border-radius: 22px;
+}
+.j-link svg {
+  width: 16px;
+}
+.journey:hover .j-link {
+  background: #faf1d8;
+  color: #173c34;
+}
+.passport h3 {
+  margin: 25px 0 14px;
+  font-size: 21px;
+}
+.passport .j-meta {
+  justify-content: space-between;
+}
+.stamp-week,
+.stamps {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 7px;
+  text-align: center;
+}
+.stamp-week b,
+.route span {
+  border-radius: 50%;
+  background: var(--side);
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  margin: 6px auto;
+}
+.stamp-week b.marked {
+  background: var(--blue);
+  color: var(--bg);
+}
+.stamp-week [aria-current] b {
+  outline: 2px solid var(--rust);
+  outline-offset: 2px;
+}
+.passport p {
+  margin: 14px 0;
+}
+.route > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 5px 8px;
+}
+.route .here {
+  font-weight: 700;
+  background: var(--light);
+  color: var(--blue);
+  border-radius: 10px;
+}
+.route .here span {
+  background: var(--blue);
+  color: var(--bg);
+}
+.route span {
+  margin: 0;
+  width: 29px;
+  height: 29px;
+  font-size: 13px;
+}
+.route small {
+  margin-left: auto;
+}
+.stamps {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.stamps > div {
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  padding: 15px 6px;
+  color: var(--muted);
+}
+.stamps .won {
+  border: 1px solid var(--blue);
+  background: var(--light);
+  color: var(--blue);
+}
+.stamps svg {
+  display: block;
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 10px;
+  stroke-width: 1.4;
+}
+.stamps small {
+  font-size: 12px;
+  margin: 5px auto 0;
+}
+.stamps small:last-child {
+  font-weight: bold;
+}
+@media (min-width: 801px) and (max-width: 1100px) {
+  aside {
+    width: 208px;
+    padding-inline: 11px;
+  }
+  aside .brand {
+    font-size: 18px;
+  }
+  aside h2 .brand svg {
+    width: 32px;
+    height: 32px;
+  }
+}
+@container (max-width:850px) {
+  .journey .scenery {
+    width: 64%;
+    mask-image: linear-gradient(to right, transparent 4%, #000 38%);
+    height: 100%;
+  }
+  .j-copy {
+    width: 49%;
+    padding-block: 22px;
+  }
+  .j-meta {
+    gap: 9px;
+  }
+  .journey strong {
+    font-size: 28px;
+  }
+  .j-hint {
+    font-size: 13px;
+  }
+}
+@container (max-width:670px) {
+  .journey .scenery {
+    width: 100%;
+    height: auto;
+    top: auto;
+    bottom: 0;
+    aspect-ratio: 760/260;
+    mask-image: linear-gradient(transparent, #000 38%);
+  }
+  .j-copy {
+    width: auto;
+    max-width: none;
+    padding: 16px 18px 33cqw;
+  }
+  .journey strong {
+    margin: 10px 0 6px;
+    font-size: 29px;
+  }
+  .j-hint {
+    max-width: 100%;
+  }
+  .j-meter {
+    margin-top: 12px;
+  }
+  .j-link {
+    bottom: 10px;
+    right: auto;
+    left: 15px;
+    font-size: 12px;
+    padding: 5px 10px;
+  }
+}
+@media (max-width: 800px) {
+  main {
+    padding-top: 14px;
+  }
+  header h1 {
+    font-size: 26px;
+  }
+  header h1:has(+ .today-date) {
+    margin-right: auto;
+  }
+  header .today-date {
+    order: 6;
+    width: 100%;
+    font-size: 13px;
+    margin: 5px 0 0;
+  }
+  header .primary {
+    padding: 8px 11px;
+  }
+  .journey {
+    margin-bottom: 18px;
+    border-radius: 15px;
+  }
+  .summary > div:first-child {
+    display: block;
+  }
+  .summary small {
+    font-size: 13px;
+    margin: 0;
+  }
+  .summary > div:first-child {
+    max-width: 100%;
+    display: flex;
+    gap: 4px 14px;
+  }
+  .summary {
+    padding-bottom: 12px;
+  }
+  .summary strong {
+    font-size: 20px;
+  }
+  header h1:has(+ .today-date) {
+    font-size: 26px;
+  }
+  header:has(.today-date) {
+    margin-bottom: 13px;
+  }
+
+  .app .now {
+    padding: 18px;
+  }
+  .now h2 {
+    font-size: 25px;
+  }
+  nav button {
+    font-size: 12px;
+    font-weight: 650;
+  }
+  nav .active {
+    border-radius: 14px;
+  }
+}
+@media (max-width: 500px) {
+  header h1 {
+    font-size: clamp(17px, 5vw, 24px);
+  }
+  .stamps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stamp-week {
+    gap: 2px;
+  }
+  .stamp-week b {
+    width: 30px;
+    height: 30px;
+  }
+}
+.trail-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.trail-calendar button {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px 0;
+}
+.trail-calendar b {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 620;
+  font-size: 16px;
+}
+.trail-calendar [aria-current] b {
+  color: var(--bg);
+  background: var(--blue);
+}
+.trail-calendar span {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 14px;
+  color: var(--blue);
+}
+.trail-calendar svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 3;
+}
+.trail-calendar i {
+  height: 5px;
+  width: 5px;
+  background: var(--rust);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .xp-toast,
+  .stamps .won {
+    animation: stamp-in 0.34s ease-out both;
+  }
+}
+@keyframes stamp-in {
+  from {
+    opacity: 0;
+    transform: scale(1.05) rotate(-3deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

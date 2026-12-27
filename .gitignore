@@ -28,3 +28,5 @@ referencias/
 *.pdf
 !/docs/desktop.png
 !/docs/mobile.png
+!/public/dm-sans-license.txt
+!/public/fraunces-license.txt

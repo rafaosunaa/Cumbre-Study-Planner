@@ -277,6 +277,19 @@ const lessons: Lesson[] = [
     ],
   },
   {
+    title: "Subir de nivel y mantener la racha",
+    icon: Target,
+    group: "Sesiones",
+    action: "today",
+    label: "Ver mi travesía",
+    keywords: "experiencia xp sellos medallas puntos logros",
+    steps: [
+      "En Hoy, pulsa Mi travesía para ver los niveles y los sellos que has conseguido.",
+      "Suma 10 XP por un día con actividad, un punto por minuto registrado hasta 120 y 5 por ficha diferente repasada hasta cinco al día. Cada 100 XP subes de nivel.",
+      "Los días libres de tu horario no rompen la racha. Puedes ocultar la travesía en Configuración → Preferencias.",
+    ],
+  },
+  {
     title: "Cambiar el tema y la meta semanal",
     icon: Settings,
     group: "Datos",
