@@ -1,3 +1,4 @@
+import { timerKey } from "./storage.ts";
 import { Landscape } from "./landscape.tsx";
 import { starter } from "./expedition.ts";
 import { trail } from "./trail.ts";
@@ -39,7 +40,7 @@ export function Focus({
   x: Slot;
   finish: (minutes: number) => void;
 }) {
-  const key = "focus-" + x.id;
+  const key = timerKey(x.id);
   const [timer, set] = useState<Timer>(
     () =>
       JSON.parse(timerValue(key) ?? "null") ?? {

@@ -1,0 +1,110 @@
+import { createServer } from "vite";
+import { chromium, expect } from "@playwright/test";
+if (
+  process.env.FIRESTORE_EMULATOR_HOST !== "127.0.0.1:8088" ||
+  process.env.FIREBASE_AUTH_EMULATOR_HOST !== "127.0.0.1:9099"
+)
+  throw Error("Solo emuladores");
+Object.assign(process.env, {
+  VITE_FIREBASE_PROJECT_ID: "demo-cumbre",
+  VITE_FIREBASE_API_KEY: "demo-key",
+  VITE_FIREBASE_APP_ID: "demo-app",
+});
+const server = await createServer({
+  server: { host: "127.0.0.1", port: 5191, strictPort: true },
+});
+await server.listen();
+const browser = await chromium.launch();
+const button = (p, name) =>
+  p
+    .getByRole("button", { name, exact: true })
+    .filter({ visible: true })
+    .first()
+    .click({ timeout: 15000 });
+async function character(p, name) {
+  await p.locator(".camp-menu button").first().click();
+  await p.getByLabel("Nombre del personaje").fill(name);
+  await button(p, "Guardar personaje");
+  await expect(p.locator(".player b")).toHaveText(name);
+}
+async function device(first) {
+  const p = await browser.newPage();
+  p.setDefaultTimeout(60000);
+  p.on("console", (m) => {
+    if (m.type() === "error") console.log(m.text().slice(0, 200));
+  });
+  p.on("pageerror", (e) => console.log(e.message));
+  await p.goto("http://127.0.0.1:5191/study-planner/", {
+    waitUntil: "domcontentloaded",
+  });
+  await p.locator(".app").waitFor();
+  if (first) await character(p, "Invitado");
+  await button(p, "Configuración");
+  const popup = p.waitForEvent("popup");
+  await button(p, "Continuar con Google");
+  const g = await popup;
+  await g.waitForLoadState();
+  if (first) {
+    await g.getByText(/add new account/i).click();
+    await g.getByText(/auto.generate/i).click();
+    await g
+      .getByText(/sign in with google/i)
+      .last()
+      .click();
+  } else await g.locator("li").first().click();
+  if (first) {
+    await button(p, "Copiar mi agenda de invitado");
+    await button(p, "Confirmar");
+  } else await button(p, "Abrir cuenta o empezar de cero");
+  await expect(p.locator(".player b")).toHaveText(
+    first ? "Invitado" : "Sierra",
+    { timeout: 20000 },
+  );
+  return p;
+}
+try {
+  const a = await device(true);
+  await character(a, "Sierra");
+  await expect(a.locator("footer")).toContainText("Sincronizado", {
+    timeout: 15000,
+  });
+  const b = await device(false);
+  await character(a, "Sol");
+  await expect(b.locator(".player b")).toHaveText("Sol", { timeout: 20000 });
+  await b.context().setOffline(true);
+  await character(b, "Local");
+  await character(a, "Remoto");
+  await expect(a.locator("footer")).toContainText("Sincronizado", {
+    timeout: 15000,
+  });
+  await b.context().setOffline(false);
+  await button(b, "Configuración");
+  await button(b, "Conservar la nube");
+  await button(b, "Confirmar");
+  await expect(b.locator(".account")).toContainText("Sincronizado", {
+    timeout: 15000,
+  });
+  await button(b, "Hoy");
+  await expect(b.locator(".player b")).toHaveText("Remoto");
+  await button(a, "Configuración");
+  await button(a, "Cerrar sesión");
+  await button(a, "Confirmar");
+  await expect(a.locator(".player b")).toHaveText("Invitado");
+  console.log(
+    "OK migración, dos equipos, cambios offline, conflicto, cierre y recuperación del invitado",
+  );
+} catch (e) {
+  for (const p of browser.contexts().flatMap((c) => c.pages()))
+    console.log(
+      (
+        await p
+          .locator("body")
+          .innerText()
+          .catch(() => "")
+      ).slice(0, 600),
+    );
+  throw e;
+} finally {
+  await browser.close();
+  await server.close();
+}

@@ -1,8 +1,12 @@
 # Cumbre
 
-Agenda personal en español para convertir páginas, preguntas o ejercicios en sesiones diarias. Las áreas comparten las mismas horas disponibles. El cálculo y los documentos permanecen en el navegador.
+Agenda personal en español para convertir páginas, preguntas o ejercicios en sesiones diarias. Las áreas comparten las mismas horas disponibles. El cálculo se realiza en el navegador. Por defecto los datos y documentos permanecen en el dispositivo.
 
 [Abrir en GitHub Pages](https://rafaelosuna.dev/study-planner/)
+
+## Cuenta opcional
+
+Consulta [configuración, privacidad y recuperación](docs/cloud.md). Sin configuración de Firebase, Cumbre abre directamente la agenda de invitado en IndexedDB. El acceso a Google es opcional.
 
 ## Expedición
 
@@ -25,7 +29,7 @@ Cumbre conserva la dirección y el almacenamiento local de Study Planner. La pro
 3. Comprueba el reparto antes de aplicarlo. La duración del horizonte nunca acorta el cálculo de un plazo activo. Usa **Actualizar plan** para comparar la carga o elegir un área. Los bloques fijos se mantienen.
 4. En **Hoy**, pulsa **Empezar**. Elige un arranque de 10 minutos o bloques de 25 o 50. Al terminar indica las unidades o la página alcanzada. Valora tu recuerdo para proponer repasos. Completar directamente deja el tiempo real sin medir.
 5. Usa **Hoy tengo menos tiempo** para limitar la jornada sin cambiar la semana. Al volver tras días sin abrir, revisa qué sesiones completaste. Deshacer inmediato recupera la instantánea anterior. Deshacer último plan solo modifica asignaciones.
-6. Ve a **Configuración** para exportar una copia con adjuntos y registros. Los datos se guardan en este navegador. Cambiar de perfil o eliminar el almacenamiento requiere restaurar una copia. Para recibir avisos importa el ICS en un calendario y vuelve a exportar cuando cambie el plan.
+6. Ve a **Configuración** para exportar una copia con adjuntos y registros. En modo invitado los datos se guardan en este navegador. Cambiar de perfil o eliminar el almacenamiento requiere restaurar una copia. Para recibir avisos importa el ICS en un calendario y vuelve a exportar cuando cambie el plan.
 
 En móvil usa el engranaje para abrir los ajustes. En escritorio están al pie del menú lateral. La demo opcional añade un área ficticia que se puede retirar desde Editar área → Mover a papelera.
 
@@ -41,7 +45,7 @@ PDF propone el número de páginas si la primera contiene texto. DOCX propone p�
 
 ## Desarrollo
 
-Node 22.22.0 y npm 10. Ejecuta `npm ci`, `npm run dev` y abre la dirección indicada con la ruta `/study-planner/`. Para producción, `npm run check` ejecuta lint básico, TypeScript, pruebas de Node y Vite. Instala Chromium con `npx playwright install --with-deps chromium --only-shell` y ejecuta `npm run e2e`. La prueba usa el build mediante Vite Preview en el puerto 4173.
+Node 24.12 o posterior y npm. Ejecuta `npm ci`, `npm run dev` y abre la dirección indicada con la ruta `/study-planner/`. Para producción, `npm run check` ejecuta lint básico, TypeScript, pruebas de Node y Vite. Instala Chromium con `npx playwright install --with-deps chromium --only-shell` y ejecuta `npm run e2e`. La prueba usa el build mediante Vite Preview en el puerto 4173.
 
 En un repositorio público, selecciona GitHub Actions en Settings → Pages. El flujo de main verifica la aplicación y publica únicamente dist. Para otro nombre ajusta BASE_PATH y la ruta de pruebas. El service worker almacena recursos estáticos. A partir de esta versión, pulsa Actualizar ahora cuando la nueva versión esté lista.
 
@@ -49,7 +53,7 @@ En un repositorio público, selecciona GitHub Actions en Settings → Pages. El 
 
 React, TypeScript, Vite e IndexedDB. [Motor](docs/planner.md) · [Esquema](docs/data-schema.md) · [Pruebas](docs/requirements.md) · [Pendientes](docs/backlog.md) · [Vista móvil](docs/mobile.png).
 
-Versión 2. Horas orientativas dentro de la jornada civil completa, sin descontar automáticamente el reloj actual. Ajusta la excepción del día cuando empieces tarde. Los bloqueos manuales pueden causar conflictos. Las dependencias se programan a partir del día siguiente. No hay sincronización, OCR, corrección de test ni predicción de notas.
+Versión 2. Horas orientativas dentro de la jornada civil completa, sin descontar automáticamente el reloj actual. Ajusta la excepción del día cuando empieces tarde. Los bloqueos manuales pueden causar conflictos. Las dependencias se programan a partir del día siguiente. La sincronización requiere configurar Firebase. No hay OCR, corrección de test ni predicción de notas.
 
 El proyecto no concede por ahora licencia de reutilización. Dependencias directas según sus paquetes: React, React DOM, Zod, Papa Parse y fflate (MIT), idb y lucide-react (ISC), PDF.js (Apache-2.0).
 

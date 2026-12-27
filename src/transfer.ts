@@ -1,0 +1,114 @@
+import { z } from "zod";
+import { validate, type State } from "./model.ts";
+
+export class SyncIssue extends Error {}
+const link = z.object({
+  id: z.string().regex(/^[\w-]+$/),
+  digest: z.string().regex(/^[0-9a-f]{64}$/),
+});
+export type Links = Record<string, z.infer<typeof link>>;
+const packet = z.object({
+  format: z.literal(1),
+  agenda: z
+    .object({
+      materials: z.array(z.object({ id: z.string() }).passthrough()),
+      goals: z.array(z.object({ id: z.string() }).passthrough()),
+    })
+    .passthrough(),
+  links: z.record(z.string().regex(/^(m|g)-[\w-]+$/), link),
+});
+export type FileEntry = {
+  key: string;
+  path: string[];
+  name: string;
+  data: string;
+};
+export type Library = {
+  put: (item: FileEntry, digest: string) => Promise<string>;
+  get: (id: string) => Promise<string>;
+};
+function files(s: State) {
+  const items: FileEntry[] = [];
+  function path(area: string, course?: string) {
+    const a = s.areas.find((x) => x.id === area)?.name ?? "Otros";
+    const c = s.courses.find((x) => x.id === course)?.name ?? "Objetivos";
+    return [a, c];
+  }
+  for (const m of s.materials)
+    if (m.data) {
+      const course = s.courses.find((c) => c.id === m.course)!;
+      items.push({
+        key: "m-" + m.id,
+        path: [...path(course.area, m.course), m.category],
+        name: m.filename!,
+        data: m.data,
+      });
+    }
+  for (const g of s.goals)
+    if (g.file)
+      items.push({
+        key: "g-" + g.id,
+        path: [...path(g.area, g.courseId), "Adjuntos"],
+        name: g.filename || g.name,
+        data: g.file,
+      });
+  return items;
+}
+export async function fingerprint(data: string) {
+  const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+  return Array.from(
+    new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+    (n) => n.toString(16).padStart(2, "0"),
+  ).join("");
+}
+export async function pack(s: State, prior: Links, drive: Library) {
+  const agenda = structuredClone(s);
+  for (const m of agenda.materials) delete m.data;
+  for (const g of agenda.goals) delete g.file;
+  const links: Links = {};
+  for (const item of files(s)) {
+    const digest = await fingerprint(item.data);
+    const old = prior[item.key];
+    const id = old?.digest === digest ? old.id : await drive.put(item, digest);
+    links[item.key] = link.parse({ id, digest });
+  }
+  const payload = JSON.stringify({ format: 1, agenda, links });
+  if (new TextEncoder().encode(payload).length > 950000)
+    throw new SyncIssue(
+      "La agenda supera 950 KB sin adjuntos. Exporta una copia. Tus cambios siguen en este equipo.",
+    );
+  return { payload, links };
+}
+export async function unpack(payload: string, local: State, drive: Library) {
+  const { agenda, links } = packet.parse(JSON.parse(payload));
+  const cached = new Map(files(local).map((x) => [x.key, x.data]));
+  for (const [key, ref] of Object.entries(links)) {
+    const material = key.startsWith("m-");
+    const row = (material ? agenda.materials : agenda.goals).find(
+      (x) => x.id === key.slice(2),
+    );
+    if (!row) throw new SyncIssue("Falta la referencia de un adjunto.");
+    let data = cached.get(key);
+    if (!data || (await fingerprint(data)) !== ref.digest) {
+      data = await drive.get(ref.id);
+      if ((await fingerprint(data)) !== ref.digest)
+        throw new SyncIssue(
+          "Un archivo de Drive ha cambiado. Revisa el original antes de continuar.",
+        );
+    }
+    row[material ? "data" : "file"] = data;
+  }
+  return { state: validate(agenda), links };
+}
+export function direction(
+  local: { base: number; ack: number },
+  rev: number,
+  remote: number,
+) {
+  if (local.base === remote) return local.ack === rev ? "equal" : "send";
+  if (remote < local.base)
+    throw new SyncIssue(
+      "La versión remota ha retrocedido. Conserva tu copia local.",
+    );
+  return local.ack === rev ? "receive" : "conflict";
+}

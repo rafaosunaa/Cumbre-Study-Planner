@@ -99,6 +99,7 @@ const track = [
   ],
 ];
 export function locationAt(xp: number) {
+  xp = Math.max(0, xp);
   const route = Math.floor(xp / 600);
   const index = Math.floor(xp / 100) % stops.length;
   const section = track[index];

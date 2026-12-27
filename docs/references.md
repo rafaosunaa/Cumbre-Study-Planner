@@ -1,4 +1,11 @@
 # Referencias de diseño
+
+## Cuentas y almacenamiento
+
+- [Acceso con Google](https://firebase.google.com/docs/auth/web/google-signin) y [reglas de propietario](https://firebase.google.com/docs/firestore/security/rules-conditions).
+- [Transacciones de Firestore](https://firebase.google.com/docs/firestore/manage-data/transactions) para detectar cambios concurrentes.
+- [Permisos por archivo de Google Drive](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) y [transferencias](https://developers.google.com/workspace/drive/api/guides/manage-uploads).
+- [Cuotas de Firestore](https://firebase.google.com/docs/firestore/quotas) y [Drive](https://developers.google.com/workspace/drive/api/guides/limits).
 Revisión de documentación pública, sin ejecutar ni incorporar código de estos proyectos. No se presupone licencia ni mantenimiento para reutilización.
 - https://github.com/super-productivity/super-productivity — jornada y privacidad
 - https://github.com/fullcalendar/fullcalendar — vistas de calendario

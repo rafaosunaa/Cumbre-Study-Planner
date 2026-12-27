@@ -34,7 +34,7 @@ export function Landscape({
     function animate(now: number) {
       const f = Math.min(
         1,
-        (now - at) / Math.min(2400, 650 + Math.abs(xp - start) * 12),
+        Math.max(0, now - at) / Math.min(2400, 650 + Math.abs(xp - start) * 12),
       );
       ref.current = start + (xp - start) * f;
       set(ref.current);

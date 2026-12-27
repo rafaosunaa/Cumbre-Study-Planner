@@ -61,7 +61,8 @@ import {
   type Goal,
   type Slot,
 } from "./model.ts";
-import { read, save, previous } from "./storage.ts";
+import { startupAccount, useAccount } from "./account.tsx";
+import { read, save, previous, timerKey } from "./storage.ts";
 import { capacity, active, learned } from "./planner.ts";
 import {
   AreaForm,
@@ -174,6 +175,14 @@ function App({ data }: { data: State }) {
           /* Online use is possible without offline storage. */
         });
   }, []);
+  const account = useAccount(s, view === 0 && !modal && !menu, (next) => {
+    set(next);
+    revert(undefined);
+    show(undefined);
+    filter("");
+    chooseCourse("");
+    notify("Agenda actualizada desde la nube");
+  });
   const busy = useRef(false);
   const open = (title: string, content: ReactNode) => show({ title, content });
   const commit: Commit = async (next, message = "Cambios guardados") => {
@@ -185,7 +194,7 @@ function App({ data }: { data: State }) {
       for (const x of s.slots)
         if (logged.has(x.id)) {
           try {
-            localStorage.removeItem("focus-" + x.id);
+            localStorage.removeItem(timerKey(x.id));
           } catch {
             /* El registro ya está guardado en IndexedDB. */
           }
@@ -712,7 +721,7 @@ function App({ data }: { data: State }) {
           ))}
         <footer>
           {navButton(nav[4], 4)}
-          <small>Solo en este navegador</small>
+          <small>{account.status}</small>
         </footer>
       </aside>
       <nav>{navigation}</nav>
@@ -763,6 +772,16 @@ function App({ data }: { data: State }) {
             Nuevo
           </button>
         </header>
+        {account.active &&
+          view !== 4 &&
+          account.status === "Pendiente de sincronizar" && (
+            <div className="notice row">
+              Cambios pendientes{" "}
+              <button onClick={() => navigate(4)}>
+                Revisar sincronización
+              </button>
+            </div>
+          )}
         {menu && view === 2 && (
           <input
             placeholder="Buscar objetivos y recursos"
@@ -906,7 +925,7 @@ function App({ data }: { data: State }) {
                       onClick={() => focus(first)}
                     >
                       <Play fill="currentColor" />
-                      {timerValue("focus-" + first.id) ? "Retomar" : "Empezar"}
+                      {timerValue(timerKey(first.id)) ? "Retomar" : "Empezar"}
                     </button>
                     <div className="actions">
                       <button onClick={() => progress(first)}>Registrar</button>
@@ -1032,7 +1051,7 @@ function App({ data }: { data: State }) {
                       {item(x)}
                       {i > 0 && !daily.slice(0, i).some((y) => y.g === x.g) && (
                         <button onClick={() => focus(x)}>
-                          {timerValue("focus-" + x.id)
+                          {timerValue(timerKey(x.id))
                             ? "Retomar"
                             : "Estudiar ahora"}
                         </button>
@@ -1306,6 +1325,7 @@ function App({ data }: { data: State }) {
         )}
         {view === 4 && (
           <>
+            {account.controls}
             <section>
               <h2>Gestionar áreas</h2>
               {s.areas.map((a) => (
@@ -1409,12 +1429,13 @@ function App({ data }: { data: State }) {
                   else notify("No hay datos anteriores a esta versión.");
                 }}
               >
-                Descargar copia previa a la actualización
+                {account.active
+                  ? "Descargar copia del último conflicto"
+                  : "Descargar copia previa a la actualización"}
               </button>
               <p>
                 Importa el archivo ICS en tu calendario y activa allí los
-                avisos. Vuelve a exportar tras cada cambio. Los datos se guardan
-                en este dispositivo.
+                avisos. Vuelve a exportar tras cada cambio.
               </p>
               <button
                 onClick={() =>
@@ -1508,5 +1529,6 @@ const root = createRoot(document.getElementById("root")!, {
   onUncaughtError: () => root.render(failure(false)),
 });
 read()
+  .then(startupAccount)
   .then((data) => root.render(<App data={data} />))
   .catch(() => root.render(failure(true)));

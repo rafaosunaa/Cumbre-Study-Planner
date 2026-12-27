@@ -9,6 +9,7 @@ test("la expedición conserva el historial y cobra una sola vez por pieza", () =
   const t = trail(s, date);
   assert.equal(t.coins, 15);
   assert.equal(locationAt(t.xp).altitude, 175);
+  assert.deepEqual(locationAt(-0.02), locationAt(0));
   assert.equal(locationAt(100).index, 1);
   assert.equal(locationAt(600).route, 1);
   assert.equal(locationAt(600).altitude, 0);
@@ -19,6 +20,107 @@ test("la expedición conserva el historial y cobra una sola vez por pieza", () =
   assert.deepEqual(equip(h, "mint", t), h);
   assert.deepEqual(trail({ ...s, explorer: h }, date), t);
   assert.deepEqual(starter.owned, []);
+});
+import { direction, pack, unpack } from "../src/transfer.ts";
+test("la sincronización excluye binarios, verifica Drive y conserva identificadores", async () => {
+  const s = setup();
+  s.explorer = starter;
+  s.courses.push({ id: "curso", name: "Cálculo", area: s.areas[0].id });
+  s.materials.push({
+    id: "pdf",
+    course: "curso",
+    name: "Tema 1",
+    category: "Temario",
+    filename: "ejemplo.pdf",
+    data: btoa("contenido de prueba"),
+  });
+  Object.assign(s.goals[0], {
+    file: btoa("adjunto antiguo"),
+    filename: "base.txt",
+  });
+  const attachments = new Map();
+  let writes = 0;
+  const drive = {
+    put: async (f) => {
+      writes++;
+      attachments.set(f.key, f.data);
+      return f.key;
+    },
+    get: async (k) => attachments.get(k),
+  };
+  const { payload, links } = await pack(s, {}, drive);
+  assert.ok(
+    !payload.includes(s.materials[0].data) &&
+      !payload.includes(s.goals[0].file),
+  );
+  await pack(s, links, drive);
+  assert.equal(writes, 2);
+  assert.deepEqual(
+    (await unpack(payload, initial(), drive)).state,
+    validate(s),
+  );
+  attachments.set("m-pdf", btoa("otro"));
+  await assert.rejects(unpack(payload, initial(), drive));
+  assert.deepEqual((await unpack(payload, s, drive)).state, validate(s));
+  await assert.rejects(
+    pack(
+      { ...s, goals: [{ ...s.goals[0], notes: "x".repeat(960000) }] },
+      links,
+      drive,
+    ),
+  );
+});
+test("versiones locales y remotas, conflicto y recuperación", () => {
+  const m = { base: 3, ack: 2 };
+  assert.equal(direction(m, 2, 3), "equal");
+  assert.equal(direction(m, 3, 3), "send");
+  assert.equal(direction(m, 2, 4), "receive");
+  assert.equal(direction(m, 3, 4), "conflict");
+  assert.throws(() => direction(m, 2, 1));
+});
+import { library } from "../src/drive.ts";
+test("Drive solo solicita acceso con permiso, crea carpetas y controla errores", async (t) => {
+  let token = "";
+  const drive = library(() => token);
+  const names = [];
+  const item = {
+    key: "m-1",
+    path: ["Universidad", "Cálculo", "Temario"],
+    name: "ejemplo.pdf",
+    data: btoa("PDF"),
+  };
+  const digest = "a".repeat(64);
+  const request = t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(options.headers.get("Authorization"), "Bearer prueba");
+    if (url.endsWith("?alt=media")) return new Response("PDF");
+    if (url.includes("uploadType=resumable"))
+      return new Response(null, {
+        headers: { Location: "https://www.googleapis.com/upload/test" },
+      });
+    if (options.method === "PUT")
+      return Response.json({ id: "pdf", sha256Checksum: digest });
+    if (options.method === "POST") {
+      names.push(JSON.parse(options.body).name);
+      return Response.json({ id: "folder" + names.length });
+    }
+    return Response.json({ files: [] });
+  });
+  await assert.rejects(drive.put(item, digest), /Conecta/);
+  assert.equal(request.mock.callCount(), 0);
+  token = "prueba";
+  assert.equal(await drive.put(item, digest), "pdf");
+  assert.deepEqual(names, ["Cumbre", ...item.path]);
+  assert.equal(await drive.get("pdf"), item.data);
+  await drive.backup("{}");
+  assert.equal(names.at(-1), "Copias de seguridad");
+  request.mock.mockImplementation(
+    async () => new Response(null, { status: 401 }),
+  );
+  await assert.rejects(drive.get("pdf"), /caducado/);
+  request.mock.mockImplementation(
+    async () => new Response(null, { status: 403 }),
+  );
+  await assert.rejects(drive.get("pdf"), /cuota/);
 });
 const date = "2027-03-28";
 function setup(total = 240, cap = 300) {
