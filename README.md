@@ -69,3 +69,7 @@ Si una instalación antigua se queda en la portada, abre [la ruta de recuperaci�
 - **Hoy → Revisar** permite confirmar el avance parcial de sesiones de días anteriores. No se asignan minutos reales desconocidos. **Progreso y carga** compara los registros y la previsión de la semana de lunes a domingo. La barra por asignatura pondera por tiempo estimado.
 
 Todo este procesamiento es local y usa reglas explícitas. No incluye cuentas, sincronización entre equipos ni envío de materiales a terceros.
+
+## Guía integrada
+
+Abre **Guía** desde el menú lateral o desde la barra inferior del móvil. También puedes acceder mediante [el enlace directo](https://rafaelosuna.dev/study-planner/#guia). Los cuatro primeros pasos se calculan a partir del horario semanal, las asignaturas, los objetivos activos y las sesiones registradas. El buscador admite palabras sin tilde. Leer los tutoriales no modifica los datos de estudio.

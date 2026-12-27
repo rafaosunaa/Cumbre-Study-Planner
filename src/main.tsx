@@ -1,3 +1,4 @@
+import { Guide } from "./guide.tsx";
 import { Calculator, Insights } from "./coach.tsx";
 import { Journal, RecallButton, Queue } from "./review.tsx";
 import { CourseForm, Courses, CoursePanel, FileLink } from "./courses.tsx";
@@ -28,6 +29,7 @@ import {
   House,
   CalendarDays,
   BookOpen,
+  CircleHelp,
   Settings,
   Plus,
   ChevronLeft,
@@ -108,11 +110,11 @@ const duration = (m: number) =>
   m < 60
     ? m + " min"
     : Math.floor(m / 60) + " h " + (m % 60 ? (m % 60) + " min" : "");
-const nav = ["Hoy", "Calendario", "Mis objetivos", "", "Configuración"];
-const icons = [House, CalendarDays, BookOpen, Settings, Settings];
+const nav = ["Hoy", "Calendario", "Mis objetivos", "Guía", "Configuración"];
+const icons = [House, CalendarDays, BookOpen, CircleHelp, Settings];
 function App({ data }: { data: State }) {
   const [s, set] = useState(data),
-    [view, go] = useState(0),
+    [view, go] = useState(location.hash === "#guia" ? 3 : 0),
     [area, filter] = useState(""),
     [date, pick] = useState(today()),
     [search, query] = useState(""),
@@ -227,6 +229,14 @@ function App({ data }: { data: State }) {
   const navigate = (i: number, key = "") => {
     notify("");
     toggle(false);
+    if (i === 3 || view === 3) {
+      history.replaceState(
+        null,
+        "",
+        location.pathname + location.search + (i === 3 ? "#guia" : ""),
+      );
+      window.scrollTo(0, 0);
+    }
     go(i);
     filter(key);
     chooseCourse("");
@@ -602,6 +612,7 @@ function App({ data }: { data: State }) {
     return (
       <button
         key={i}
+        aria-current={view === i ? "page" : undefined}
         className={view === i ? "active" : ""}
         onClick={() => navigate(i)}
       >
@@ -629,7 +640,7 @@ function App({ data }: { data: State }) {
     .slice()
     .reverse()
     .find((l) => l.rating === "Mal" || l.rating === "Regular");
-  const navigation = nav.slice(0, 3).map(navButton);
+  const navigation = nav.slice(0, 4).map(navButton);
   return (
     <div className={"app " + (dark ? "dark" : "")}>
       <aside>
@@ -685,7 +696,15 @@ function App({ data }: { data: State }) {
             onClick={() => {
               query("");
               toggle(!menu);
-              if (!menu) go(2);
+              if (!menu) {
+                if (view === 3)
+                  history.replaceState(
+                    null,
+                    "",
+                    location.pathname + location.search,
+                  );
+                go(2);
+              }
             }}
           >
             <Search />
@@ -858,6 +877,11 @@ function App({ data }: { data: State }) {
                     >
                       {goals.length ? "Actualizar plan" : "Nuevo objetivo"}
                     </button>
+                    {!goals.length && (
+                      <button onClick={() => navigate(3)}>
+                        <CircleHelp /> Aprender a usar la app
+                      </button>
+                    )}
                   </section>
                 )}
                 <button className="less" onClick={() => more(true)}>
@@ -1134,6 +1158,28 @@ function App({ data }: { data: State }) {
               </button>
             )}
           </>
+        )}
+        {view === 3 && (
+          <Guide
+            s={s}
+            actions={{
+              hours: availability,
+              course: () => courseForm(),
+              subjects: () => navigate(2),
+              goal: () => create(),
+              today: () => navigate(0),
+              calendar: () => navigate(1),
+              settings: () => navigate(4),
+              calculate: () =>
+                open(
+                  "Calculadora de carga",
+                  <Calculator adjust={availability} plan={plan} />,
+                ),
+              import: importer,
+              short: () => more(true),
+              cards: () => open("Fichas de repaso", <Queue {...props} />),
+            }}
+          />
         )}
         {view === 4 && (
           <>
