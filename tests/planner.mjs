@@ -163,3 +163,118 @@ test("rango del PDF tras avance parcial y otra sesión prevista", () => {
   assert.equal(rangeLabel(s, x), "páginas 9–12");
   assert.equal(rangeLabel(s, { ...x, h: 600 }), "páginas 13–16");
 });
+import { schedule, splitTopics, recovery, topics } from "../src/adapt.ts";
+test("interpretación de horarios, descansos y errores", () => {
+  const base = initial().week.map((w) => [w]);
+  const w = schedule(
+    "De lunes a viernes de 17 a 20; sábado 9:30-12 y 16-18; domingo descanso",
+    base,
+  );
+  assert.deepEqual(w[3], [[1020, 1200]]);
+  assert.deepEqual(w[5], [
+    [570, 720],
+    [960, 1080],
+  ]);
+  assert.deepEqual(w[6], [[0, 0]]);
+  assert.throws(() => schedule("lunes 18 a 16", base));
+  assert.throws(() => schedule("lunes 9-12 y 11-13", base));
+  assert.deepEqual(base[0], [[0, 0]]);
+});
+test("temas técnicos, orden y minutos manuales", () => {
+  const s = initial();
+  s.week.fill([540, 720]);
+  const c = { id: "c", area: s.areas[0].id, name: "Cálculo" };
+  const e = {
+    id: "e",
+    course: c.id,
+    date: add(date, 6),
+    materials: [],
+    name: "Examen",
+    place: "",
+    time: "",
+  };
+  s.courses.push(c);
+  s.exams.push(e);
+  const list = splitTopics(
+    "Introducción\nUnidad 1 Funciones\nUnidad 2 Límites | 20",
+  );
+  const next = topics(
+    s,
+    c,
+    e,
+    undefined,
+    list.join("\n"),
+    1.25,
+    1,
+    false,
+    true,
+    45,
+  );
+  assert.deepEqual(
+    next.goals.map((g) => g.total),
+    [75, 20],
+  );
+  const plan = simulate(next, date, 7);
+  assert.equal(plan.missing.length, 0);
+  assert.ok(
+    plan.proposed
+      .filter((x) => x.g === next.goals[1].id)
+      .every((x) => x.date > date),
+  );
+});
+test("productividad proporcional y corrección sin duplicar refuerzos", () => {
+  const s = setup(100);
+  const x = simulate(s, date, 1).proposed[0];
+  s.log.push({ id: x.id, g: x.g, q: 40, m: 50, date });
+  for (const score of [1, 2, 3, 4, 5]) {
+    const next = recovery(recovery(s, x, 2), x, score);
+    assert.equal(
+      next.goals.filter((g) => !g.cancel).length,
+      score === 5 ? 1 : 2,
+    );
+    assert.equal(
+      next.goals.find((g) => g.related && !g.cancel)?.total ?? 0,
+      (5 - score) * 10,
+    );
+    assert.equal(done(next, x.g), 40);
+  }
+});
+test("repaso final reservado y déficit si cae en descanso", () => {
+  const s = initial();
+  s.week.fill([540, 720]);
+  const c = { id: "asig", area: s.areas[0].id, name: "Arte" };
+  const e = {
+    id: "prueba",
+    course: c.id,
+    date: add(date, 5),
+    materials: [],
+    name: "Examen",
+    place: "",
+    time: "",
+  };
+  s.courses.push(c);
+  s.exams.push(e);
+  const next = topics(
+    s,
+    c,
+    e,
+    undefined,
+    "Unidad 1",
+    1,
+    1,
+    false,
+    true,
+    45,
+    20,
+  );
+  const review = next.goals.find((g) => g.finalReview);
+  assert.equal(
+    simulate(next, date, 7).proposed.find((x) => x.g === review.id).date,
+    add(date, 4),
+  );
+  next.exceptions[add(date, 4)] = [0, 0];
+  assert.equal(
+    simulate(next, date, 7).missing.find((x) => x.g.id === review.id).m,
+    20,
+  );
+});

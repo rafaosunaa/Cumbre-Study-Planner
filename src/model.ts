@@ -104,6 +104,7 @@ export const goal = z.object({
   examId: key.optional(),
   materialId: key.optional(),
   firstPage: positive.optional(),
+  finalReview: z.boolean().optional(),
   kind: z.enum(["Examen", "Actividad", "Otro"]).default("Otro"),
   subject: z.string().default(""),
   factor: z.number().min(1).max(3).default(1),
@@ -131,6 +132,7 @@ const progress = z.object({
   q: num,
   m: num,
   rating: z.string().optional(),
+  productivity: z.number().int().min(1).max(5).optional(),
   note: z.string().optional(),
   card: z
     .object({

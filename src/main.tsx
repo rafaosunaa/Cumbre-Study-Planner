@@ -1,3 +1,4 @@
+import { Calculator, Insights } from "./coach.tsx";
 import { Journal, RecallButton, Queue } from "./review.tsx";
 import { CourseForm, Courses, CoursePanel, FileLink } from "./courses.tsx";
 import type { Course } from "./model.ts";
@@ -872,6 +873,7 @@ function App({ data }: { data: State }) {
               <div>
                 <section>
                   <h2>Tu jornada</h2>
+                  <Insights s={s} />
                   <RecallButton
                     s={s}
                     open={() => open("Fichas de repaso", <Queue {...props} />)}
@@ -927,6 +929,17 @@ function App({ data }: { data: State }) {
                     Actualizar plan
                   </button>
                 </div>
+                <button
+                  className="text"
+                  onClick={() =>
+                    open(
+                      "Calculadora de carga",
+                      <Calculator adjust={availability} plan={plan} />,
+                    )
+                  }
+                >
+                  Calculadora de carga
+                </button>
                 {!!s.history.length && (
                   <button
                     onClick={() => commit(undo(s), "Plan anterior recuperado")}
@@ -1079,6 +1092,7 @@ function App({ data }: { data: State }) {
                     )
                   }
                 />
+                <Insights s={s} course={course.id} />
                 <Journal s={s} course={course.id} />
               </>
             ) : (

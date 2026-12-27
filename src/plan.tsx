@@ -1,3 +1,4 @@
+import { levels, recovery } from "./adapt.ts";
 import { useState } from "react";
 import { today, clock, done, id, sum, type Slot, type State } from "./model.ts";
 import { simulate, normalize, ranges } from "./planner.ts";
@@ -86,7 +87,7 @@ export function Proposal({
   advance?: boolean;
 }) {
   const [budget, limit] = useState<number>(),
-    [checked, tick] = useState<string[]>([]),
+    [answers, answer] = useState<Record<string, number>>({}),
     [policy, setPolicy] = useState(""),
     [scope, select] = useState(area),
     [n, setDays] = useState(7),
@@ -94,13 +95,13 @@ export function Proposal({
   const past = backlog(s);
   let next = { ...s };
   if (missed) {
-    for (const x of past.filter((x) => checked.includes(x.id))) {
+    for (const x of past.filter((x) => answers[x.id] > 0)) {
       const g = s.goals.find((g) => g.id === x.g)!;
       next = record(
         next,
         x,
-        Math.min(x.q, g.total - done(next, g.id)),
-        x.m,
+        Math.min(answers[x.id], g.total - done(next, g.id)),
+        0,
         x.date,
       );
     }
@@ -146,24 +147,58 @@ export function Proposal({
       {missed && (
         <>
           <h3>¿Hiciste estas sesiones?</h3>
-          {past.map((x) => (
-            <label key={x.id}>
-              <input
-                type="checkbox"
-                checked={checked.includes(x.id)}
-                onChange={(e) =>
-                  tick(
-                    e.target.checked
-                      ? [...checked, x.id]
-                      : checked.filter((k) => k !== x.id),
-                  )
-                }
-              />
-              {x.date} · {s.goals.find((g) => g.id === x.g)?.name} · {x.q} uds.
-            </label>
-          ))}
+          {past.map((x) => {
+            const g = s.goals.find((g) => g.id === x.g)!;
+            return (
+              <div className="coach" key={x.id}>
+                <b>{g.name}</b>
+                <small>
+                  {x.date} · {clock(x.h)} · {x.q} {g.unit}
+                </small>
+                <div className="actions">
+                  <button
+                    className={answers[x.id] === x.q ? "active" : ""}
+                    onClick={() => answer({ ...answers, [x.id]: x.q })}
+                  >
+                    Sí, completa
+                  </button>
+                  <button
+                    className={answers[x.id] === 0 ? "active" : ""}
+                    onClick={() => answer({ ...answers, [x.id]: 0 })}
+                  >
+                    No la hice
+                  </button>
+                  <label>
+                    Unidades realizadas
+                    <input
+                      type="number"
+                      min={0}
+                      max={x.q}
+                      value={answers[x.id] ?? ""}
+                      onChange={(e) => {
+                        const a = { ...answers };
+                        if (!e.target.value) delete a[x.id];
+                        else
+                          a[x.id] = Math.max(
+                            0,
+                            Math.min(x.q, Math.floor(+e.target.value)),
+                          );
+                        answer(a);
+                      }}
+                    />
+                  </label>
+                </div>
+                <small>
+                  {answers[x.id] === undefined
+                    ? "Por confirmar"
+                    : x.q - answers[x.id] + " " + g.unit + " por recuperar"}
+                </small>
+              </div>
+            );
+          })}
           <p>
-            {past.length - checked.length} sesiones por redistribuir desde hoy.
+            Confirma cada sesión. Se redistribuye el trabajo restante sin
+            inventar minutos reales.
           </p>
         </>
       )}
@@ -246,7 +281,10 @@ export function Proposal({
       <Diff s={next} result={p} />
       <button
         className="primary"
-        disabled={quick && budget === undefined}
+        disabled={
+          (quick && budget === undefined) ||
+          (missed && past.some((x) => answers[x.id] === undefined))
+        }
         onClick={() =>
           commit(
             applyPlan(next, p),
@@ -264,7 +302,7 @@ export function Proposal({
 export function record(s: State, x: Slot, q: number, m: number, date: string) {
   const log = s.log.filter((l) => l.id !== x.id);
   const slots = s.slots.filter((y) => y.id !== x.id);
-  if (q < x.q && s.slots.some((y) => y.id === x.id))
+  if (q < x.q && x.date >= today() && s.slots.some((y) => y.id === x.id))
     slots.push({
       ...x,
       id: id(),
@@ -289,132 +327,201 @@ export function Progress({
   const g = s.goals.find((t) => t.id === x.g)!;
   const prior = s.log.find((l) => l.id === x.id);
   const offset = (g.firstPage ?? 1) - 1;
+  const [score, rate] = useState(prior?.productivity ?? 0);
+  const [preview, show] = useState<State>();
+  const proposal = preview && simulate(preview, today(), 7);
   const [card, addCard] = useState(!!prior?.card);
   return (
     <>
       <p>
         {g.name} · {done(s, g.id)} de {g.total} {g.unit}
       </p>
-      <Form
-        label="Registrar progreso"
-        submit={(v) => {
-          const q = v.page ? +v.page - offset - done(s, g.id) : +v.q;
-          if (
-            q < 0 ||
-            q + done(s, g.id) - (s.log.find((l) => l.id === x.id)?.q ?? 0) >
-              g.total
-          )
-            throw Error("Revisa la página alcanzada o las unidades realizadas");
-          const next = record(s, x, q, +v.m, v.date);
-          const event = next.log[next.log.length - 1];
-          event.rating = v.rating;
-          event.note = v.note?.trim();
-          if (card) {
-            if (!v.question?.trim() || !v.answer?.trim())
-              throw Error("Escribe la pregunta y la respuesta");
-            event.card = {
-              question: v.question.trim(),
-              answer: v.answer.trim(),
-              next: prior?.card?.next ?? today(),
-              history: prior?.card?.history ?? [],
-            };
+      {preview && proposal && (
+        <>
+          <h3>Revisar redistribución</h3>
+          <p>
+            Refuerzo previsto ·{" "}
+            {duration(
+              preview.goals.find((g) => g.id === "review-" + x.id && !g.cancel)
+                ?.total ?? 0,
+            )}
+          </p>
+          <Diff s={preview} result={proposal} />
+          <div className="actions">
+            <button onClick={() => show(undefined)}>Volver al registro</button>
+            <button
+              className="primary"
+              onClick={() =>
+                commit(
+                  applyPlan(preview, proposal),
+                  "Progreso y plan guardados",
+                )
+              }
+            >
+              Confirmar y reorganizar
+            </button>
+          </div>
+        </>
+      )}
+      <div hidden={!!preview}>
+        <Form
+          label={
+            score || prior?.productivity
+              ? "Revisar redistribución"
+              : "Registrar progreso"
           }
-          const reviewed = remember(next, g, v.rating, v.date);
-          return commit(
-            v.rating
-              ? applyPlan(reviewed, simulate(reviewed, today(), 7))
-              : reviewed,
-            q > x.q || (q === x.q && +v.m > 0 && +v.m < x.m)
-              ? "Has ganado tiempo"
-              : "Progreso registrado",
-          );
-        }}
-      >
-        <Field
-          label="Unidades realizadas"
-          name="q"
-          type="number"
-          value={
-            g.unit === "minutos" && measured !== undefined
-              ? Math.min(measured, x.q)
-              : x.q
-          }
-        />
-        <Field
-          name="m"
-          type="number"
-          label="Minutos reales"
-          value={measured ?? x.m}
-        />
-        {g.unit === "páginas" && !s.log.some((l) => l.id === x.id) && (
-          <label>
-            Última página alcanzada (opcional)
-            <input
-              name="page"
-              type="number"
-              min={offset + done(s, g.id)}
-              max={offset + g.total}
-            />
-          </label>
-        )}
-        <label className="wide">
-          Cierra los apuntes y explica lo aprendido durante 5 minutos. ¿Cómo ha
-          ido?
-          <select name="rating" defaultValue={prior?.rating}>
-            <option value="">Sin valoración</option>
-            <option>Bien</option>
-            <option>Regular</option>
-            <option>Mal</option>
-          </select>
-          <small>
-            Al valorar se actualiza el plan con los repasos de 1, 3 y 7 días. Si
-            sale mal se añade otro.
-          </small>
-        </label>
-        <label className="wide">
-          Para la próxima sesión
-          <textarea
-            name="note"
-            defaultValue={prior?.note}
-            rows={2}
-            placeholder="¿Dónde te quedaste? ¿Qué necesitas practicar?"
+          submit={(v) => {
+            const q = v.page ? +v.page - offset - done(s, g.id) : +v.q;
+            if (
+              q < 0 ||
+              q + done(s, g.id) - (s.log.find((l) => l.id === x.id)?.q ?? 0) >
+                g.total
+            )
+              throw Error(
+                "Revisa la página alcanzada o las unidades realizadas",
+              );
+            const next = record(s, x, q, +v.m, v.date);
+            const event = next.log[next.log.length - 1];
+            event.rating = v.rating;
+            event.productivity = score || undefined;
+            event.note = v.note?.trim();
+            if (card) {
+              if (!v.question?.trim() || !v.answer?.trim())
+                throw Error("Escribe la pregunta y la respuesta");
+              event.card = {
+                question: v.question.trim(),
+                answer: v.answer.trim(),
+                next: prior?.card?.next ?? today(),
+                history: prior?.card?.history ?? [],
+              };
+            }
+            const reviewed = remember(next, g, v.rating, v.date);
+            if (score || prior?.productivity) {
+              show(recovery(reviewed, x, score));
+              return;
+            }
+            return commit(
+              v.rating
+                ? applyPlan(reviewed, simulate(reviewed, today(), 7))
+                : reviewed,
+              q > x.q || (q === x.q && +v.m > 0 && +v.m < x.m)
+                ? "Has ganado tiempo"
+                : "Progreso registrado",
+            );
+          }}
+        >
+          <Field
+            label="Unidades realizadas"
+            name="q"
+            type="number"
+            value={
+              g.unit === "minutos" && measured !== undefined
+                ? Math.min(measured, x.q)
+                : x.q
+            }
           />
-        </label>
-        <label className="wide">
-          <input
-            type="checkbox"
-            checked={card}
-            onChange={(e) => addCard(e.target.checked)}
-          />{" "}
-          Crear ficha de repaso
-        </label>
-        {card && (
-          <div className="wide recall-fields">
-            <Field
-              name="question"
-              label="Pregunta"
-              value={prior?.card?.question}
-              required
-            />
+          <Field
+            name="m"
+            type="number"
+            label="Minutos reales"
+            value={measured ?? x.m}
+          />
+          {g.unit === "páginas" && !s.log.some((l) => l.id === x.id) && (
             <label>
-              Respuesta
-              <textarea
-                required
-                name="answer"
-                defaultValue={prior?.card?.answer}
+              Última página alcanzada (opcional)
+              <input
+                name="page"
+                type="number"
+                min={offset + done(s, g.id)}
+                max={offset + g.total}
               />
             </label>
-          </div>
-        )}
-        <Field
-          name="date"
-          type="date"
-          label="Fecha real"
-          required
-          value={s.log.find((l) => l.id === x.id)?.date || today()}
-        />
-      </Form>
-      {!g.fixed && s.slots.includes(x) && (
+          )}
+          {!g.id.startsWith("review-") && (
+            <fieldset className="wide coach">
+              <legend>Productividad de la sesión</legend>
+              <div className="scale">
+                {levels.map((level, i) => (
+                  <button
+                    type="button"
+                    aria-pressed={score === i + 1}
+                    className={score === i + 1 ? "active" : ""}
+                    key={level}
+                    onClick={() => rate(score === i + 1 ? 0 : i + 1)}
+                  >
+                    {i + 1}
+                    <small>{level}</small>
+                  </button>
+                ))}
+              </div>
+              <small>
+                {score
+                  ? "Se propone reforzar el " +
+                    (5 - score) * 25 +
+                    " % del tiempo estimado para lo realizado."
+                  : "Opcional. Puedes revisar el nuevo reparto antes de guardarlo."}
+              </small>
+            </fieldset>
+          )}
+          <label className="wide">
+            Cierra los apuntes y explica lo aprendido durante 5 minutos. ¿Cómo
+            ha ido?
+            <select name="rating" defaultValue={prior?.rating}>
+              <option value="">Sin valoración</option>
+              <option>Bien</option>
+              <option>Regular</option>
+              <option>Mal</option>
+            </select>
+            <small>
+              Al valorar se actualiza el plan con los repasos de 1, 3 y 7 días.
+              Si sale mal se añade otro.
+            </small>
+          </label>
+          <label className="wide">
+            Para la próxima sesión
+            <textarea
+              name="note"
+              defaultValue={prior?.note}
+              rows={2}
+              placeholder="¿Dónde te quedaste? ¿Qué necesitas practicar?"
+            />
+          </label>
+          <label className="wide">
+            <input
+              type="checkbox"
+              checked={card}
+              onChange={(e) => addCard(e.target.checked)}
+            />{" "}
+            Crear ficha de repaso
+          </label>
+          {card && (
+            <div className="wide recall-fields">
+              <Field
+                name="question"
+                label="Pregunta"
+                value={prior?.card?.question}
+                required
+              />
+              <label>
+                Respuesta
+                <textarea
+                  required
+                  name="answer"
+                  defaultValue={prior?.card?.answer}
+                />
+              </label>
+            </div>
+          )}
+          <Field
+            name="date"
+            type="date"
+            label="Fecha real"
+            required
+            value={s.log.find((l) => l.id === x.id)?.date || today()}
+          />
+        </Form>
+      </div>
+      {!preview && !g.fixed && s.slots.includes(x) && (
         <Form
           label="Actualizar sesión"
           submit={(v) => {

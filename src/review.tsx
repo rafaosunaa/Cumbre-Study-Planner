@@ -265,6 +265,9 @@ export function Journal({ s, course }: { s: State; course?: string }) {
               {l.date} · {l.m ? duration(l.m) : "Sin tiempo registrado"} · {l.q}{" "}
               {s.goals.find((g) => g.id === l.g)?.unit} {l.rating}
             </small>
+            {l.productivity && (
+              <small>Productividad · {l.productivity}/5</small>
+            )}
             {l.note && <p>{l.note}</p>}
           </div>
         ))}

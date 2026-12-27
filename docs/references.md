@@ -14,3 +14,7 @@ Revisión de documentación pública, sin ejecutar ni incorporar código de esto
 - [Super Productivity](https://github.com/super-productivity/super-productivity) inspiró la continuidad entre tarea y temporizador.
 - [Study OS](https://github.com/EliseuSantos/study-os) sirvió de referencia para agrupar recursos y rutinas por asignatura.
 - [FSRS4Anki](https://github.com/open-spaced-repetition/fsrs4anki) motivó el repaso según la dificultad recordada. Study Planner utiliza intervalos fijos propios, sin implementar FSRS.
+
+## Planificación adaptativa
+
+Se consultaron la [descripción de funciones](https://meluno.app/es), la [guía del planificador](https://meluno.app/es/planificador-de-estudio) y la [calculadora de carga](https://meluno.app/es/calculadora-carga-estudio) de Meluno. Las reglas de cálculo, los intervalos y la interfaz de Study Planner son propios. No se evaluó el área privada.

@@ -58,3 +58,14 @@ Desde **Hoy**, abre el PDF de la sesión en su primera página prevista. El cron
 ### Recuperar el inicio
 
 Si una instalación antigua se queda en la portada, abre [la ruta de recuperación](https://rafaosunaa.github.io/study-planner/?recuperar=1) en el mismo perfil. Con conexión, esta ruta evita la portada antigua y solicita activar la actualización disponible. No borres los datos del sitio. Si la agenda local no responde tras 12 segundos, cierra las demás pestañas y comprueba los permisos de almacenamiento y JavaScript del sitio.
+
+## Planificar por temas y ajustar el estudio
+
+- **Hoy → Mi horario → Escribir mi horario** admite una regla por línea, por ejemplo «lunes a viernes de 17 a 20», «sábado 9:30-12 y 16-18» y «domingo descanso». Revisa el resultado y guarda. Los días omitidos conservan sus tramos. La última regla que menciona un día sustituye sus franjas.
+- **Hoy → Calculadora de carga** estima el tiempo diario y el déficit antes de crear objetivos. No modifica la agenda.
+- **Asignatura → Examen → Planificar por temas** permite escribir o extraer un índice del material vinculado. Para PDF se utilizan marcadores o texto de las primeras 12 páginas. En TXT se detectan encabezados y listas. Revisa los títulos antes de confirmar. Las imágenes se pueden visualizar. La transcripción de escaneos es manual.
+- La estimación multiplica los minutos base por nivel y dominio y redondea hacia arriba a cinco minutos. Ciertos términos técnicos o la selección manual suman un 25 %. Escribe «Tema 1 | 90» para imponer 90 minutos. Los prerrequisitos se adelantan y desbloquean el siguiente tema desde el día siguiente. El repaso final opcional se reserva para la víspera.
+- **Registrar → Productividad** permite proponer un refuerzo del 100, 75, 50, 25 o 0 % del tiempo estimado para las unidades realizadas. El refuerzo es independiente de las unidades pendientes. Se muestra una vista previa antes de confirmar. La valoración de recuerdo sigue siendo independiente.
+- **Hoy → Revisar** permite confirmar el avance parcial de sesiones de días anteriores. No se asignan minutos reales desconocidos. **Progreso y carga** compara los registros y la previsión de la semana de lunes a domingo. La barra por asignatura pondera por tiempo estimado.
+
+Todo este procesamiento es local y usa reglas explícitas. No incluye cuentas, sincronización entre equipos ni envío de materiales a terceros.

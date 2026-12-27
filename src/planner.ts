@@ -156,9 +156,12 @@ export function simulate(
     };
   });
   const work = s.goals.filter((g) => selected(g) && active(s, g) && !g.fixed);
+  const prerequisites = new Set(work.map((g) => g.dep).filter(Boolean));
   const limits = new Map(work.map((g) => [g.id, deadline(g)]));
   const can = (g: Goal, d: string) =>
-    d >= g.start && (!g.due || d <= limits.get(g.id)!);
+    d >= g.start &&
+    (!g.finalReview || d === limits.get(g.id)) &&
+    (!g.due || d <= limits.get(g.id)!);
   const remaining = (g: Goal) => left.get(g.id)!;
   const proposed: Slot[] = [];
   for (const [i, day] of days.entries()) {
@@ -192,7 +195,7 @@ export function simulate(
     );
     for (const g of eligible) {
       let target =
-        early || g.phase === "Recuerdo"
+        early || prerequisites.has(g.id) || g.phase === "Recuerdo"
           ? remaining(g)
           : Math.ceil(
               remaining(g) /
@@ -224,16 +227,18 @@ export function simulate(
         );
         if (q < 1) continue;
         const m = minutes(g, q);
+        let slotId =
+          "s-" +
+          g.id +
+          "-" +
+          date +
+          "-" +
+          gap[0] +
+          "-" +
+          (g.total - remaining(g));
+        while (s.log.some((l) => l.id === slotId)) slotId += "-r";
         proposed.push({
-          id:
-            "s-" +
-            g.id +
-            "-" +
-            date +
-            "-" +
-            gap[0] +
-            "-" +
-            (g.total - remaining(g)),
+          id: slotId,
           date,
           g: g.id,
           q,

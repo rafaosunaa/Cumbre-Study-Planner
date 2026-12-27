@@ -19,6 +19,7 @@ import { days, Destination, Field, Form, type Commit } from "./forms.tsx";
 import { Diff } from "./plan.tsx";
 type Props = { s: State; commit: Commit };
 type Range = [number, number];
+import { WrittenWeek } from "./coach.tsx";
 export function Availability({ s, commit }: Props) {
   const [week, set] = useState<Range[][]>(
     s.week.map((w, i) => [w, ...s.extra[i]]),
@@ -103,6 +104,7 @@ export function Availability({ s, commit }: Props) {
         Hora de Madrid. Horas iguales indican descanso. Los tramos solapados
         solo cuentan una vez.
       </p>
+      <WrittenWeek week={week} set={set} />
       {days.map((d, i) =>
         row(d, week[i], (w) => set(week.map((old, j) => (j === i ? w : old)))),
       )}

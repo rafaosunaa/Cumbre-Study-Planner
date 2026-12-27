@@ -1,3 +1,4 @@
+import { TopicPlan } from "./coach.tsx";
 import { ExamProgress } from "./review.tsx";
 import { Reader, countPages } from "./reader.tsx";
 import { useState, type ReactNode } from "react";
@@ -129,6 +130,25 @@ export function FileLink({ m, start }: { m: Material; start?: number }) {
           {m.name}
         </a>
         <Reader m={m} start={start} />
+        {m.filename && /\.(jpe?g|png|webp|gif)$/i.test(m.filename) && (
+          <details>
+            <summary>Ver imagen</summary>
+            <img
+              style={{ maxWidth: "100%" }}
+              src={
+                "data:image/" +
+                m.filename
+                  .split(".")
+                  .at(-1)
+                  ?.toLowerCase()
+                  .replace("jpg", "jpeg") +
+                ";base64," +
+                m.data
+              }
+              alt={m.name}
+            />
+          </details>
+        )}
       </>
     );
   return (
@@ -794,6 +814,18 @@ export function CoursePanel({
                   ))}
                 <div className="actions">
                   <button onClick={() => material(e)}>Añadir recurso</button>
+                  {e.date > today() && (
+                    <button
+                      onClick={() =>
+                        open(
+                          "Planificar por temas",
+                          <TopicPlan {...props} e={e} />,
+                        )
+                      }
+                    >
+                      Planificar por temas
+                    </button>
+                  )}
                   {e.date > today() && (
                     <button
                       className="active"
