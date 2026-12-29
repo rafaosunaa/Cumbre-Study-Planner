@@ -76,6 +76,8 @@ import { Progress, Proposal, record, undo } from "./plan.tsx";
 import { download } from "./imports.ts";
 import "./style.css";
 import "./summit.css";
+import { Landscape } from "./landscape.tsx";
+import { starter } from "./expedition.ts";
 import { Mark, Passport, PixelBook } from "./journey.tsx";
 import {
   Adventure,
@@ -286,7 +288,50 @@ function App({ data }: { data: State }) {
     }
     if (window.innerWidth <= 800) toggle(false);
   };
-  const [signingIn, setSigningIn] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [signingIn, setSigningIn] = useState(() => {
+    if (!account.loginForm || location.hash === "#guia") return false;
+    if (location.hash === "#acceso") return true;
+    try {
+      return localStorage.getItem("cumbre:guest") !== "yes";
+    } catch {
+      return true;
+    }
+  });
+  function enterGuest() {
+    try {
+      localStorage.setItem("cumbre:guest", "yes");
+    } catch {
+      /* Optional preference */
+    }
+    history.replaceState(null, "", location.pathname + location.search);
+    setSigningIn(false);
+    navigate(0);
+  }
+  useEffect(() => {
+    const route = () =>
+      setSigningIn(location.hash === "#acceso" && !!account.loginForm);
+    window.addEventListener("hashchange", route);
+    return () => window.removeEventListener("hashchange", route);
+  }, [!!account.loginForm]);
+  useEffect(() => {
+    if (account.active) {
+      try {
+        localStorage.removeItem("cumbre:guest");
+      } catch {
+        /* Optional preference */
+      }
+    }
+    if (!signingIn && location.hash === "#acceso")
+      history.replaceState(null, "", location.pathname + location.search);
+    if (!signingIn) return;
+    const prev = document.title;
+    document.title = "Iniciar sesión · Cumbre";
+    window.scrollTo(0, 0);
+    return () => {
+      document.title = prev;
+    };
+  }, [signingIn, account.active]);
   function openAccount() {
     navigate(4);
     window.scrollTo(0, 0);
@@ -709,6 +754,31 @@ function App({ data }: { data: State }) {
       screens[panel],
     );
   }
+  if (signingIn && account.loginForm)
+    return (
+      <div {...sky} className={"app access-page" + (dark ? " dark" : "")}>
+        <main aria-labelledby="access-title">
+          <div className="access-scene">
+            <Landscape h={starter} xp={0} preview />
+          </div>
+          <div className="login-banner">
+            <Mark /> Cumbre
+          </div>
+          <div className="access-panel">
+            <h1 id="access-title">Iniciar sesión</h1>
+            {account.loginForm}
+            {account.notice && <p role="alert">{account.notice}</p>}
+            <button
+              className="guest-link"
+              disabled={account.busy}
+              onClick={enterGuest}
+            >
+              Seguir como invitado
+            </button>
+          </div>
+        </main>
+      </div>
+    );
   const navigation = [0, 1, 2, 5, 3].map((i) => navButton(nav[i], i));
   return (
     <div {...sky} className={"app " + (dark ? "dark" : "")}>
@@ -763,7 +833,11 @@ function App({ data }: { data: State }) {
                 className="account-link"
                 title={account.identity}
                 onClick={() =>
-                  account.loginForm ? setSigningIn(true) : openAccount()
+                  account.loginForm
+                    ? (location.hash = "acceso")
+                    : account.active
+                      ? setProfileOpen(true)
+                      : openAccount()
                 }
               >
                 <Relic index={6} />
@@ -1538,20 +1612,24 @@ function App({ data }: { data: State }) {
           </>
         )}
       </main>
-      {signingIn && account.loginForm && (
-        <Modal title="Iniciar sesión" close={() => setSigningIn(false)}>
-          <div className="login-banner">
-            <Mark /> Cumbre
+      {profileOpen && (
+        <Modal title="Mi cuenta" close={() => setProfileOpen(false)}>
+          <div className="profile-actions">
+            <strong>{account.shortcut}</strong>
+            <span>{account.identity}</span>
+            <small>{account.status}</small>
+            <button
+              className="primary"
+              onClick={() => {
+                setProfileOpen(false);
+                openAccount();
+              }}
+            >
+              Cuenta y sincronización
+            </button>
+            {account.logout}
+            {account.notice && <p role="alert">{account.notice}</p>}
           </div>
-          {account.loginForm}
-          {account.notice && <p role="alert">{account.notice}</p>}
-          <button
-            className="guest-link"
-            disabled={account.busy}
-            onClick={() => setSigningIn(false)}
-          >
-            Seguir como invitado
-          </button>
         </Modal>
       )}
       {modal && (

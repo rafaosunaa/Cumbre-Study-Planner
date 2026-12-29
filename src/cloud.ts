@@ -111,6 +111,11 @@ export async function login(remember: boolean, hasGuestData: boolean) {
 }
 export async function logout() {
   token = "";
+  history.replaceState(
+    null,
+    "",
+    location.pathname + location.search + "#acceso",
+  );
   await signOut(auth);
   location.reload();
 }

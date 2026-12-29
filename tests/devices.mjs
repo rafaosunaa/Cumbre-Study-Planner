@@ -39,8 +39,11 @@ async function device(first) {
     waitUntil: "domcontentloaded",
   });
   await p.locator(".app").waitFor();
-  if (first) await character(p, "Invitado");
-  await button(p, "Iniciar sesión");
+  if (first) {
+    await button(p, "Seguir como invitado");
+    await character(p, "Invitado");
+    await button(p, "Iniciar sesión");
+  }
   if (first) await p.getByLabel("Mantener la sesión iniciada").check();
   const popup = p.waitForEvent("popup");
   await button(p, "Continuar con Google");
@@ -83,9 +86,12 @@ try {
   await expect(b.locator(".player b")).toHaveText("Sierra", { timeout: 20000 });
   const separate = await b.context().newPage();
   await separate.goto(url);
-  await expect(separate.locator(".account-link")).toHaveText("Iniciar sesión", {
-    timeout: 20000,
-  });
+  await expect(separate.locator(".access-page h1")).toHaveText(
+    "Iniciar sesión",
+    {
+      timeout: 20000,
+    },
+  );
   await separate.close();
   await button(a, "Biblioteca");
   await button(a, "Nueva asignatura");
@@ -125,9 +131,16 @@ try {
   });
   await button(b, "Hoy");
   await expect(b.locator(".player b")).toHaveText("Remoto");
-  await button(a, "Configuración");
+  await a.locator(".account-link").click();
+  await button(a, "Cerrar sesión");
+  await button(a, "Cancelar");
   await button(a, "Cerrar sesión");
   await button(a, "Confirmar");
+  await expect(a.locator(".access-page h1")).toHaveText("Iniciar sesión", {
+    timeout: 15000,
+  });
+  await a.reload();
+  await button(a, "Seguir como invitado");
   await expect(a.locator(".player b")).toHaveText("Invitado");
   console.log(
     "OK migración, dos equipos, cambios offline, conflicto, cierre y recuperación del invitado",

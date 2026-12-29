@@ -39,8 +39,13 @@ test("acceso a la cuenta desde Hoy en móvil y escritorio", async ({ page }) => 
       ),
     ).toBe(true);
   }
+  const login = await entry.innerText();
   await entry.click();
-  if (await page.getByRole("dialog", { name: "Iniciar sesión" }).count()) {
+  if (login.includes("Iniciar sesión")) {
+    await expect(page).toHaveURL(/#acceso$/);
+    await expect(page.locator(".access-page h1")).toHaveText("Iniciar sesión");
+    await page.reload();
+    await expect(page.locator(".access-page")).toBeVisible();
     const remember = page.getByRole("checkbox", {
       name: "Mantener la sesión iniciada",
     });
@@ -64,4 +69,20 @@ test("acceso a la cuenta desde Hoy en móvil y escritorio", async ({ page }) => 
       page.getByRole("button", { name: "Continuar con Google" }),
     ).toBeInViewport();
   }
+});
+
+test.describe("Primera visita", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+  test("acceso independiente y elección de invitado", async ({ page }) => {
+    await page.goto("./");
+    await expect(page.locator(".app")).toBeVisible();
+    if (await page.getByRole("button", { name: "Cuenta", exact: true }).count())
+      return;
+    await expect(page.locator(".access-page h1")).toHaveText("Iniciar sesión");
+    await expect(page.locator(".camp")).toHaveCount(0);
+    await page.getByText("Seguir como invitado").click();
+    await expect(page.locator(".camp")).toBeVisible();
+    await page.reload();
+    await expect(page.locator(".camp")).toBeVisible();
+  });
 });

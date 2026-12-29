@@ -181,6 +181,23 @@ export function useAccount(
         </button>
       </div>
     ) : null;
+  const logout = person && cloud && (
+    <button
+      disabled={busy}
+      onClick={() =>
+        run(async () => {
+          if (
+            await ask(
+              "¿Cerrar sesión y volver a la página de acceso? Los cambios pendientes se conservan en este navegador hasta que vuelvas a entrar.",
+            )
+          )
+            await cloud.logout();
+        })
+      }
+    >
+      Cerrar sesión
+    </button>
+  );
   const controls = (
     <section className="account">
       <div className="row">
@@ -373,21 +390,7 @@ export function useAccount(
                       Guardar copia en Drive
                     </button>
                   )}
-                  <button
-                    disabled={busy}
-                    onClick={() =>
-                      run(async () => {
-                        if (
-                          await ask(
-                            "¿Cerrar sesión y volver al modo invitado? Los cambios pendientes se conservan en este navegador hasta que vuelvas a entrar.",
-                          )
-                        )
-                          await cloud.logout();
-                      })
-                    }
-                  >
-                    Cerrar sesión
-                  </button>
+                  {logout}
                 </div>
               </>
             )}
@@ -399,6 +402,7 @@ export function useAccount(
   );
   return {
     controls,
+    logout,
     loginForm,
     identity: person?.email || person?.displayName || undefined,
     shortcut: active
