@@ -6,6 +6,7 @@ function drawValley(ctx: CanvasRenderingContext2D) {
   const rand = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const { width: w, height: h } = ctx.canvas;
+  ctx.clearRect(0, 0, w, h);
   const rect = (x: number, y: number, width: number, height: number) =>
     ctx.fillRect(
       Math.round(x),
@@ -115,7 +116,11 @@ function drawValley(ctx: CanvasRenderingContext2D) {
   function forest(points: number[][], color: string, size: number) {
     const line = ridge(points, 0.47);
     layer(line, color);
-    for (let x = 0; x < w; x += 1 + Math.floor(rand() * size * 0.14))
+    for (
+      let x = 0;
+      x < w;
+      x += 1 + Math.floor(rand() * Math.max(2, size * 0.14))
+    )
       pine(x, line[x] + 1, 3 + rand() * size);
   }
   forest(

@@ -9,7 +9,7 @@ import {
   minutes,
   parseTime,
   today,
-  validate,
+  validateBackup,
   type Area,
   type Goal,
   type State,
@@ -669,7 +669,7 @@ export function Backup({ s, commit }: Props) {
             const f = e.target.files?.[0];
             if (!f) return;
             try {
-              const next = validate(JSON.parse(await f.text()));
+              const next = validateBackup(JSON.parse(await f.text()), today());
               if (
                 await ask(
                   next.areas.length +
@@ -681,8 +681,13 @@ export function Backup({ s, commit }: Props) {
                 )
               )
                 await commit(next);
-            } catch {
-              warn("Copia no válida. Se conservan tus datos.");
+            } catch (error) {
+              warn(
+                "Copia no válida. Se conservan tus datos. " +
+                  (error instanceof Error && error.name === "Error"
+                    ? error.message
+                    : ""),
+              );
             }
           }}
         />

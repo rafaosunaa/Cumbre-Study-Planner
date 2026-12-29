@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Focus, readTimer, studyKey } from "./focus.tsx";
 import { active } from "./planner.ts";
 import {
@@ -49,7 +49,8 @@ function options(s: State) {
   ];
 }
 export function StudySession({ s, commit }: { s: State; commit: Commit }) {
-  const [items] = useState(() => options(s));
+  const day = today();
+  const items = useMemo(() => options(s), [s, day]);
   const [choice, choose] = useState(() => readTimer(studyKey())?.choice ?? "");
   const [measured, finish] = useState<number>();
   const [generation, reset] = useState(0);
@@ -70,6 +71,12 @@ export function StudySession({ s, commit }: { s: State; commit: Commit }) {
           </option>
         ))}
       </select>
+      {choice && !target && (
+        <small role="alert">
+          La tarea ya no está disponible. Elige otra o guarda como estudio
+          libre.
+        </small>
+      )}
       {!target && measured === undefined && (
         <small>
           Al terminar podrás elegir un objetivo o anotar lo que hiciste.
@@ -107,10 +114,18 @@ export function StudySession({ s, commit }: { s: State; commit: Commit }) {
         label="Guardar sesión"
         submit={async (v) => {
           const m = Number(v.m);
+          if (!Number.isSafeInteger(m) || m < 1)
+            throw Error("Introduce minutos enteros positivos.");
           const day = today();
           let next: State;
           if (target && goal) {
+            const live = options(s).find((item) => item.value === choice)?.x;
+            if (!live || live.g !== goal.id)
+              throw Error("La sesión ha cambiado. Selecciona otra tarea.");
+            const remaining = goal.total - done(s, live.g);
             const q = Number(v.q);
+            if (!Number.isSafeInteger(q) || q < 1)
+              throw Error("Introduce una cantidad entera positiva.");
             if (q > remaining)
               throw Error(
                 "Quedan " +
@@ -119,11 +134,14 @@ export function StudySession({ s, commit }: { s: State; commit: Commit }) {
                   goal.unit +
                   ". Revisa la cantidad.",
               );
-            if (s.slots.includes(target) && localTimer(target.id))
+            if (
+              s.slots.some((row) => row.id === live.id) &&
+              localTimer(live.id)
+            )
               throw Error(
                 "Esta tarea tiene un cronómetro pausado. Termina ese bloque primero o guarda este como estudio libre.",
               );
-            next = record(s, target, q, m, day);
+            next = record(s, live, q, m, day);
           } else {
             if (!v.task?.trim()) throw Error("Escribe qué has completado.");
             if (!v.area)
@@ -142,7 +160,13 @@ export function StudySession({ s, commit }: { s: State; commit: Commit }) {
               log: [...s.log, { id: id(), date: day, m, q: m, g: task.id }],
             };
           }
-          next.log[next.log.length - 1].note = v.note?.trim();
+          next = {
+            ...next,
+            log: [
+              ...next.log.slice(0, -1),
+              { ...next.log.at(-1)!, note: v.note?.trim() },
+            ],
+          };
           if (
             (await commit(
               next,
@@ -165,6 +189,7 @@ export function StudySession({ s, commit }: { s: State; commit: Commit }) {
             key={choice}
             label={"Avance en " + goal.unit + " (quedan " + remaining + ")"}
             name="q"
+            min={1}
             type="number"
             value={goal.unit === "minutos" ? Math.min(measured, remaining) : ""}
           />

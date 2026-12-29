@@ -19,10 +19,7 @@ const art = [
   "..kkkkkkkkk./.kbbbbbbbbdk/.kbddddddbdk/.kbdwwwwdbdk/.kbdwwwwdbdk/.kbddddddbdk/.kbbbbbbbbdk/.kdddddddddk/.kkkkkkkkkk./.kwwwwwwwsk./.kssssssssk./..kkkkkkkkk.",
   "....kkkk..../.kk.kwwk.kk./kwwkbwwbkwwk/kbwwbbbbwwbk/.kbbkkkkbbk./kbwbk..kbwbk/kbwbk..kbwbk/.kbbkkkkbbk./kbwwbbbbwwbk/kbbkbbbbkbbk/.kk.kbbk.kk./....kkkk....",
   ".kkk......../.kgkkkk.kk../.kgkrrkkbbk./.kykookkbbk./.kgkrrkkwwk./.kgkrrkkbbk./.kgkrrkkbbk./.kykookkbbk./.ktksskkddk./kkkkkkkkkkkk/khhhhhhhhhhk/kkkkkkkkkkkk",
-  "....kkkk..../...koorrk.../..korrrrrk../.krrrrrrrrk./.kooooooork./.kkkkkkkkkk./.kswwwwwwsk./.kswkwkw wsk./..kwwwwwwk../...khhhhk.../..kggyyggk../..kkkkkkkk..".replace(
-    " ",
-    "",
-  ),
+  "....kkkk..../...koorrk.../..korrrrrk../.krrrrrrrrk./.kooooooork./.kkkkkkkkkk./.kswwwwwwsk./.kswkwkwwsk./..kwwwwwwk../...khhhhk.../..kggyyggk../..kkkkkkkk..",
   ".......kk.../..kk..kwyk../.kwwkkwwyyk./kwwwyywgggyk/kwggywgttgyk/kwggyywwwywk/kwwyywwrrywk/kwbbyywwyywk/kwbbbbyywwyk/kyyykkbbwwyk/.kkk..kkkyyk/.........kk.",
   "....kkkk..../...khhhhk.../..kkkkkkkk../.khoooooohk./.khhhhhhhhk./.kskkyykksk./kksskyyksskk/khkkkkkkkkhk/khkhoooohkhk/kskhhhhhhksk/.kssssssssk./..kkkkkkkk..",
   "..kkkkkkkkk./.kwwwwwwwywk/.kywwwwwwkyk/.kywsssswkk./.kywwwwwwk../.kywsswwwk../.kywwwwwwk../.kywsssrwk../.kywwwrrrk../kkkkkkkrwk../khhhhhhyyk../.kkkkkkkk...",
@@ -50,7 +47,7 @@ export function Relic({ index }: { index: number }) {
       viewBox="0 0 12 12"
       shapeRendering="crispEdges"
     >
-      {sprites[index]}
+      {sprites[index] ?? sprites[0]}
     </svg>
   );
 }

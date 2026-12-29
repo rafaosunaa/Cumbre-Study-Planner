@@ -17,6 +17,17 @@ let api: CloudApi | undefined;
 let active = false;
 let unavailable = false;
 export async function startupAccount(guest: State) {
+  // Only an explicit guest preference may bypass account restoration.
+  try {
+    if (
+      enabled &&
+      localStorage.getItem("cumbre:guest") === "yes" &&
+      location.hash !== "#acceso"
+    )
+      return guest;
+  } catch {
+    /* Restore the account normally when preferences are unavailable. */
+  }
   if (enabled)
     try {
       api = await import("./cloud.ts");
@@ -46,7 +57,36 @@ export function useAccount(
   allowUpdate.current = idle;
   const latest = useRef(s);
   latest.current = s;
-  const cloud = api;
+  const [cloud, setCloud] = useState(api);
+  useEffect(() => {
+    if (!enabled || api || unavailable) return;
+    let cancelled = false;
+    void import("./cloud.ts")
+      .then(async (module) => {
+        await module.ready();
+        if (cancelled) return;
+        if (module.user()) {
+          try {
+            localStorage.removeItem("cumbre:guest");
+          } catch {
+            return;
+          }
+          location.reload();
+          return;
+        }
+        api = module;
+        setCloud(module);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          unavailable = true;
+          describe("No se pudo abrir la cuenta. Puedes seguir como invitado.");
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const person = cloud?.user();
   const online = () => navigator.onLine;
   async function run(task: () => Promise<unknown>, sync = false) {
@@ -152,7 +192,7 @@ export function useAccount(
   }, [auto, connected, status, s, cloud]);
   const [remember, setRemember] = useState(false);
   const loginForm =
-    enabled && cloud && !unavailable && !person ? (
+    enabled && !unavailable && !person ? (
       <div className="login-form">
         <p>
           Usa tu cuenta de Google para entrar en Cumbre o crear una cuenta. Tu
@@ -174,15 +214,24 @@ export function useAccount(
         </small>
         <button
           className="primary"
-          disabled={busy}
-          onClick={() => run(() => cloud.login(remember, s.rev > 0))}
+          disabled={busy || !cloud}
+          onClick={() =>
+            cloud &&
+            run(async () => {
+              await cloud.login(remember, s.rev > 0);
+            })
+          }
         >
           {!busy && (
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M22.4 12.2c0-.8-.1-1.6-.2-2.2H12v4.2h5.8a5.6 5.6 0 0 1-5.8 4.3 6.5 6.5 0 1 1 0-13c1.7 0 3.2.6 4.4 1.7l3.2-3.1A10.8 10.8 0 0 0 12 1a11 11 0 1 0 0 22c6.4 0 10.4-4.5 10.4-10.8Z" />
             </svg>
           )}
-          {busy ? "Abriendo tu cuenta…" : "Continuar con Google"}
+          {busy
+            ? "Abriendo tu cuenta…"
+            : cloud
+              ? "Continuar con Google"
+              : "Preparando el acceso…"}
         </button>
       </div>
     ) : null;
@@ -283,127 +332,124 @@ export function useAccount(
         </p>
       ) : unavailable ? (
         <p>No se pudo abrir la cuenta. Recarga para volver a intentarlo.</p>
+      ) : !cloud ? (
+        <p>Preparando el acceso a Google…</p>
       ) : (
-        cloud && (
-          <>
-            {!person ? (
-              loginForm
-            ) : (
-              <>
-                <p>{person.email}</p>
-                {!active ? (
-                  <>
-                    <p>
-                      La agenda de la cuenta se guarda en Firebase y en este
-                      navegador. Conecta Drive para transferir los adjuntos. Usa
-                      solo dispositivos de confianza.
-                    </p>
-                    {agendaChoices}
-                  </>
-                ) : (
-                  <>
-                    <p>
-                      Tu progreso se envía al guardar. Si hay una versión más
-                      reciente, actualiza la agenda antes de editar. El último
-                      respaldo de un conflicto está en Datos locales.
-                    </p>
-                    <div className="actions">
-                      {notice === cloud.collision ? (
-                        <>
-                          <button
-                            disabled={busy}
-                            onClick={() => update("local")}
-                          >
-                            Conservar este equipo
-                          </button>
-                          <button
-                            disabled={busy}
-                            onClick={() => update("remote")}
-                          >
-                            Conservar la nube
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          className="primary"
-                          disabled={busy}
-                          onClick={() => update("refresh")}
-                        >
-                          Actualizar desde la nube
+        <>
+          {!person ? (
+            loginForm
+          ) : (
+            <>
+              <p>{person.email}</p>
+              {!active ? (
+                <>
+                  <p>
+                    La agenda de la cuenta se guarda en Firebase y en este
+                    navegador. Conecta Drive para transferir los adjuntos. Usa
+                    solo dispositivos de confianza.
+                  </p>
+                  {agendaChoices}
+                </>
+              ) : (
+                <>
+                  <p>
+                    Tu progreso se envía al guardar. Si hay una versión más
+                    reciente, actualiza la agenda antes de editar. El último
+                    respaldo de un conflicto está en Datos locales.
+                  </p>
+                  <div className="actions">
+                    {notice === cloud.collision ? (
+                      <>
+                        <button disabled={busy} onClick={() => update("local")}>
+                          Conservar este equipo
                         </button>
-                      )}
-                    </div>
-                  </>
-                )}
-                <h3>Google Drive</h3>
-                {active && (
-                  <>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={auto}
-                        onChange={(e) => {
-                          try {
-                            enable(cloud.automatic(e.target.checked));
-                          } catch {
-                            describe("No se pudo guardar la preferencia.");
-                          }
-                        }}
-                      />
-                      Copia diaria en este dispositivo
-                    </label>
-                    <small>
-                      Se guarda una copia JSON completa al día con Cumbre
-                      abierta, la agenda sincronizada y Drive conectado. Las
-                      copias ocupan espacio hasta que las borres.
-                    </small>
-                    {backupMessage && <p>{backupMessage}</p>}
-                  </>
-                )}
-                <p>
-                  Los documentos se organizan en tu carpeta Cumbre. El permiso
-                  permite acceder a los archivos que creas o compartes con la
-                  aplicación. Puede ser necesario renovarlo.
-                </p>
-                <div className="actions">
+                        <button
+                          disabled={busy}
+                          onClick={() => update("remote")}
+                        >
+                          Conservar la nube
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        className="primary"
+                        disabled={busy}
+                        onClick={() => update("refresh")}
+                      >
+                        Actualizar desde la nube
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
+              <h3>Google Drive</h3>
+              {active && (
+                <>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={auto}
+                      onChange={(e) => {
+                        try {
+                          enable(cloud.automatic(e.target.checked));
+                        } catch {
+                          describe("No se pudo guardar la preferencia.");
+                        }
+                      }}
+                    />
+                    Copia diaria en este dispositivo
+                  </label>
+                  <small>
+                    Se guarda una copia JSON completa al día con Cumbre abierta,
+                    la agenda sincronizada y Drive conectado. Las copias ocupan
+                    espacio hasta que las borres.
+                  </small>
+                  {backupMessage && <p>{backupMessage}</p>}
+                </>
+              )}
+              <p>
+                Los documentos se organizan en tu carpeta Cumbre. El permiso
+                permite acceder a los archivos que creas o compartes con la
+                aplicación. Puede ser necesario renovarlo.
+              </p>
+              <div className="actions">
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    run(async () => {
+                      await cloud.authorize();
+                      if (active) retry((x) => x + 1);
+                      else
+                        describe(
+                          "Drive conectado. Ya puedes abrir o copiar tu agenda.",
+                        );
+                    })
+                  }
+                >
+                  {cloud.connected()
+                    ? "Renovar permiso de Drive"
+                    : "Conectar Google Drive"}
+                </button>
+                {active && cloud.connected() && (
                   <button
                     disabled={busy}
                     onClick={() =>
                       run(async () => {
-                        await cloud.authorize();
-                        if (active) retry((x) => x + 1);
-                        else
-                          describe(
-                            "Drive conectado. Ya puedes abrir o copiar tu agenda.",
-                          );
+                        await cloud.backup(s);
+                        describe(
+                          "Copia JSON guardada en Cumbre / Copias de seguridad.",
+                        );
                       })
                     }
                   >
-                    {cloud.connected()
-                      ? "Renovar permiso de Drive"
-                      : "Conectar Google Drive"}
+                    Guardar copia en Drive
                   </button>
-                  {active && cloud.connected() && (
-                    <button
-                      disabled={busy}
-                      onClick={() =>
-                        run(async () => {
-                          await cloud.backup(s);
-                          describe(
-                            "Copia JSON guardada en Cumbre / Copias de seguridad.",
-                          );
-                        })
-                      }
-                    >
-                      Guardar copia en Drive
-                    </button>
-                  )}
-                  {logout}
-                </div>
-              </>
-            )}
-          </>
-        )
+                )}
+                {logout}
+              </div>
+            </>
+          )}
+        </>
       )}
       {notice && <p role="alert">{notice}</p>}
     </section>

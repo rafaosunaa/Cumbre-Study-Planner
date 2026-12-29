@@ -443,8 +443,12 @@
   font-weight: 500;
   line-height: 1.3;
 }
-.time-modes button.primary small {
-  color: #fff3d4;
+.app .focus .time-modes button.primary {
+  background: linear-gradient(#246c50, #174a39);
+  color: #fffbe8;
+}
+.app .focus .time-modes button.primary small {
+  color: inherit;
 }
 .study-picker {
   display: grid;

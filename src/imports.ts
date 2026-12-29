@@ -79,19 +79,28 @@ export async function inspect(file: File) {
             .join(":") ?? "";
         const start = field("DTSTART"),
           end = field("DTEND");
+        const duration = /^PT(\d+)M$/.exec(field("DURATION"));
+        const minute = (v: string) => +v.slice(9, 11) * 60 + +v.slice(11, 13);
+        const length = end
+          ? minute(end) - minute(start)
+          : Number(duration?.[1]);
         if (
           !/^\d{8}T\d{6}$/.test(start) ||
-          end.slice(0, 8) !== start.slice(0, 8) ||
+          (end &&
+            (!/^\d{8}T(?:[01]\d|2[0-3])[0-5]\d00$/.test(end) ||
+              end.slice(0, 8) !== start.slice(0, 8))) ||
+          !Number.isSafeInteger(length) ||
+          length < 1 ||
+          minute(start) + length > 1440 ||
           event.includes("RRULE") ||
           /TZID=(?!Europe\/Madrid)/.test(event)
         )
           throw Error(
             "Solo eventos locales simples con inicio y fin el mismo día. Añade manualmente las fechas ambiguas.",
           );
-        const minute = (v: string) => +v.slice(9, 11) * 60 + +v.slice(11, 13);
         return [
           field("SUMMARY"),
-          minute(end) - minute(start),
+          length,
           "minutos",
           60,
           "",

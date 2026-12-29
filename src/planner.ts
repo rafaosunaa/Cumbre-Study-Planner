@@ -97,16 +97,27 @@ export function simulate(
   const s = validate(input);
   if (!Number.isInteger(n) || n < 1 || n > 366 || add(from, 0) !== from)
     throw Error("Horizonte inválido");
+  const excluded = new Set<string>();
+  const warnings: string[] = [];
   for (const g of s.goals) {
     if (g.auto) g.rate = learned(s, g);
-    if (g.due && active(s, g) && !g.fixed && done(s, g.id) < g.total)
-      n = Math.max(n, 1 + (Date.parse(g.due) - Date.parse(from)) / 86400000);
+    if (g.due && active(s, g) && !g.fixed && done(s, g.id) < g.total) {
+      const horizon = 1 + (Date.parse(g.due) - Date.parse(from)) / 86400000;
+      if (horizon > 3660) {
+        excluded.add(g.id);
+        warnings.push(
+          g.name +
+            " · El plazo supera diez años. Revisa la fecha límite. Se conserva su planificación.",
+        );
+      } else n = Math.max(n, horizon);
+    }
   }
-  if (n > 3660) throw Error("La fecha límite supera los diez años");
+
   const dates = Array.from({ length: n }, (_, i) => add(from, i));
   const goals = new Map(s.goals.map((g) => [g.id, g]));
   const area = (g: Goal) => s.areas.find((a) => a.id === g.area)!;
-  const selected = (g: Goal) => !scope || g.area === scope || g.id === scope;
+  const selected = (g: Goal) =>
+    !excluded.has(g.id) && (!scope || g.area === scope || g.id === scope);
   const kept = normalize(s, from).filter(
     (x) =>
       x.lock ||
@@ -121,7 +132,7 @@ export function simulate(
       left.set(x.g, left.get(x.g)! - x.q);
       if ((finish.get(x.g) ?? "") < x.date) finish.set(x.g, x.date);
     }
-  const warnings: string[] = [];
+
   const days = dates.map((date) => {
     const occupied = kept
       .filter((x) => x.date === date && active(s, goals.get(x.g)!))
@@ -163,8 +174,30 @@ export function simulate(
     (!g.finalReview || d === limits.get(g.id)) &&
     (!g.due || d <= limits.get(g.id)!);
   const remaining = (g: Goal) => left.get(g.id)!;
+  // Future days are unchanged until visited. Subtract each day's capacity once.
+  const available = (g: Goal, day: (typeof days)[number]) => {
+    if (!can(g, day.date)) return 0;
+    const units = (m: number) => Math.floor((m * g.rate) / (60 * g.factor));
+    return Math.min(
+      units(day.free),
+      day.gaps.reduce((sum, [a, b]) => sum + units(b - a), 0),
+    );
+  };
+  const totals = new Map(
+    work.map((g) => {
+      const v = { free: 0, days: 0, units: 0 };
+      for (const d of days)
+        if (can(g, d.date)) {
+          const q = available(g, d);
+          v.free += d.free;
+          v.units += q;
+          if (q) v.days++;
+        }
+      return [g, v];
+    }),
+  );
   const proposed: Slot[] = [];
-  for (const [i, day] of days.entries()) {
+  for (const day of days) {
     const { date } = day;
     const eligible = work.filter(
       (g) =>
@@ -172,18 +205,17 @@ export function simulate(
         can(g, date) &&
         (!g.dep || (!left.get(g.dep) && (finish.get(g.dep) ?? "") < date)),
     );
-    const future = days.slice(i);
+    const groups = new Map<string, number>();
+    const group = (g: Goal) => g.bundle + "|" + limits.get(g.id);
+    for (const g of work)
+      if (g.bundle)
+        groups.set(
+          group(g),
+          (groups.get(group(g)) ?? 0) + minutes(g, remaining(g)),
+        );
     const slack = (g: Goal) =>
-      future.reduce((t, d) => t + (can(g, d.date) ? d.free : 0), 0) -
-      work
-        .filter(
-          (p) =>
-            p.id === g.id ||
-            (g.bundle &&
-              p.bundle === g.bundle &&
-              limits.get(p.id) === limits.get(g.id)),
-        )
-        .reduce((t, p) => t + minutes(p, remaining(p)), 0);
+      totals.get(g)!.free -
+      (g.bundle ? groups.get(group(g))! : minutes(g, remaining(g)));
     eligible.sort(
       (a, b) =>
         (priorityFirst ? b.priority - a.priority : 0) ||
@@ -193,31 +225,23 @@ export function simulate(
         area(b).priority - area(a).priority ||
         a.id.localeCompare(b.id),
     );
-    for (const g of eligible) {
-      let target =
+    const targets = new Map<Goal, number>();
+    for (const g of work) {
+      if (!remaining(g) || !can(g, date)) continue;
+      const v = totals.get(g)!;
+      const q = available(g, day);
+      const target =
         early || prerequisites.has(g.id) || g.phase === "Recuerdo"
           ? remaining(g)
-          : Math.ceil(
-              remaining(g) /
-                Math.max(
-                  1,
-                  future.filter(
-                    (d) => can(g, d.date) && d.free >= minutes(g, 1),
-                  ).length,
-                ),
-            );
-      // Reserve enough work today if later windows cannot carry the balance.
-      const later = future
-        .slice(1)
-        .reduce(
-          (t, d) =>
-            t +
-            (can(g, d.date)
-              ? Math.floor((d.free * g.rate) / (60 * g.factor))
-              : 0),
-          0,
-        );
-      target = Math.max(target, remaining(g) - later);
+          : Math.ceil(remaining(g) / Math.max(1, v.days));
+      v.free -= day.free;
+      v.units -= q;
+      if (q) v.days--;
+      targets.set(g, Math.max(target, remaining(g) - v.units));
+    }
+    for (const g of eligible) {
+      if (!day.free) break;
+      let target = targets.get(g)!;
       for (const gap of day.gaps) {
         const q = Math.min(
           target,

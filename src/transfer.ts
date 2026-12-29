@@ -10,7 +10,12 @@ const link = z.object({
 });
 export type Links = Record<string, z.infer<typeof link>>;
 const packet = z.object({
-  format: z.literal(1),
+  format: z.union([z.literal(1), z.literal(2)]),
+  snapshots: z
+    .array(z.array(z.number().int().nonnegative()))
+    .max(10)
+    .optional(),
+  extraSlots: z.array(z.unknown()).optional(),
   agenda: z
     .object({
       materials: z.array(z.object({ id: z.string() }).passthrough()),
@@ -60,12 +65,29 @@ export function files(s: State) {
       });
   return items;
 }
+// Only retain a bounded, in-memory cache. Equality compares the full content.
+const digests = new Map<string, string>();
+let retained = 0;
 export async function fingerprint(data: string) {
-  const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
-  return Array.from(
+  const match = digests.get(data);
+  if (match) return match;
+  const raw = atob(data),
+    bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  const digest = Array.from(
     new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
     (n) => n.toString(16).padStart(2, "0"),
   ).join("");
+  if (data.length <= 28_000_000 && !digests.has(data)) {
+    while (retained + data.length > 28_000_000 || digests.size >= 32) {
+      const oldest = digests.keys().next().value!;
+      retained -= oldest.length;
+      digests.delete(oldest);
+    }
+    retained += data.length;
+    digests.set(data, digest);
+  }
+  return digest;
 }
 export function priorPaths(payload: string, prior: Links) {
   const { agenda } = packet.parse(JSON.parse(payload));
@@ -98,9 +120,11 @@ export function priorPaths(payload: string, prior: Links) {
   return next;
 }
 export async function pack(s: State, prior: Links, drive: Library) {
-  const agenda = structuredClone(s);
-  for (const m of agenda.materials) delete m.data;
-  for (const g of agenda.goals) delete g.file;
+  const agenda = {
+    ...s,
+    materials: s.materials.map((m) => ({ ...m, data: undefined })),
+    goals: s.goals.map((g) => ({ ...g, file: undefined })),
+  };
   const links: Links = {};
   for (const item of files(s)) {
     const digest = await fingerprint(item.data);
@@ -122,7 +146,34 @@ export async function pack(s: State, prior: Links, drive: Library) {
       folderKeys: item.folderKeys,
     });
   }
-  const payload = JSON.stringify({ format: 1, agenda, links });
+  let payload = JSON.stringify({ format: 1, agenda, links });
+  // Keep the original format whenever it fits. Index identical rows without losing versions.
+  if (
+    new TextEncoder().encode(payload).length > 950000 &&
+    s.history.length &&
+    s.history.length <= 10
+  ) {
+    const index = new Map(s.slots.map((x, i) => [JSON.stringify(x), i]));
+    const extraSlots: State["slots"] = [];
+    const snapshots = s.history.map((plan) =>
+      plan.map((row) => {
+        const key = JSON.stringify(row);
+        const prev = index.get(key);
+        if (prev !== undefined) return prev;
+        const i = s.slots.length + extraSlots.length;
+        extraSlots.push(row);
+        index.set(key, i);
+        return i;
+      }),
+    );
+    payload = JSON.stringify({
+      format: 2,
+      agenda: { ...agenda, history: [] },
+      links,
+      extraSlots,
+      snapshots,
+    });
+  }
   if (new TextEncoder().encode(payload).length > 950000)
     throw new SyncIssue(
       "La agenda supera 950 KB sin adjuntos. Exporta una copia. Tus cambios siguen en este equipo.",
@@ -130,7 +181,21 @@ export async function pack(s: State, prior: Links, drive: Library) {
   return { payload, links };
 }
 export async function unpack(payload: string, local: State, drive: Library) {
-  const { agenda, links } = packet.parse(JSON.parse(payload));
+  const { agenda, links, format, extraSlots, snapshots } = packet.parse(
+    JSON.parse(payload),
+  );
+  if (format === 2) {
+    if (!extraSlots || !snapshots || !Array.isArray(agenda.slots))
+      throw new SyncIssue("Historial incompleto.");
+    const table = [...agenda.slots, ...extraSlots];
+    agenda.history = snapshots.map((plan) =>
+      plan.map((i) => {
+        if (!table[i])
+          throw new SyncIssue("Referencia de historial no válida.");
+        return table[i];
+      }),
+    );
+  }
   const cached = new Map(files(local).map((x) => [x.key, x.data]));
   for (const [key, ref] of Object.entries(links)) {
     const material = key.startsWith("m-");

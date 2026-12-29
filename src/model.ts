@@ -363,3 +363,36 @@ export const clock = (n: number) =>
   String(n % 60).padStart(2, "0");
 export const parseTime = (s: string) =>
   Number(s.slice(0, 2)) * 60 + Number(s.slice(3));
+
+// Stricter checks on incoming backups must not prevent opening a legacy local agenda.
+export function validateBackup(input: unknown, day: string) {
+  const s = validate(input);
+  const goals = new Map(s.goals.map((g) => [g.id, g]));
+  const remaining = new Map(
+    s.goals.map((g) => [g.id, g.total - done(s, g.id)]),
+  );
+  for (const slot of s.slots) {
+    const g = goals.get(slot.g)!;
+    if (slot.h + slot.m > 1440 || slot.q > g.total)
+      throw Error("Horario o cantidad incompatible en " + g.name);
+    if (slot.date >= day) {
+      const left = remaining.get(slot.g)! - slot.q;
+      if (left < 0)
+        throw Error(
+          "Hay más unidades programadas de las pendientes en " + g.name,
+        );
+      remaining.set(slot.g, left);
+    }
+  }
+  function check(data: string | undefined, name: string) {
+    if (data === undefined) return;
+    try {
+      if (!data || !atob(data).length) throw Error();
+    } catch {
+      throw Error("Adjunto dañado en " + name);
+    }
+  }
+  for (const g of s.goals) check(g.file, g.name);
+  for (const m of s.materials) check(m.data, m.name);
+  return s;
+}

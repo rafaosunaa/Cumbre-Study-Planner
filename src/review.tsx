@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   add,
   today,
@@ -17,10 +17,11 @@ type Event = State["log"][number];
 type Card = NonNullable<Event["card"]>;
 type Grade = Card["history"][number]["grade"];
 export function reviewCards(s: State, course?: string) {
+  const byId = new Map(s.goals.map((g) => [g.id, g]));
   return s.log
     .filter((l) => {
-      const g = s.goals.find((g) => g.id === l.g)!;
-      return l.card && (!course || course === g.courseId) && active(s, g);
+      const g = byId.get(l.g);
+      return g && l.card && (!course || course === g.courseId) && active(s, g);
     })
     .sort((a, b) => a.card!.next.localeCompare(b.card!.next));
 }
@@ -42,37 +43,54 @@ export function Queue({
   const queue = (practice ? all : due).filter((l) => !seen.includes(l.id));
   const current = queue[0],
     g = current && s.goals.find((g) => g.id === current.g);
+  const pending = useRef(false);
+  const [saving, setSaving] = useState(false);
   const persist = async () => {
-    const log = s.log.map((l) => {
-      const grade = history.find((r) => r.id === l.id)?.grade;
-      if (!grade || !l.card) return l;
-      const old = l.card.history;
-      let streak = 0;
-      for (const r of old.slice().reverse()) {
-        if (r.grade !== "Bien") break;
-        streak++;
+    if (pending.current || !history.length) return;
+    pending.current = true;
+    setSaving(true);
+    try {
+      const day = today();
+      const log = s.log.map((l) => {
+        const grade = history.find((r) => r.id === l.id)?.grade;
+        if (!grade || !l.card) return l;
+        const old = l.card.history;
+        let streak = 0;
+        for (const r of old.slice().reverse()) {
+          if (r.grade !== "Bien") break;
+          streak++;
+        }
+        const days =
+          grade === "Otra vez"
+            ? 1
+            : grade === "Difícil"
+              ? 2
+              : [3, 7, 15, 30][Math.min(3, streak)];
+        return {
+          ...l,
+          card: {
+            ...l.card,
+            next: add(day, days),
+            history: [...old, { date: day, grade }],
+          },
+        };
+      });
+      const result = await commit(
+        { ...s, log },
+        history.length === 1
+          ? "Ficha repasada. Próxima fecha actualizada."
+          : history.length + " fichas repasadas. Próximas fechas actualizadas.",
+      );
+      if (result !== false) {
+        setHistory([]);
+        mark([]);
+        reveal(false);
+        setPractice(false);
       }
-      const days =
-        grade === "Otra vez"
-          ? 1
-          : grade === "Difícil"
-            ? 2
-            : [3, 7, 15, 30][Math.min(3, streak)];
-      return {
-        ...l,
-        card: {
-          ...l.card,
-          next: add(today(), days),
-          history: [...old, { date: today(), grade }],
-        },
-      };
-    });
-    await commit(
-      { ...s, log },
-      history.length === 1
-        ? "Ficha repasada. Próxima fecha actualizada."
-        : history.length + " fichas repasadas. Próximas fechas actualizadas.",
-    );
+    } finally {
+      pending.current = false;
+      setSaving(false);
+    }
   };
   function grade(grade: Grade) {
     mark([...seen, current.id]);
@@ -80,7 +98,7 @@ export function Queue({
     reveal(false);
   }
   return (
-    <div className="recall">
+    <div className="recall" inert={saving} aria-busy={saving}>
       {current && g ? (
         <>
           <small>
@@ -117,7 +135,7 @@ export function Queue({
         </>
       )}
       {history.length > 0 && (
-        <button className="active" onClick={persist}>
+        <button className="active" disabled={saving} onClick={persist}>
           Guardar ronda ({history.length})
         </button>
       )}
@@ -168,7 +186,11 @@ export function ExamProgress({ s, e }: { s: State; e: Exam }) {
   const work = s.goals.filter((g) => g.examId === e.id && !g.cancel);
   if (!work.length) return null;
   const cost = sum(work, (g) => minutes(g, g.total));
-  const credited = sum(work, (g) => minutes(g, done(s, g.id)));
+  if (!Number.isFinite(cost) || cost <= 0) return null;
+  const credited = Math.min(
+    cost,
+    sum(work, (g) => minutes(g, done(s, g.id))),
+  );
   const slots = s.slots
     .filter(
       (x) =>

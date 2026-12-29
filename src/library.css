@@ -171,7 +171,8 @@
 @media (max-width: 800px) {
   .app nav {
     display: grid;
-    grid-template-columns: 0.65fr 1.15fr 1.35fr 1.15fr 0.7fr;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(max-content, 1fr);
     align-items: start;
   }
   .app nav button {

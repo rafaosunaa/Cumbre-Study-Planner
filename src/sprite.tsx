@@ -30,15 +30,15 @@ export const Avatar = memo(function Avatar({
   h: Explorer;
   portrait?: boolean;
 }) {
-  const [coat, shade] = coats[h.jacket],
-    [pack, shadow] = packs[h.bag],
-    [cap, trim] = hats[h.hat];
-  const face = skin[h.skin],
-    locks = hair[h.hair];
+  const [coat, shade] = coats[h.jacket] ?? coats.gold,
+    [pack, shadow] = packs[h.bag] ?? packs.leather,
+    [cap, trim] = hats[h.hat] ?? hats.beanie;
+  const face = skin[h.skin] ?? skin[1],
+    locks = hair[h.hair] ?? hair[0];
   return (
     <svg
       aria-hidden="true"
-      viewBox={portrait ? "4 0 25 25" : "0 0 35 42"}
+      viewBox={portrait ? "0 0 34 30" : "0 0 35 42"}
       className="sprite"
       shapeRendering="crispEdges"
     >

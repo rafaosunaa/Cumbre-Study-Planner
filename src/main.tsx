@@ -1,3 +1,5 @@
+import { calendarExport } from "./calendar-export.ts";
+import { Modal } from "./modal.tsx";
 import { Library } from "./library.tsx";
 import { Guide } from "./guide.tsx";
 import { Calculator, Insights } from "./coach.tsx";
@@ -97,29 +99,6 @@ import { useSky } from "./daylight.ts";
 import { Relic, Pines } from "./world.tsx";
 import { trail, award } from "./trail.ts";
 
-function Modal({
-  title,
-  children,
-  close,
-}: {
-  title: string;
-  children: ReactNode;
-  close: () => void;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => ref.current?.showModal(), []);
-  return (
-    <dialog ref={ref} onCancel={close} aria-label={title}>
-      <div className="row">
-        <h2>{title}</h2>
-        <button aria-label="Cerrar" onClick={close}>
-          <X />
-        </button>
-      </div>
-      {children}
-    </dialog>
-  );
-}
 const fmt = (d: string) =>
   new Date(d + "T12:00Z").toLocaleDateString("es-ES", {
     weekday: "long",
@@ -158,6 +137,10 @@ function App({ data }: { data: State }) {
     [menu, toggle] = useState(false),
     [modal, show] = useState<{ title: string; content: ReactNode }>(),
     [note, notify] = useState("");
+  const civilDay = today();
+  useEffect(() => {
+    if (view === 0) pick(civilDay);
+  }, [civilDay, view]);
   const [reward, celebrate] = useState("");
   const [prior, revert] = useState<State>(),
     [system, theme] = useState(
@@ -683,7 +666,7 @@ function App({ data }: { data: State }) {
               {g.due ? g.due + " · " + distance(g.due) + " días" : "Sin fecha"}
             </small>
             <h2>
-              <i style={{ background: color(g) }} />
+              <i className="area-dot" style={{ background: color(g) }} />
               {g.subject || g.name}
             </h2>
           </div>
@@ -831,7 +814,7 @@ function App({ data }: { data: State }) {
               className={a.id === area ? "active" : ""}
               onClick={() => navigate(2, a.id)}
             >
-              <i style={{ background: a.color }} />
+              <i className="area-dot" style={{ background: a.color }} />
               {a.icon} {a.name}
             </button>
           ))}
@@ -1075,7 +1058,10 @@ function App({ data }: { data: State }) {
                       <Flag /> Próxima sesión
                     </small>
                     <h2>
-                      <i style={{ background: color(gBy(first.g)) }} />
+                      <i
+                        className="area-dot"
+                        style={{ background: color(gBy(first.g)) }}
+                      />
                       {[gBy(first.g).subject, gBy(first.g).name]
                         .filter(Boolean)
                         .join(" · ")}
@@ -1410,7 +1396,11 @@ function App({ data }: { data: State }) {
                       <div>
                         {[...new Set(list.map((x) => color(gBy(x.g))))].map(
                           (c) => (
-                            <i key={c} style={{ background: c }} />
+                            <i
+                              className="area-dot"
+                              key={c}
+                              style={{ background: c }}
+                            />
                           ),
                         )}
                       </div>
@@ -1535,7 +1525,7 @@ function App({ data }: { data: State }) {
               <h2>Gestionar áreas</h2>
               {s.areas.map((a) => (
                 <article key={a.id}>
-                  <i style={{ background: a.color }} />
+                  <i className="area-dot" style={{ background: a.color }} />
                   <b className="grow">{a.name}</b>
                   {a.status}
                   <button onClick={() => editArea(a)}>Editar</button>
@@ -1644,48 +1634,7 @@ function App({ data }: { data: State }) {
               </p>
               <button
                 onClick={() =>
-                  download(
-                    "agenda.ics",
-                    [
-                      "BEGIN:VCALENDAR",
-                      "VERSION:2.0",
-                      "PRODID:-//Cumbre//ES",
-                      ...exams.flatMap((e) => [
-                        "BEGIN:VEVENT",
-                        "UID:" + e.id + "@study-planner",
-                        "DTSTAMP:" +
-                          new Date().toISOString().replace(/[-:]|\.\d+/g, ""),
-                        (e.time ? "DTSTART:" : "DTSTART;VALUE=DATE:") +
-                          e.date.replaceAll("-", "") +
-                          (e.time ? "T" + e.time.replace(":", "") + "00" : ""),
-                        "SUMMARY:" +
-                          [
-                            s.courses.find((c) => c.id === e.course)?.name,
-                            e.name,
-                          ]
-                            .join(" · ")
-                            .replace(/[\r\n,;]/g, " "),
-                        "LOCATION:" + e.place.replace(/[\r\n,;]/g, " "),
-                        "END:VEVENT",
-                      ]),
-                      ...slots.flatMap((x) => [
-                        "BEGIN:VEVENT",
-                        "UID:" + x.id + "@study-planner",
-                        "DTSTAMP:" +
-                          new Date().toISOString().replace(/[-:]|\.\d+/g, ""),
-                        "DTSTART:" +
-                          x.date.replaceAll("-", "") +
-                          "T" +
-                          clock(x.h).replace(":", "") +
-                          "00",
-                        "DURATION:PT" + x.m + "M",
-                        "SUMMARY:" + gBy(x.g).name.replace(/[\r\n,;]/g, " "),
-                        "END:VEVENT",
-                      ]),
-                      "END:VCALENDAR",
-                      "",
-                    ].join("\r\n"),
-                  )
+                  download("agenda.ics", calendarExport(s, exams, slots))
                 }
               >
                 Exportar agenda ICS

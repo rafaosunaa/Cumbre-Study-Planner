@@ -657,3 +657,115 @@ test("la ruta enlaza sus diez mapas y mantiene la cima sin recortar los XP", () 
   assert.equal(t.weekXP, 30);
   assert.equal(t.xp, 90);
 });
+
+import { validateBackup } from "../src/model.ts";
+import { inspect } from "../src/imports.ts";
+import { calendarExport } from "../src/calendar-export.ts";
+test("la capacidad no suma medias horas separadas para una unidad de una hora", () => {
+  const s = setup(2, 120);
+  s.goals[0].rate = 1;
+  const tomorrow = add(date, 1);
+  s.exceptions[tomorrow] = [540, 570];
+  s.special[tomorrow] = [[630, 660]];
+  const p = simulate(s, date, 2);
+  assert.equal(p.missing.length, 0);
+  assert.equal(p.proposed[0].q, 2);
+  s.goals[0].due = add(date, 4000);
+  s.slots = p.slots;
+  const safe = simulate(s, date, 2);
+  assert.match(safe.warnings[0], /diez años/);
+  assert.deepEqual(safe.slots, p.slots);
+});
+test("la restauración detecta adjuntos, horarios y cantidades imposibles", () => {
+  const s = setup(2);
+  const slot = {
+    id: "a",
+    h: 1380,
+    m: 60,
+    q: 2,
+    date,
+    g: s.goals[0].id,
+    lock: false,
+  };
+  s.slots = [slot];
+  assert.deepEqual(validateBackup(s, date), validate(s));
+  assert.throws(() =>
+    validateBackup({ ...s, slots: [{ ...slot, h: 1435 }] }, date),
+  );
+  assert.throws(() =>
+    validateBackup({ ...s, slots: [{ ...slot, q: 3 }] }, date),
+  );
+  s.goals[0].file = "!";
+  assert.throws(() => validateBackup(s, date), /Adjunto/);
+});
+test("el historial compacto mantiene las diez versiones e identifica referencias rotas", async () => {
+  const s = setup(1825);
+  s.slots = Array.from({ length: 1825 }, (_, i) => ({
+    id: "sesion-" + i,
+    g: s.goals[0].id,
+    h: 480 + (i % 5) * 60,
+    date: add(date, Math.floor(i / 5)),
+    m: 60,
+    q: 1,
+    lock: false,
+  }));
+  s.history = Array.from({ length: 10 }, (_, i) => [
+    { ...s.slots[0], h: 360 + i },
+    ...s.slots.slice(1),
+  ]);
+  const { payload } = await pack(s, {}, {});
+  assert.equal(JSON.parse(payload).format, 2);
+  assert.ok(new TextEncoder().encode(payload).length < 950000);
+  assert.deepEqual((await unpack(payload, initial(), {})).state, validate(s));
+  const invalid = JSON.parse(payload);
+  invalid.snapshots[0][0] = 999999;
+  await assert.rejects(
+    unpack(JSON.stringify(invalid), initial(), {}),
+    /historial/,
+  );
+});
+test("el importador ICS lee la duración que exporta Cumbre", async () => {
+  const readEvent = (duration) =>
+    inspect(
+      new File(
+        [
+          [
+            "BEGIN:VCALENDAR",
+            "BEGIN:VEVENT",
+            "UID:abc",
+            "DTSTART:20260329T120000",
+            duration,
+            "SUMMARY:Trabajo",
+            "END:VEVENT",
+            "END:VCALENDAR",
+          ].join("\r\n"),
+        ],
+        "agenda.ics",
+      ),
+    );
+  assert.equal(
+    await readEvent("DURATION:PT30M"),
+    await readEvent("DTEND:20260329T123000"),
+  );
+  await assert.rejects(readEvent("DURATION:PT999M"));
+});
+
+test("una sesión ICS exportada conserva hora, duración y referencia", async () => {
+  const s = setup(30);
+  const row = {
+    id: "sesion",
+    g: s.goals[0].id,
+    h: 720,
+    q: 30,
+    m: 30,
+    date,
+    lock: false,
+  };
+  const result = await inspect(
+    new File([calendarExport(s, [], [row])], "sesion.ics"),
+  );
+  assert.equal(
+    result,
+    "A,30,minutos,60,," + date + ",12:00,sesion@study-planner",
+  );
+});

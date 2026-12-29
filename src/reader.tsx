@@ -50,7 +50,9 @@ function Pages({
   useEffect(() => {
     dialog.current?.showModal();
     let closed = false;
-    const task = load(Uint8Array.from(atob(m.data!), (c) => c.charCodeAt(0)));
+    const task = Promise.resolve().then(() =>
+      load(Uint8Array.from(atob(m.data!), (c) => c.charCodeAt(0))),
+    );
     task
       .then((t) => t.promise)
       .then((pdf) => {
@@ -59,7 +61,9 @@ function Pages({
           go(Math.min(start, pdf.numPages));
         }
       })
-      .catch(() => fail(true));
+      .catch(() => {
+        if (!closed) fail(true);
+      });
     return () => {
       closed = true;
       void task.then((t) => t.destroy()).catch(() => {});

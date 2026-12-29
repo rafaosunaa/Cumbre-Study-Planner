@@ -464,7 +464,7 @@
     position: absolute;
     top: 34px;
     right: 0;
-    font-size: 9px;
+    font-size: 10px;
     width: max-content;
   }
   .app .camp .hud.player > span {
@@ -492,7 +492,7 @@
     font-size: 10px;
   }
   .app .atlas .hud.place span {
-    font-size: 9px;
+    font-size: 10px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -661,13 +661,34 @@
   opacity: 1;
 }
 @media (min-width: 621px) {
-  .app .today .atlas[data-clear="left"] .hud.player {
-    left: auto;
-    right: calc(50% - 85px);
+  .app .today .camp .atlas .hud.player {
+    left: 2%;
+    max-width: 27%;
+    padding-inline: 6px;
+    gap: 6px;
   }
-  .app .today .atlas[data-clear="right"] .hud.purse {
-    left: calc(50% - 85px);
+  .app .today .camp .atlas .hud.player > span {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+  .app .today .camp .atlas .hud.purse {
+    right: 2%;
+    max-width: 28%;
+    padding-inline: 6px;
+  }
+  .app .today .camp .atlas[data-clear="left"] .hud.player {
+    left: auto;
+    right: 32%;
+  }
+  .app .today .camp .atlas[data-clear="right"] .hud.purse {
     right: auto;
+    left: 32%;
+  }
+  .app .today .camp .atlas .previous {
+    left: 4px;
+  }
+  .app .today .camp .atlas .next {
+    right: 4px;
   }
   .app .today .atlas[data-route="9"] .terrain {
     top: 62px;
@@ -682,19 +703,29 @@
   .app .today .atlas[data-route="9"] .walker {
     height: 16%;
   }
-  .app .today .atlas[data-route="9"][data-clear="right"] .hud.purse {
-    left: calc(50% - 130px);
-  }
 }
-@media (min-width: 621px) and (max-width: 970px) {
-  .app .today .atlas[data-clear="left"] .hud.player {
-    right: 33%;
-  }
-  .app .today .atlas[data-clear="right"] .hud.purse {
-    left: 36%;
-  }
-  .app .today .atlas[data-clear] .hud.player .sprite {
+@media (min-width: 621px) and (max-width: 1100px) {
+  .app .today .camp .atlas .hud.player .sprite {
     display: none;
+  }
+  .app .today .camp .atlas .hud.purse small {
+    font-size: 10px;
+  }
+  .app .today .camp .atlas .atlas-arrow {
+    width: 29px;
+    height: 34px;
+  }
+  .app .today .camp .atlas .walker {
+    height: 18%;
+  }
+  .app .today .camp .atlas[data-high="true"] .atlas-arrow {
+    top: 68%;
+  }
+  .app .today .camp .atlas .hud.place .milestone {
+    display: none;
+  }
+  .app .today .camp .atlas .hud.place strong {
+    grid-column: 1/-1;
   }
 }
 @media (max-width: 800px) {

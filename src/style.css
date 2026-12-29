@@ -125,7 +125,7 @@ aside .row {
 aside .row button {
   width: auto;
 }
-i {
+.area-dot {
   display: inline-block;
   width: 13px;
   height: 13px;
@@ -146,9 +146,7 @@ footer {
 footer small {
   padding-left: 12px;
 }
-.toggle aside {
-  display: none;
-}
+
 main {
   min-width: 0;
   width: 100%;
@@ -440,15 +438,6 @@ option {
 @media (max-width: 800px) {
   aside {
     display: none;
-  }
-  .toggle aside {
-    display: flex;
-    position: fixed;
-    inset: 64px auto 0 0;
-    overflow: auto;
-    box-shadow: 4px 8px 26px #0002;
-    z-index: 5;
-    width: 235px;
   }
   main {
     padding: 12px 4vw;

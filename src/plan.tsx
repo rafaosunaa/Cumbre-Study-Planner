@@ -302,13 +302,22 @@ export function Proposal({
 export function record(s: State, x: Slot, q: number, m: number, date: string) {
   const log = s.log.filter((l) => l.id !== x.id);
   const slots = s.slots.filter((y) => y.id !== x.id);
-  if (q < x.q && x.date >= today() && s.slots.some((y) => y.id === x.id))
+  const rest = Math.ceil((x.m * (x.q - q)) / x.q);
+  if (
+    q < x.q &&
+    x.date >= today() &&
+    x.h + m + rest <= 1440 &&
+    s.slots.some((y) => y.id === x.id) &&
+    !slots.some(
+      (y) => y.date === x.date && y.h < x.h + m + rest && y.h + y.m > x.h + m,
+    )
+  )
     slots.push({
       ...x,
       id: id(),
       q: x.q - q,
-      h: Math.min(1439, x.h + m),
-      m: Math.ceil((x.m * (x.q - q)) / x.q),
+      h: x.h + m,
+      m: rest,
     });
   const next = { ...s, slots, log: [...log, { id: x.id, g: x.g, q, m, date }] };
   return { ...next, slots: normalize(next, today()) };
@@ -521,7 +530,7 @@ export function Progress({
           />
         </Form>
       </div>
-      {!preview && !g.fixed && s.slots.includes(x) && (
+      {!preview && !g.fixed && s.slots.some((y) => y.id === x.id) && (
         <Form
           label="Actualizar sesión"
           submit={(v) => {
@@ -536,7 +545,7 @@ export function Progress({
             return commit({
               ...s,
               slots: s.slots.map((y) =>
-                y === x
+                y.id === x.id
                   ? {
                       ...x,
                       date: v.date,
