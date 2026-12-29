@@ -46,11 +46,18 @@ test("PDF y páginas de estudio", async ({ page: p }) => {
     buffer: Buffer.from(data),
   });
   await click("Guardar material");
+  await click("Biblioteca");
   await click("Leer PDF");
   await click("Siguiente");
   await expect(p.getByLabel("Página actual")).toHaveValue("2");
   await expect(p.locator("canvas")).toHaveAttribute("height", "1250");
   await click("Cerrar lector");
+  await p
+    .locator(".lib-folders button")
+    .filter({ hasText: "Universidad" })
+    .click();
+  await p.locator(".lib-folders button").filter({ hasText: "Cálculo" }).click();
+  await click("Ir a la asignatura");
   await click("Añadir examen");
   await fill("name", "Examen");
   await fill("date", date);

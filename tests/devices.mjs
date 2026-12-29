@@ -69,6 +69,27 @@ try {
     timeout: 15000,
   });
   const b = await device(false);
+  await button(a, "Biblioteca");
+  await button(a, "Nueva asignatura");
+  await a.locator("dialog [name=name]").fill("Cálculo");
+  await button(a, "Crear asignatura");
+  await button(a, "Añadir material");
+  await button(a, "Texto");
+  await a.locator("dialog [name=name]").fill("Tema compartido");
+  await a.locator("dialog textarea").fill("Texto ficticio");
+  await button(a, "Guardar material");
+  await expect(a.locator("footer")).toContainText("Sincronizado", {
+    timeout: 15000,
+  });
+  await expect(b.locator(".notice")).toContainText("actualizada", {
+    timeout: 15000,
+  });
+  await button(b, "Biblioteca");
+  await expect(b.locator(".lib-list")).toContainText("Tema compartido", {
+    timeout: 15000,
+  });
+  await button(b, "Hoy");
+  await button(a, "Hoy");
   await character(a, "Sol");
   await expect(b.locator(".player b")).toHaveText("Sol", { timeout: 20000 });
   await b.context().setOffline(true);

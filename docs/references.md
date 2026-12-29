@@ -2,6 +2,8 @@
 
 ## Cuentas y almacenamiento
 
+- [Selector de archivos de Google](https://developers.google.com/workspace/drive/picker/reference/picker.pickerbuilder), [exportación a PDF](https://developers.google.com/workspace/drive/api/guides/manage-downloads) y [cuota de Drive](https://developers.google.com/workspace/drive/api/reference/rest/v3/about/get).
+
 - [Acceso con Google](https://firebase.google.com/docs/auth/web/google-signin) y [reglas de propietario](https://firebase.google.com/docs/firestore/security/rules-conditions).
 - [Transacciones de Firestore](https://firebase.google.com/docs/firestore/manage-data/transactions) para detectar cambios concurrentes.
 - [Permisos por archivo de Google Drive](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) y [transferencias](https://developers.google.com/workspace/drive/api/guides/manage-uploads).

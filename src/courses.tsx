@@ -31,7 +31,7 @@ import { Diff } from "./plan.tsx";
 type Props = { s: State; commit: Commit };
 type Open = (title: string, content: ReactNode) => void;
 type Inside = Props & { c: Course };
-const categories = [
+export const categories = [
   "Temario",
   "Apuntes",
   "Ejercicios",
@@ -188,17 +188,24 @@ function CheckList({
     </div>
   );
 }
-function MaterialForm({
+export function MaterialForm({
   s,
   c,
   commit,
   exam,
   edit,
-}: Inside & { exam?: Exam; edit?: Material }) {
+  incoming = [],
+  initialCategory,
+}: Inside & {
+  exam?: Exam;
+  edit?: Material;
+  incoming?: File[];
+  initialCategory?: Material["category"];
+}) {
   const [kind, set] = useState(
     edit?.url ? "Enlace" : edit?.text ? "Texto" : "Archivos",
   );
-  const [files, choose] = useState<File[]>([]),
+  const [files, choose] = useState<File[]>(incoming),
     [busy, wait] = useState(false);
   const exams = s.exams.filter((e) => e.course === c.id);
   return (
@@ -312,7 +319,14 @@ function MaterialForm({
         </div>
       )}
       {kind === "Archivos" && !edit ? (
-        <label className="drop wide">
+        <label
+          className="drop wide"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            choose(Array.from(e.dataTransfer.files));
+          }}
+        >
           <Upload /> Selecciona uno o varios archivos
           <input
             type="file"
@@ -320,7 +334,8 @@ function MaterialForm({
             onChange={(e) => choose(Array.from(e.target.files ?? []))}
           />
           <small>
-            Hasta 20 MB por archivo. Solo se guardan en este navegador.
+            Hasta 20 MB por archivo. Puedes arrastrarlos aquí. Con una cuenta se
+            sincronizan al conectar Drive.
           </small>
           {files.map((f, i) => (
             <small key={i}>{f.name}</small>
@@ -336,7 +351,10 @@ function MaterialForm({
       )}
       <label>
         Tipo de material
-        <select name="category" defaultValue={edit?.category}>
+        <select
+          name="category"
+          defaultValue={edit?.category ?? initialCategory}
+        >
           {categories.map((k) => (
             <option key={k}>{k}</option>
           ))}

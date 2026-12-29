@@ -22,6 +22,7 @@ jobs:
       - run: npm ci
       - run: npm run check
         env:
+          VITE_GOOGLE_PICKER_KEY: ${{ vars.VITE_GOOGLE_PICKER_KEY }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
           VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}

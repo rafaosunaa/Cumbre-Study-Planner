@@ -122,6 +122,183 @@ test("Drive solo solicita acceso con permiso, crea carpetas y controla errores",
   );
   await assert.rejects(drive.get("pdf"), /cuota/);
 });
+import {
+  changes,
+  folderDifferences,
+  destination,
+  relocate,
+} from "../src/libraryModel.ts";
+import { priorPaths } from "../src/transfer.ts";
+test("Biblioteca conserva vínculos al reclasificar y evita mover duplicados", async () => {
+  const s = setup();
+  const a = s.areas[0].id;
+  s.courses = [
+    { id: "A", area: a, name: "Cálculo" },
+    { id: "B", area: a, name: "Álgebra" },
+  ];
+  const m = {
+    id: "doc",
+    course: "A",
+    category: "Apuntes",
+    name: "Ejemplo",
+    filename: "ejemplo.txt",
+    data: btoa("contenido"),
+  };
+  s.materials = [m];
+  s.goals[0].courseId = "A";
+  s.goals[0].materialId = m.id;
+  s.exams = [
+    {
+      id: "parcial",
+      course: "A",
+      date,
+      name: "Parcial",
+      place: "",
+      time: "",
+      materials: [m.id],
+    },
+  ];
+  s.log = [{ id: "p", g: s.goals[0].id, q: 3, m: 5, date }];
+  const same = validate(relocate(s, m, "A", "Otro"));
+  assert.deepEqual(same.exams, s.exams);
+  const moved = validate(relocate(s, m, "B", "Temario"));
+  assert.deepEqual(moved.log, s.log);
+  assert.deepEqual(moved.exams[0].materials, []);
+  assert.equal(moved.goals[0].materialId, undefined);
+  assert.equal(moved.materials[0].id, m.id);
+  assert.throws(() =>
+    relocate(
+      { ...s, materials: [m, { ...m, course: "B", id: "d" }] },
+      m,
+      "B",
+      "Temario",
+    ),
+  );
+  const old = await pack(s, {}, { put: async () => "file" });
+  const refs = priorPaths(old.payload, {
+    "m-doc": { id: "file", digest: old.links["m-doc"].digest },
+  });
+  assert.equal(refs["m-doc"].path[1], "Cálculo");
+  const updates = [];
+  const renamed = {
+    ...s,
+    courses: [{ ...s.courses[0], name: "Cálculo II" }, s.courses[1]],
+  };
+  const fresh = await pack(renamed, refs, {
+    arrange: async (item, old) => {
+      updates.push(item);
+      return old.id;
+    },
+  });
+  assert.equal(fresh.links["m-doc"].id, "file");
+  assert.equal(updates[0].path[1], "Cálculo II");
+  const r = {
+    id: "file",
+    path: refs["m-doc"].path,
+    name: m.filename,
+    sha256Checksum: refs["m-doc"].digest,
+  };
+  const inv = {
+    entries: [r],
+    folders: [
+      { id: "c", name: "Cálculo II", appProperties: { cumbreFolder: "c-A" } },
+    ],
+  };
+  assert.equal(folderDifferences(s, inv).length, 1);
+  assert.equal(destination(s, r).id, "A");
+  assert.equal(changes(s, inv, refs).length, 0);
+  inv.entries.push({ ...r, id: "nuevo" });
+  assert.equal(changes(s, inv, refs).length, 1);
+  r.sha256Checksum = "b".repeat(64);
+  assert.equal(changes(s, inv, refs)[0].changed, true);
+});
+test("Drive pagina la carpeta, excluye contenido ajeno, exporta y mueve sin borrar", async (t) => {
+  const digest = "a".repeat(64);
+  const tree = [
+    { id: "cumbre", name: "Cumbre", parents: ["root"] },
+    { id: "area", name: "Universidad", parents: ["cumbre"] },
+    {
+      id: "curso",
+      name: "Física",
+      parents: ["area"],
+      appProperties: { cumbreFolder: "c-A" },
+    },
+    { id: "apuntes", name: "Apuntes", parents: ["curso"] },
+    { id: "temario", name: "Temario", parents: ["curso"] },
+    {
+      id: "pdf",
+      name: "Ejemplo.pdf",
+      parents: ["apuntes"],
+      sha256Checksum: digest,
+      appProperties: { cumbre: digest },
+      ownedByMe: true,
+    },
+    { id: "outside", name: "Fuera", parents: ["root"] },
+  ];
+  for (const row of tree)
+    row.mimeType =
+      row.id === "pdf"
+        ? "application/pdf"
+        : "application/vnd.google-apps.folder";
+  const writes = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    const u = new URL(url),
+      q = u.searchParams.get("q"),
+      id = u.pathname.split("/").at(-1);
+    assert.equal(options.headers.get("Authorization"), "Bearer test");
+    if (options.method === "PATCH") {
+      writes.push(u);
+      return Response.json({});
+    }
+    if (id === "about")
+      return Response.json({ storageQuota: { usage: "33", limit: "100" } });
+    if (q === "trashed = false")
+      return u.searchParams.has("pageToken")
+        ? Response.json({ files: tree.slice(3) })
+        : Response.json({ files: tree.slice(0, 3), nextPageToken: "sig" });
+    if (q)
+      return Response.json({
+        files: tree.filter(
+          (x) =>
+            q.includes("'" + x.name + "'") ||
+            q.includes("'" + x.appProperties?.cumbreFolder + "'"),
+        ),
+      });
+    if (id === "native")
+      return Response.json({
+        name: "Notas",
+        id,
+        mimeType: "application/vnd.google-apps.document",
+      });
+    if (id === "export") return new Response("contenido");
+    return Response.json(tree.find((x) => x.id === id));
+  });
+  const drive = library(() => "test");
+  const entries = (await drive.catalog()).entries;
+  assert.equal(entries.length, 1);
+  assert.deepEqual(entries[0].path, ["Universidad", "Física", "Apuntes"]);
+  assert.equal((await drive.download("native")).name, "Notas.pdf");
+  assert.equal((await drive.quota()).usage, "33");
+  const current = { id: "pdf", digest, path: entries[0].path };
+  assert.equal(
+    await drive.arrange(
+      { path: ["Universidad", "Física", "Temario"] },
+      current,
+    ),
+    "pdf",
+  );
+  assert.equal(writes[0].searchParams.get("addParents"), "temario");
+  assert.equal(writes[0].searchParams.get("removeParents"), "apuntes");
+  assert.equal(
+    await drive.folder(
+      ["Universidad", "Física II"],
+      ["", "c-A"],
+      ["Universidad", "Física"],
+    ),
+    "curso",
+  );
+  assert.equal(writes.at(-1).pathname.split("/").at(-1), "curso");
+});
 const date = "2027-03-28";
 function setup(total = 240, cap = 300) {
   const s = initial();

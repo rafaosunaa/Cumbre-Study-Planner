@@ -1,3 +1,5 @@
+import { Library } from "./library.tsx";
+import { LibraryBig } from "lucide-react";
 import { Guide } from "./guide.tsx";
 import { Calculator, Insights } from "./coach.tsx";
 import { Journal, RecallButton, Queue } from "./review.tsx";
@@ -88,6 +90,7 @@ import {
   type Panel,
 } from "./camp.tsx";
 import "./cumbre.css";
+import "./library.css";
 import { trail, award } from "./trail.ts";
 
 function Modal({
@@ -125,8 +128,15 @@ const duration = (m: number) =>
   m < 60
     ? m + " min"
     : Math.floor(m / 60) + " h " + (m % 60 ? (m % 60) + " min" : "");
-const nav = ["Hoy", "Calendario", "Mis objetivos", "Guía", "Configuración"];
-const icons = [House, CalendarDays, BookOpen, CircleHelp, Settings];
+const nav = [
+  "Hoy",
+  "Calendario",
+  "Mis objetivos",
+  "Guía",
+  "Configuración",
+  "Biblioteca",
+];
+const icons = [House, CalendarDays, BookOpen, CircleHelp, Settings, LibraryBig];
 function App({ data }: { data: State }) {
   const [s, set] = useState(data),
     [view, go] = useState(location.hash === "#guia" ? 3 : 0),
@@ -685,7 +695,7 @@ function App({ data }: { data: State }) {
       screens[panel],
     );
   }
-  const navigation = nav.slice(0, 4).map(navButton);
+  const navigation = [0, 1, 2, 5, 3].map((i) => navButton(nav[i], i));
   return (
     <div className={"app " + (dark ? "dark" : "")}>
       <aside>
@@ -1321,6 +1331,16 @@ function App({ data }: { data: State }) {
               short: () => more(true),
               cards: () => open("Fichas de repaso", <Queue {...props} />),
             }}
+          />
+        )}
+        {view === 5 && (
+          <Library
+            {...props}
+            open={open}
+            account={account}
+            settings={() => navigate(4)}
+            create={() => courseForm()}
+            enter={enter}
           />
         )}
         {view === 4 && (

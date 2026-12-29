@@ -83,9 +83,13 @@ const lessons: Lesson[] = [
     group: "Exámenes",
     action: "subjects",
     label: "Ver asignaturas",
-    keywords: "temario recursos TXT imágenes material archivos",
+    keywords:
+      "temario recursos TXT imágenes material archivos biblioteca carpetas mover Google Drive",
     steps: [
-      "En Mis objetivos, abre la asignatura y pulsa Añadir material.",
+      "En Biblioteca, abre un área y una asignatura. Arrastra los archivos o pulsa Añadir material. También puedes buscar por examen y vincular el mismo recurso a varias pruebas.",
+      "Para traer documentos de Google, conecta Drive y pulsa Importar desde Drive. Los documentos nativos compatibles se convierten en PDF. Revisa los cambios de los archivos autorizados con Revisar Drive. Conserva los originales externos.",
+      "En Configuración puedes activar una copia diaria en Drive mientras la app esté abierta y conectada. Las copias consumen espacio.",
+
       "Elige archivos de hasta 20 MB cada uno, pega el texto o añade un enlace. Selecciona la categoría y pulsa Guardar material.",
       "Para leer un documento sin salir de la agenda, pulsa Leer PDF. Usa la numeración del archivo, incluida la portada.",
     ],

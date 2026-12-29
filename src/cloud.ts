@@ -17,9 +17,9 @@ import {
   serverTimestamp,
   onSnapshot,
 } from "firebase/firestore";
-import { initial, type State } from "./model.ts";
+import { initial, today, type State } from "./model.ts";
 import { profile, activate, checkpoint, saveRecovery } from "./storage.ts";
-import { direction, pack, unpack, SyncIssue } from "./transfer.ts";
+import { direction, pack, unpack, SyncIssue, priorPaths } from "./transfer.ts";
 import { library } from "./drive.ts";
 import { ask } from "./messages.ts";
 
@@ -40,9 +40,37 @@ if (
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
   connectFirestoreEmulator(db, "127.0.0.1", 8088);
 }
-let token = "";
-const drive = library(() => token);
-export const connected = () => !!token;
+let token = "",
+  expires = 0,
+  owner = "";
+export const connected = () =>
+  !!token && expires > Date.now() && owner === auth.currentUser?.uid;
+export const drive = library(() => (connected() ? token : ""));
+export async function pickFiles() {
+  if (!connected()) throw new SyncIssue("Vuelve a conectar Drive.");
+  const { chooseFiles } = await import("./picker.ts");
+  return chooseFiles(token, app.options.appId!.split(":")[1]);
+}
+export const links = async () =>
+  (await profile(identity().uid))?.mark.links ?? {};
+export async function daily(s: State) {
+  const key = "cumbre-backup-" + identity().uid;
+  if (
+    !connected() ||
+    localStorage.getItem(key) === "off" ||
+    !localStorage.getItem(key) ||
+    localStorage.getItem(key) === today()
+  )
+    return;
+  const day = today();
+  await drive.backup(JSON.stringify(s));
+  localStorage.setItem(key, day);
+}
+export function automatic(value?: boolean) {
+  const key = "cumbre-backup-" + identity().uid;
+  if (value !== undefined) localStorage.setItem(key, value ? "on" : "off");
+  return !!localStorage.getItem(key) && localStorage.getItem(key) !== "off";
+}
 export const user = () => auth.currentUser;
 function identity() {
   const who = user();
@@ -86,6 +114,9 @@ export async function authorize() {
   const result = await reauthenticateWithPopup(u, provider);
   token = GoogleAuthProvider.credentialFromResult(result)?.accessToken || "";
   if (!token) throw new SyncIssue("Drive no conectado.");
+  owner = u.uid;
+  expires = Date.now() + 55 * 60 * 1000;
+  drive.clear();
 }
 export function backup(s: State) {
   identity();
@@ -198,7 +229,11 @@ export async function exchange(s: State, choice?: Choice, safe = () => false) {
     );
     return { version: remote.version, next };
   }
-  const { payload, links } = await pack(s, here.mark.links, drive);
+  const { payload, links } = await pack(
+    s,
+    priorPaths(remote.payload, here.mark.links),
+    drive,
+  );
   if (safeguard) await saveRecovery(uid, safeguard);
   await push(uid, remote.version, payload);
   await checkpoint(uid, s.rev, {

@@ -4,6 +4,8 @@ import { validate, type State } from "./model.ts";
 export class SyncIssue extends Error {}
 const link = z.object({
   id: z.string().regex(/^[\w-]+$/),
+  path: z.array(z.string()).optional(),
+  folderKeys: z.array(z.string()).optional(),
   digest: z.string().regex(/^[0-9a-f]{64}$/),
 });
 export type Links = Record<string, z.infer<typeof link>>;
@@ -22,12 +24,14 @@ export type FileEntry = {
   path: string[];
   name: string;
   data: string;
+  folderKeys?: string[];
 };
 export type Library = {
+  arrange?: (item: FileEntry, old: Links[string]) => Promise<string>;
   put: (item: FileEntry, digest: string) => Promise<string>;
   get: (id: string) => Promise<string>;
 };
-function files(s: State) {
+export function files(s: State) {
   const items: FileEntry[] = [];
   function path(area: string, course?: string) {
     const a = s.areas.find((x) => x.id === area)?.name ?? "Otros";
@@ -39,6 +43,7 @@ function files(s: State) {
       const course = s.courses.find((c) => c.id === m.course)!;
       items.push({
         key: "m-" + m.id,
+        folderKeys: ["a-" + course.area, "c-" + course.id],
         path: [...path(course.area, m.course), m.category],
         name: m.filename!,
         data: m.data,
@@ -48,6 +53,7 @@ function files(s: State) {
     if (g.file)
       items.push({
         key: "g-" + g.id,
+        folderKeys: ["a-" + g.area, ...(g.courseId ? ["c-" + g.courseId] : [])],
         path: [...path(g.area, g.courseId), "Adjuntos"],
         name: g.filename || g.name,
         data: g.file,
@@ -61,6 +67,36 @@ export async function fingerprint(data: string) {
     (n) => n.toString(16).padStart(2, "0"),
   ).join("");
 }
+export function priorPaths(payload: string, prior: Links) {
+  const { agenda } = packet.parse(JSON.parse(payload));
+  const baseline = agenda as unknown as State;
+  const next = { ...prior };
+  for (const [key, ref] of Object.entries(prior)) {
+    if (ref.path) continue;
+    const m = key.startsWith("m-")
+      ? baseline.materials.find((x) => x.id === key.slice(2))
+      : undefined;
+    const g = key.startsWith("g-")
+      ? baseline.goals.find((x) => x.id === key.slice(2))
+      : undefined;
+    if (!m && !g) continue;
+    const course = baseline.courses.find(
+      (x) => x.id === (m?.course || g?.courseId),
+    );
+    const area = baseline.areas.find((x) => x.id === (course?.area || g?.area));
+    if (area)
+      next[key] = {
+        ...ref,
+        path: [
+          area.name,
+          course?.name ?? "Objetivos",
+          m?.category ?? "Adjuntos",
+        ],
+        folderKeys: ["a-" + area.id, ...(course ? ["c-" + course.id] : [])],
+      };
+  }
+  return next;
+}
 export async function pack(s: State, prior: Links, drive: Library) {
   const agenda = structuredClone(s);
   for (const m of agenda.materials) delete m.data;
@@ -69,8 +105,22 @@ export async function pack(s: State, prior: Links, drive: Library) {
   for (const item of files(s)) {
     const digest = await fingerprint(item.data);
     const old = prior[item.key];
-    const id = old?.digest === digest ? old.id : await drive.put(item, digest);
-    links[item.key] = link.parse({ id, digest });
+    const moved =
+      old?.path &&
+      (JSON.stringify(old.path) !== JSON.stringify(item.path) ||
+        JSON.stringify(old.folderKeys) !== JSON.stringify(item.folderKeys));
+    const id =
+      old?.digest !== digest
+        ? await drive.put(item, digest)
+        : moved && drive.arrange
+          ? await drive.arrange(item, old)
+          : old.id;
+    links[item.key] = link.parse({
+      id,
+      digest,
+      path: item.path,
+      folderKeys: item.folderKeys,
+    });
   }
   const payload = JSON.stringify({ format: 1, agenda, links });
   if (new TextEncoder().encode(payload).length > 950000)

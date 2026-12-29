@@ -120,6 +120,36 @@ export function useAccount(
     const timer = setTimeout(() => update(), 900);
     return () => clearTimeout(timer);
   }, [s.rev, tick]);
+  const [backupMessage, reportBackup] = useState("");
+  const [auto, enable] = useState(() => {
+    try {
+      return active && !!cloud?.automatic();
+    } catch {
+      return false;
+    }
+  });
+  const connected = active && !!cloud?.connected();
+  useEffect(() => {
+    if (!auto || !connected || status !== "Sincronizado" || !cloud) return;
+    let pending = false;
+    const tick = async () => {
+      if (pending) return;
+      pending = true;
+      try {
+        await cloud.daily(s);
+        reportBackup("");
+      } catch {
+        reportBackup(
+          "Copia pendiente. Comprueba Drive y el espacio disponible.",
+        );
+      } finally {
+        pending = false;
+      }
+    };
+    void tick();
+    const timer = setInterval(tick, 60000);
+    return () => clearInterval(timer);
+  }, [auto, connected, status, s, cloud]);
   const controls = (
     <section className="account">
       <div className="row">
@@ -262,6 +292,30 @@ export function useAccount(
                   </>
                 )}
                 <h3>Google Drive</h3>
+                {active && (
+                  <>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={auto}
+                        onChange={(e) => {
+                          try {
+                            enable(cloud.automatic(e.target.checked));
+                          } catch {
+                            describe("No se pudo guardar la preferencia.");
+                          }
+                        }}
+                      />
+                      Copia diaria en este dispositivo
+                    </label>
+                    <small>
+                      Se guarda una copia JSON completa al día con Cumbre
+                      abierta, la agenda sincronizada y Drive conectado. Las
+                      copias ocupan espacio hasta que las borres.
+                    </small>
+                    {backupMessage && <p>{backupMessage}</p>}
+                  </>
+                )}
                 <p>
                   Los documentos se organizan en tu carpeta Cumbre. El permiso
                   permite acceder a los archivos que creas o compartes con la
@@ -324,5 +378,18 @@ export function useAccount(
       {notice && <p role="alert">{notice}</p>}
     </section>
   );
-  return { controls, status, active };
+  return {
+    controls,
+    status,
+    active,
+    cloud: active ? cloud : undefined,
+    connected,
+    busy,
+    notice,
+    connect: () =>
+      run(async () => {
+        await cloud!.authorize();
+        retry((x) => x + 1);
+      }),
+  };
 }
