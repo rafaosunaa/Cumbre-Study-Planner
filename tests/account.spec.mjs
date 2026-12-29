@@ -79,6 +79,9 @@ test.describe("Primera visita", () => {
     if (await page.getByRole("button", { name: "Cuenta", exact: true }).count())
       return;
     await expect(page.locator(".access-page h1")).toHaveText("Iniciar sesión");
+    await expect(page.locator(".login-banner small")).toHaveText(
+      "Study Planner",
+    );
     await expect(page.locator(".camp")).toHaveCount(0);
     await page.getByText("Seguir como invitado").click();
     await expect(page.locator(".camp")).toBeVisible();

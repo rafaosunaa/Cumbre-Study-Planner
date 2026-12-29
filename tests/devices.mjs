@@ -58,12 +58,23 @@ async function device(first) {
       .click();
   } else await g.locator("li").first().click();
   if (first) {
+    await expect(p.locator(".guest-choice")).toBeVisible({ timeout: 15000 });
+    await expect(p.locator("main header h1")).toHaveText("Hoy");
+    await expect(p.locator(".account")).toHaveCount(0);
     await button(p, "Copiar mi agenda de invitado");
+    await expect(p.locator("main[inert]")).toHaveCount(1);
     await button(p, "Confirmar");
+    await expect(p.locator("footer")).toContainText("Sincronizado", {
+      timeout: 20000,
+    });
   }
   await expect(p.locator(".player b")).toHaveText(
     first ? "Invitado" : "Sierra",
     { timeout: 20000 },
+  );
+  await expect(p.locator("main header h1")).toHaveText("Hoy");
+  await expect(p.locator(".brand-name small").first()).toHaveText(
+    "Study Planner",
   );
   return p;
 }

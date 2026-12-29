@@ -137,6 +137,13 @@ const nav = [
   "Configuración",
   "Biblioteca",
 ];
+function BrandName() {
+  return (
+    <span className="brand-name">
+      Cumbre<small>Study Planner</small>
+    </span>
+  );
+}
 function App({ data }: { data: State }) {
   const sky = useSky();
   const [s, set] = useState(data),
@@ -341,12 +348,15 @@ function App({ data }: { data: State }) {
         ?.focus({ preventScroll: true }),
     );
   }
+  const wasGuest = useRef(Boolean(account.loginForm));
   useEffect(() => {
-    if (signingIn && !account.loginForm && !account.busy) {
+    if (account.busy) return;
+    if (wasGuest.current && !account.loginForm) {
       setSigningIn(false);
-      openAccount();
+      navigate(0);
     }
-  }, [signingIn, account.identity, account.busy]);
+    wasGuest.current = Boolean(account.loginForm);
+  }, [Boolean(account.loginForm), account.busy]);
   function enter(c: Course) {
     navigate(2, c.area);
     chooseCourse(c.id);
@@ -762,7 +772,7 @@ function App({ data }: { data: State }) {
             <Landscape h={starter} xp={0} preview />
           </div>
           <div className="login-banner">
-            <Mark /> Cumbre
+            <Mark /> <BrandName />
           </div>
           <div className="access-panel">
             <h1 id="access-title">Iniciar sesión</h1>
@@ -779,10 +789,11 @@ function App({ data }: { data: State }) {
         </main>
       </div>
     );
+  const switchingAgenda = Boolean(account.agendaChoices && account.busy);
   const navigation = [0, 1, 2, 5, 3].map((i) => navButton(nav[i], i));
   return (
     <div {...sky} className={"app " + (dark ? "dark" : "")}>
-      <aside>
+      <aside inert={switchingAgenda}>
         <h2>
           <button
             className="brand"
@@ -790,7 +801,7 @@ function App({ data }: { data: State }) {
             onClick={() => navigate(0)}
           >
             <Mark />
-            Cumbre
+            <BrandName />
           </button>
         </h2>
         {navigation}
@@ -819,14 +830,21 @@ function App({ data }: { data: State }) {
           <small>{account.status}</small>
         </footer>
       </aside>
-      <nav>{navigation}</nav>
-      <main>
+      <nav inert={switchingAgenda}>{navigation}</nav>
+      {switchingAgenda && (
+        <div role="status" className="agenda-switch">
+          Abriendo tu agenda…
+        </div>
+      )}
+      <main inert={switchingAgenda}>
         <header>
           <h1>{course ? "Asignatura" : nav[view]}</h1>
           {view === 0 && (
             <span className="today-date">
               <span>
-                <b>Cumbre · </b>
+                <b>
+                  <BrandName />
+                </b>
                 {fmt(date)}
               </span>
               <button
@@ -883,6 +901,18 @@ function App({ data }: { data: State }) {
             Nuevo
           </button>
         </header>
+        {view === 0 && account.agendaChoices && !account.busy && (
+          <section className="guest-choice">
+            <h2>Tu agenda de invitado</h2>
+            <p>
+              Has iniciado sesión como <strong>{account.identity}</strong>.
+              Sigues viendo la agenda de este navegador. Puedes abrir la de tu
+              cuenta o copiar la de invitado si tu cuenta es nueva.
+            </p>
+            {account.agendaChoices}
+            {account.notice && <p role="alert">{account.notice}</p>}
+          </section>
+        )}
         {account.active &&
           view !== 4 &&
           account.status === "Pendiente de sincronizar" && (

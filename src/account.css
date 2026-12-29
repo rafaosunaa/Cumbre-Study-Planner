@@ -211,3 +211,52 @@
     padding: 0;
   }
 }
+
+.brand-name {
+  display: inline-grid;
+  gap: 2px;
+  line-height: 0.9;
+  text-align: center;
+}
+.app .brand-name small {
+  color: #ffce80;
+  font:
+    600 12px/1.2 "DM Sans",
+    sans-serif;
+  letter-spacing: 0.055em;
+  white-space: nowrap;
+}
+.today-date .brand-name {
+  text-align: left;
+  font: 400 22px/1 var(--pixel);
+  color: var(--fg);
+  margin-bottom: 4px;
+}
+.app .today-date .brand-name small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.app .guest-choice {
+  overflow-wrap: anywhere;
+}
+.guest-choice p {
+  margin: 8px 0 12px;
+}
+.guest-choice .actions {
+  flex-wrap: wrap;
+}
+@media (min-width: 431px) and (max-width: 800px) {
+  .app header .today-date b {
+    display: block;
+  }
+}
+.agenda-switch {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: #102e2ee8;
+  color: #ffe7a7;
+  font: 28px var(--pixel);
+}

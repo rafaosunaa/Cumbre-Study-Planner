@@ -198,6 +198,32 @@ export function useAccount(
       Cerrar sesión
     </button>
   );
+  const agendaChoices = person && !active && cloud && !unavailable && (
+    <div className="actions">
+      <button
+        className="primary"
+        disabled={busy}
+        onClick={() => run(() => cloud.join())}
+      >
+        Abrir cuenta o empezar de cero
+      </button>
+      <button
+        disabled={busy}
+        onClick={() =>
+          run(async () => {
+            if (
+              await ask(
+                "¿Copiar esta agenda a tu cuenta? Incluye apuntes, historial, personaje y archivos. La copia de invitado se conserva.",
+              )
+            )
+              await cloud.join(s);
+          })
+        }
+      >
+        Copiar mi agenda de invitado
+      </button>
+    </div>
+  );
   const controls = (
     <section className="account">
       <div className="row">
@@ -267,30 +293,7 @@ export function useAccount(
                       navegador. Conecta Drive para transferir los adjuntos. Usa
                       solo dispositivos de confianza.
                     </p>
-                    <div className="actions">
-                      <button
-                        className="primary"
-                        disabled={busy}
-                        onClick={() => run(() => cloud.join())}
-                      >
-                        Abrir cuenta o empezar de cero
-                      </button>
-                      <button
-                        disabled={busy}
-                        onClick={() =>
-                          run(async () => {
-                            if (
-                              await ask(
-                                "¿Copiar esta agenda a tu cuenta? Incluye apuntes, historial, personaje y archivos. La copia de invitado se conserva.",
-                              )
-                            )
-                              await cloud.join(s);
-                          })
-                        }
-                      >
-                        Copiar mi agenda de invitado
-                      </button>
-                    </div>
+                    {agendaChoices}
                   </>
                 ) : (
                   <>
@@ -402,6 +405,7 @@ export function useAccount(
   );
   return {
     controls,
+    agendaChoices,
     logout,
     loginForm,
     identity: person?.email || person?.displayName || undefined,
