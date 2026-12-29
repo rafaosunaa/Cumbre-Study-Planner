@@ -90,6 +90,7 @@ import "./cumbre.css";
 import "./library.css";
 import "./world.css";
 import "./lodge.css";
+import "./atlas.css";
 import { useSky } from "./daylight.ts";
 import { Relic, Pines } from "./world.tsx";
 import { trail, award } from "./trail.ts";

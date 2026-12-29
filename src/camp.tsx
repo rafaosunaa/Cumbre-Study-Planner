@@ -1,7 +1,15 @@
 import { Ivy } from "./valley.tsx";
 import { Relic } from "./world.tsx";
-import { useState } from "react";
-import { Check, LockKeyhole, Flag, Trophy, ChevronRight } from "lucide-react";
+import { useRef, useState } from "react";
+import {
+  Check,
+  LockKeyhole,
+  Flag,
+  Trophy,
+  ChevronLeft,
+  ChevronRight,
+  Undo2,
+} from "lucide-react";
 import { today, type Explorer, type State } from "./model.ts";
 import { trail, stops } from "./trail.ts";
 import {
@@ -48,35 +56,168 @@ export function Adventure({ s, show }: { s: State; show: (v: Panel) => void }) {
   const h = s.explorer ?? starter,
     t = trail(s, today()),
     way = locationAt(t.xp);
+  const [slide, setSlide] = useState<{
+    route: number;
+    origin: number;
+    direction: number;
+  }>();
+  const drag = useRef<{ id: number; x: number; y: number } | undefined>(
+    undefined,
+  );
+  const swiped = useRef(false);
+  const route = slide?.origin === way.route ? slide.route : way.route;
+  const last = way.route + mountains.length - 1;
+  const here = route === way.route;
+  const locked = route > way.route;
+  const name = mountains[route % mountains.length];
+  const status = here
+    ? stops[way.index] + " · " + way.altitude + " m"
+    : locked
+      ? "Bloqueado · Faltan " + (route * 600 - t.xp) + " XP"
+      : "Superado · 3.000 m";
+  function visit(next: number) {
+    if (next < 0 || next > last || next === route) return;
+    setSlide({
+      route: next,
+      origin: way.route,
+      direction: Math.sign(next - route),
+    });
+  }
   return (
     <div className="camp">
-      <button
-        className="journey"
-        onClick={() => show("Logros")}
-        aria-label="Mi travesía · Ver niveles, racha y logros"
+      <div
+        className="atlas"
+        data-direction={slide?.direction}
+        data-route={route}
+        role="region"
+        aria-label="Mapas de la travesía"
+        aria-roledescription="carrusel"
+        onKeyDown={(event) => {
+          if (event.altKey || event.ctrlKey || event.metaKey) return;
+          if (event.key === "ArrowLeft") visit(route - 1);
+          else if (event.key === "ArrowRight") visit(route + 1);
+          else if (event.key === "Escape") visit(way.route);
+          else return;
+          event.preventDefault();
+        }}
       >
-        <Landscape h={h} xp={t.xp} />
-        <span className="hud player">
-          <Avatar h={h} portrait />
-          <span>
-            <b>{h.name}</b>
-            <span>Nivel {t.level}</span>
-            <span className="bar-xp">
-              <span style={{ width: (t.xp % 100) + "%" }} />
-            </span>
-            <small>{t.xp % 100} / 100 XP</small>
-          </span>
+        <button
+          className="journey"
+          onPointerDown={(e) => {
+            if (!e.isPrimary || e.button !== 0) return;
+            swiped.current = false;
+            drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerCancel={() => {
+            drag.current = undefined;
+          }}
+          onPointerUp={(e) => {
+            const start = drag.current;
+            if (!start || start.id !== e.pointerId) return;
+            drag.current = undefined;
+            const dx = e.clientX - start.x;
+            if (
+              Math.abs(dx) > 44 &&
+              Math.abs(dx) > 1.35 * Math.abs(e.clientY - start.y)
+            ) {
+              swiped.current = true;
+              visit(route - Math.sign(dx));
+            }
+          }}
+          onClick={(e) => {
+            if (e.detail && swiped.current) {
+              swiped.current = false;
+              return;
+            }
+            if (here) show("Logros");
+            else visit(way.route);
+          }}
+          aria-label={
+            here
+              ? "Mi travesía · Ver niveles, racha y logros"
+              : "Volver a mi ruta"
+          }
+          aria-describedby="atlas-status"
+        >
+          <Landscape
+            key={here ? "current" : route}
+            h={h}
+            xp={here ? t.xp : route * 600}
+            sceneryOnly={!here}
+          />
+          {here ? (
+            <>
+              <span className="hud player">
+                <Avatar h={h} portrait />
+                <span>
+                  <b>{h.name}</b>
+                  <span>Nivel {t.level}</span>
+                  <span className="bar-xp">
+                    <span style={{ width: (t.xp % 100) + "%" }} />
+                  </span>
+                  <small>{t.xp % 100} / 100 XP</small>
+                </span>
+              </span>
+              <span className="hud purse">
+                <Relic index={11} />
+                {t.streak} {t.streak === 1 ? "día" : "días"} <Coin />
+                {wallet(h, t)}
+              </span>
+              <span className="hud place">
+                <Flag />
+                <span>
+                  <strong>{name}</strong>
+                  {status}
+                </span>
+                <ChevronRight />
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="hud map-note">
+                {locked ? <LockKeyhole /> : <Trophy />}
+                <span>
+                  <strong>
+                    {route + 1} · {name}
+                  </strong>
+                  {status}
+                </span>
+              </span>
+              <span className="hud place">
+                <Undo2 /> Volver a mi ruta
+              </span>
+            </>
+          )}
+        </button>
+        <span
+          className="atlas-status"
+          id="atlas-status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          Mapa {route + 1} de {last + 1}. {name}. {here ? "Ruta actual. " : ""}
+          {status}
         </span>
-        <span className="hud purse">
-          <Relic index={11} />
-          {t.streak} {t.streak === 1 ? "día" : "días"} <Coin />
-          {wallet(h, t)}
-        </span>
-        <span className="hud place">
-          <Flag />
-          {stops[way.index]} · {way.altitude} m<ChevronRight />
-        </span>
-      </button>
+        <button
+          type="button"
+          className="atlas-arrow previous"
+          aria-label="Mapa anterior"
+          aria-disabled={route === 0}
+          onClick={() => visit(route - 1)}
+        >
+          <ChevronLeft />
+        </button>
+        <button
+          type="button"
+          className="atlas-arrow next"
+          aria-label="Mapa siguiente"
+          aria-disabled={route === last}
+          onClick={() => visit(route + 1)}
+        >
+          <ChevronRight />
+        </button>
+      </div>
       <CampMenu show={show} newPlayer={!s.explorer} />
       <Ivy />
       <Ivy side="right" />

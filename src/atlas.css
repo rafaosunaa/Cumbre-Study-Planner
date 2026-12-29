@@ -1,0 +1,218 @@
+.atlas {
+  position: relative;
+}
+.app .atlas .journey {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.atlas-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.app .atlas .atlas-arrow {
+  position: absolute;
+  z-index: 3;
+  top: 56%;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 46px;
+  padding: 0;
+  background: var(--grain), linear-gradient(#885737ee, #512d1cee);
+  color: #fff1cf;
+  border: 2px solid #502d1d;
+  box-shadow:
+    inset 0 0 0 1px #e1b172,
+    inset 0 -4px #40211577,
+    0 2px 4px #26100466;
+}
+.atlas-arrow.previous {
+  left: clamp(8px, 2%, 28px);
+}
+.atlas-arrow.next {
+  right: clamp(8px, 2%, 28px);
+}
+.app .atlas-arrow svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.6;
+}
+.app .atlas .atlas-arrow[aria-disabled="true"] {
+  opacity: 0.48;
+  cursor: default;
+}
+.app .atlas .atlas-arrow[aria-disabled="false"]:hover {
+  background: #9e6139;
+  color: white;
+}
+.app .atlas .atlas-arrow[aria-disabled="false"]:active {
+  transform: translateY(-46%);
+}
+.app .atlas .atlas-arrow:focus-visible {
+  outline-color: #fff1c1;
+}
+.atlas .hud.place span,
+.atlas .map-note span {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.atlas .hud.place strong,
+.atlas .map-note strong {
+  font-size: 14px;
+  font-weight: 750;
+}
+.app .atlas .map-note {
+  left: calc(var(--offset) + 10px);
+  top: max(70px, 19%);
+  padding: 10px 14px;
+  gap: 10px;
+}
+.app .atlas .map-note svg {
+  color: #ffd580;
+}
+.atlas .hud.place {
+  bottom: 7%;
+}
+@media (max-width: 970px) {
+  .app .atlas .map-note {
+    left: 3%;
+  }
+  .app .atlas .atlas-arrow {
+    top: 59%;
+  }
+}
+@media (max-width: 800px) {
+  .app .atlas .map-note {
+    top: 5%;
+  }
+  .app .atlas .hud.place {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+  .atlas .hud.place span {
+    font-size: 10px;
+  }
+  .atlas .hud.place strong {
+    font-size: 12px;
+  }
+}
+@media (max-width: 620px) {
+  .app .atlas .map-note {
+    inset: 0 0 auto;
+    width: 100%;
+    height: 52px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 6px 12px;
+  }
+  .app .atlas .atlas-arrow {
+    width: 34px;
+    height: 38px;
+    top: calc(40% + 31px);
+  }
+  .app .atlas .atlas-arrow svg {
+    width: 20px;
+    height: 20px;
+  }
+  .app .atlas .hud.place {
+    bottom: 7px;
+    right: 6px;
+    font-size: 11px;
+    padding: 4px 6px;
+  }
+  .atlas .hud.place span {
+    gap: 1px;
+  }
+}
+/* Maintain the same path and landmarks across the three seasonal palettes. */
+.app .terrain.mountain-1 {
+  --season: -44deg;
+}
+.app .terrain.mountain-2 {
+  --season: 53deg;
+}
+.app[data-sky] .mountain-2 .backdrop {
+  filter: hue-rotate(var(--season)) saturate(0.64) brightness(var(--lightness))
+    contrast(0.94);
+}
+.season-air,
+.season-air:before,
+.season-air:after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.season-air:before,
+.season-air:after {
+  content: "";
+}
+.mountain-1 .season-air {
+  background: linear-gradient(175deg, #ef96323d, transparent 58%, #ab450a22);
+}
+.mountain-1 .season-air:before {
+  background:
+    radial-gradient(ellipse 4px 2px at 18% 16%, #ffb937 75%, transparent),
+    radial-gradient(ellipse 3px 4px at 76% 74%, #c7441b 80%, transparent),
+    radial-gradient(ellipse 5px 2px at 45% 45%, #ffda71 75%, transparent);
+  background-size: 317px 170px;
+}
+.mountain-2 .season-air {
+  background: linear-gradient(160deg, #5196f52b, transparent 38%, #e0f6ff33);
+}
+[data-sky="noche"] .mountain-2 .season-air:after {
+  background: linear-gradient(
+    107deg,
+    transparent 15%,
+    #85ffcf59 30%,
+    transparent 42%,
+    #c395fd47 65%,
+    transparent 76%
+  );
+  mask-image: linear-gradient(black, transparent 38%);
+}
+.mountain-2 .season-air:before {
+  background:
+    radial-gradient(2px at 13% 17%, white 75%, transparent),
+    radial-gradient(1.5px at 60% 83%, #fff 75%, transparent),
+    radial-gradient(2px at 81% 46%, #eeffffcc 80%, transparent);
+  background-size: 139px 111px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .atlas[data-direction] .terrain {
+    animation: map-arrive 0.32s ease-out;
+  }
+  .atlas[data-direction="-1"] {
+    --shift: -5%;
+  }
+  @keyframes map-arrive {
+    from {
+      transform: translateX(var(--shift, 5%));
+      opacity: 0.58;
+    }
+  }
+  .mountain-1 .season-air:before {
+    animation: autumn 13s linear infinite;
+  }
+  .mountain-2 .season-air:before {
+    animation: snowfall 9s linear infinite;
+  }
+  @keyframes autumn {
+    to {
+      background-position: 317px 170px;
+    }
+  }
+  @keyframes snowfall {
+    to {
+      background-position: 0 111px;
+    }
+  }
+}

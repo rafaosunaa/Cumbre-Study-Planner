@@ -9,12 +9,14 @@ export function Landscape({
   walking = false,
   rest = false,
   preview = false,
+  sceneryOnly = false,
 }: {
   h: Explorer;
   xp: number;
   walking?: boolean;
   rest?: boolean;
   preview?: boolean;
+  sceneryOnly?: boolean;
 }) {
   const [frame, set] = useState(xp);
   const ref = useRef(xp);
@@ -50,25 +52,28 @@ export function Landscape({
       <span className="atmosphere" />
       <span className="stars" />
       <span className="orb" />
+      {route % 3 !== 0 && <span className="season-air" />}
       <span className="lamps" />
       <span className="embers" />
-      <span
-        className={
-          "walker " +
-          (walking || (!preview && frame !== xp) ? "walking " : "") +
-          (rest ? "resting" : "")
-        }
-        style={{
-          maxHeight: rest ? undefined : Math.max(15, y - 17) + "%",
-          left: (rest ? 18 : x) + "%",
-          top: (rest ? 89 : y) + "%",
-        }}
-      >
-        <span className="footprint" />
-        <span className="pointer">{rest ? "Zzz" : " "}</span>
-        <Pet pet={h.pet} />
-        <Avatar h={h} />
-      </span>
+      {!sceneryOnly && (
+        <span
+          className={
+            "walker " +
+            (walking || (!preview && frame !== xp) ? "walking " : "") +
+            (rest ? "resting" : "")
+          }
+          style={{
+            maxHeight: rest ? undefined : Math.max(15, y - 17) + "%",
+            left: (rest ? 18 : x) + "%",
+            top: (rest ? 89 : y) + "%",
+          }}
+        >
+          <span className="footprint" />
+          <span className="pointer">{rest ? "Zzz" : " "}</span>
+          <Pet pet={h.pet} />
+          <Avatar h={h} />
+        </span>
+      )}
     </span>
   );
 }
