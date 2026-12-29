@@ -64,6 +64,14 @@ export const Avatar = memo(function Avatar({
           <path fill="#ffce76" d="M5 20h5v1H5zM6 24h2v3H6zM4 28h4v1H4z" />
           <path d="M13 21h3v2h2v5h-3v-4h-2z" />
           <path fill="#e85025" d="M13 19h10v3h-9zM8 16h6v3H8v1H3v-2h5z" />
+          <g className="pickaxe">
+            <path d="M17 25h5v-2h3v-6h5v11h-5v2h-8z" />
+            <path fill={coat} d="M18 26h6v-2h2v-5h2v8h-5v1h-5z" />
+            <path stroke="#562c24" strokeWidth="2" d="M26 24l6-19" />
+            <path fill="#cdf2ff" stroke="#362738" d="M26 6l5-3 4 2v3l-4-2z" />
+            <path fill={face} d="M26 17h3v4h-3z" />
+            <path stroke="#f77933" fill="none" d="M9 29h15l8-29M11 29v4h7v-4" />
+          </g>
           <g className="staff">
             <path d="M29 19h2v5h-1v6h-1v6h-1v5h-2v-6h1v-6h1v-7h1z" />
             <path fill="#d68c40" d="M29 23h1v6h-1zM28 30h1v5h-1z" />

@@ -9,18 +9,20 @@ test("Recorrido por mapas bloqueados, gesto y vuelta sin cambiar los XP", async 
   const next = atlas.getByRole("button", { name: "Mapa siguiente" });
   const previous = atlas.getByRole("button", { name: "Mapa anterior" });
   const current = atlas.locator(".place");
-  await expect(current).toContainText("Sierra del Alba");
+  await expect(current).toContainText("Pradera del Alba");
   const player = await atlas.locator(".player").innerText();
   await expect(previous).toBeDisabled();
   await next.click();
-  await expect(atlas.locator(".map-note")).toContainText("Valle de Ámbar");
+  await expect(atlas.locator(".map-note")).toContainText("Bosque de Ámbar");
   await expect(atlas.locator(".map-note")).toContainText(
     "Bloqueado · Faltan 600 XP",
   );
   await expect(atlas.locator(".walker")).toHaveCount(0);
   await next.press("ArrowRight");
   await expect(atlas.locator(".mountain-2")).toBeVisible();
-  await expect(atlas.locator(".map-note")).toContainText("Cordillera Boreal");
+  await expect(atlas.locator(".map-note")).toContainText("Valle de los Ríos");
+  for (let i = 3; i < 10; i++) await next.press("ArrowRight");
+  await expect(atlas.locator(".map-note")).toContainText("La Gran Ascensión");
   await expect(next).toBeDisabled();
   await next.press("Escape");
   await expect(current).toContainText("Campamento base");
@@ -38,11 +40,27 @@ test("Recorrido por mapas bloqueados, gesto y vuelta sin cambiar los XP", async 
   await atlas.locator(".place").click();
   expect(await atlas.locator(".player").innerText()).toBe(player);
   await expect(atlas.locator(".walker")).toBeVisible();
-  await expect(current).toContainText("Sierra del Alba");
+  await expect(current).toContainText("Pradera del Alba");
 });
 test("Los mapas superados se pueden revisar sin alterar la ruta actual", async ({
   page,
 }) => {
+  await importWalk(page, 120);
+  const atlas = page.locator(".atlas");
+  await expect(atlas.locator(".place")).toContainText("Bosque de Ámbar");
+  await expect(atlas.locator(".place")).toContainText("650 m");
+  await atlas.locator(".previous").click();
+  await expect(atlas.locator(".map-note")).toContainText("Superado");
+  await expect(atlas.locator(".map-note")).toContainText("Pradera del Alba");
+  await atlas.locator(".next").click();
+  await atlas.locator(".next").click();
+  await expect(atlas.locator(".map-note")).toContainText("Faltan 550 XP");
+  await page.reload();
+  await expect(atlas.locator(".place")).toContainText("650 m");
+  await expect(atlas.locator(".player")).toContainText("Nivel 7");
+});
+
+async function importWalk(page, minutes) {
   const s = initial();
   const g = {
     ...blank(s.areas[0].id),
@@ -55,7 +73,7 @@ test("Los mapas superados se pueden revisar sin alterar la ruta actual", async (
     id: "sesion" + i,
     g: g.id,
     q: 1,
-    m: 120,
+    m: minutes,
     date: "2025-01-0" + (i + 1),
   }));
   await page.goto("./");
@@ -64,29 +82,49 @@ test("Los mapas superados se pueden revisar sin alterar la ruta actual", async (
     .filter({ visible: true })
     .first()
     .click();
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "ruta.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(s)),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "ruta.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(s)),
+  });
   await page.getByRole("button", { name: "Confirmar", exact: true }).click();
   await page
     .getByRole("button", { name: "Hoy", exact: true })
     .filter({ visible: true })
     .first()
     .click();
-  const atlas = page.locator(".atlas");
-  await expect(atlas.locator(".place")).toContainText("Valle de Ámbar");
-  await expect(atlas.locator(".place")).toContainText("250 m");
-  await atlas.locator(".previous").click();
-  await expect(atlas.locator(".map-note")).toContainText("Superado");
-  await expect(atlas.locator(".map-note")).toContainText("Sierra del Alba");
-  await atlas.locator(".next").click();
-  await atlas.locator(".next").click();
-  await expect(atlas.locator(".map-note")).toContainText("Faltan 550 XP");
+}
+
+test("Una sesión cruza los 600 XP y conserva el desbloqueo", async ({
+  page,
+}) => {
+  await importWalk(page, 108);
+  const click = (name) =>
+    page
+      .getByRole("button", { name, exact: true })
+      .filter({ visible: true })
+      .first()
+      .click();
+  await expect(page.locator(".purse")).toContainText("590 XP");
+  await click("Iniciar estudio");
+  await click("Cronómetro");
+  await click("Terminar");
+  await page.getByLabel("Minutos reales").fill("25");
+  await page.locator("[name=task]").fill("Geografía");
+  await click("Guardar sesión");
+  await expect(page.locator(".atlas .revealed")).toBeVisible();
+  await expect(page.locator(".purse")).toContainText(
+    "625 XP · Hoy +35 · Semana +35",
+  );
   await page.reload();
-  await expect(atlas.locator(".place")).toContainText("250 m");
-  await expect(atlas.locator(".player")).toContainText("Nivel 7");
+  await expect(page.locator(".atlas")).toHaveAttribute("data-route", "1");
+  await expect(page.locator(".place")).toContainText("Global 10%");
+  await click("Mapa");
+  const all = page.locator(".summit-list button");
+  await expect(all).toHaveCount(10);
+  await all.first().click();
+  await expect(page.locator(".expedition .mist")).toBeVisible();
+  await expect(page.locator(".expedition .walker")).toHaveCount(0);
+  await click("Volver a mi ruta");
+  await expect(page.locator(".expedition .walker")).toBeVisible();
 });

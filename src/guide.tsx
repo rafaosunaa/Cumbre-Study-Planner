@@ -304,7 +304,7 @@ const lessons: Lesson[] = [
     label: "Ver mi travesía",
     keywords: "experiencia xp sellos medallas puntos logros",
     steps: [
-      "En Hoy, pulsa Logros para ver los niveles y los sellos que has conseguido.",
+      "En Hoy, desliza el paisaje o usa las flechas para explorar los diez mapas. Pulsa Mapa para ver los hitos y Logros para consultar tus sellos. Cada 600 XP desbloqueas un tramo. Al llegar a 6.000 XP coronas la cima y puedes seguir subiendo de nivel.",
       "Suma 10 XP por un día con actividad, un punto por minuto registrado hasta 120 y 5 por ficha diferente repasada hasta cinco al día. Cada 100 XP subes de nivel.",
       "Los días libres de tu horario no rompen la racha. Puedes ocultar la travesía en Configuración → Preferencias.",
     ],

@@ -8,11 +8,11 @@ test("la expedición conserva el historial y cobra una sola vez por pieza", () =
   s.log.push({ id: "walk", g: s.goals[0].id, q: 1, date, m: 25 });
   const t = trail(s, date);
   assert.equal(t.coins, 15);
-  assert.equal(locationAt(t.xp).altitude, 175);
+  assert.equal(locationAt(t.xp).altitude, 35);
   assert.deepEqual(locationAt(-0.02), locationAt(0));
   assert.equal(locationAt(100).index, 1);
   assert.equal(locationAt(600).route, 1);
-  assert.equal(locationAt(600).altitude, 0);
+  assert.equal(locationAt(600).altitude, 600);
   assert.throws(() => equip(starter, "fox", t));
   assert.throws(() => equip(starter, "crown", { coins: 100, level: 2 }));
   const h = equip(starter, "mint", t);
@@ -629,4 +629,31 @@ test("XP limitada por día, sin duplicar fichas ni contar registros futuros", ()
     10,
   );
   assert.equal(trail({ ...s, log: [{ ...l, m: 0, q: 0 }] }, date).xp, 15);
+});
+
+test("la ruta enlaza sus diez mapas y mantiene la cima sin recortar los XP", () => {
+  for (let i = 1; i < 10; i++) {
+    const before = locationAt(i * 600 - 0.001),
+      next = locationAt(i * 600);
+    assert.ok(Math.abs(before.y - next.y) < 0.001);
+    assert.ok(Math.abs(before.x - 80 - next.x) < 0.001);
+    assert.equal(next.remaining, 600);
+    assert.equal(next.global, i * 10);
+  }
+  assert.equal(locationAt(5999).done, false);
+  assert.equal(locationAt(6000).percent, 100);
+  assert.deepEqual(locationAt(6500), locationAt(6000));
+  assert.equal(locationAt(5625).climbing, true);
+  const s = setup();
+  s.log = [0, 1, 7].map((n) => ({
+    id: "test" + n,
+    g: s.goals[0].id,
+    q: 1,
+    m: 20,
+    date: add("2026-01-05", n),
+  }));
+  const t = trail(s, "2026-01-12");
+  assert.equal(t.earned, 30);
+  assert.equal(t.weekXP, 30);
+  assert.equal(t.xp, 90);
 });

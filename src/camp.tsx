@@ -1,6 +1,6 @@
 import { Ivy } from "./valley.tsx";
 import { Relic } from "./world.tsx";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Check,
   LockKeyhole,
@@ -11,7 +11,8 @@ import {
   Undo2,
 } from "lucide-react";
 import { today, type Explorer, type State } from "./model.ts";
-import { trail, stops } from "./trail.ts";
+import { span, summit, landmarks } from "./routes.ts";
+import { trail } from "./trail.ts";
 import {
   starter,
   shop,
@@ -21,7 +22,7 @@ import {
   mountains,
 } from "./expedition.ts";
 import { Avatar, Coin, Pet } from "./sprite.tsx";
-import { Landscape } from "./landscape.tsx";
+import { Landscape, panorama, useAscent } from "./landscape.tsx";
 import type { Commit } from "./forms.tsx";
 type Props = { s: State; commit: Commit };
 export const sections = [
@@ -66,17 +67,36 @@ export function Adventure({ s, show }: { s: State; show: (v: Panel) => void }) {
   );
   const swiped = useRef(false);
   const route = slide?.origin === way.route ? slide.route : way.route;
-  const last = way.route + mountains.length - 1;
+  const last = mountains.length - 1;
+  const frame = useAscent(t.xp),
+    live = locationAt(frame);
+  const previous = useRef(t.xp);
+  const [before, remember] = useState(t.xp);
+  useEffect(() => {
+    remember(t.xp - previous.current > span ? t.xp : previous.current);
+    previous.current = t.xp;
+    const end = window.setTimeout(() => remember(t.xp), 4300);
+    return () => window.clearTimeout(end);
+  }, [t.xp]);
+  const prior = locationAt(before);
   const here = route === way.route;
   const locked = route > way.route;
-  const name = mountains[route % mountains.length];
+  const name = mountains[route];
   const status = here
-    ? stops[way.index] + " · " + way.altitude + " m"
+    ? (way.done ? "Cima" : landmarks[route][way.index]) +
+      " · " +
+      way.altitude +
+      " m"
     : locked
-      ? "Bloqueado · Faltan " + (route * 600 - t.xp) + " XP"
-      : "Superado · 3.000 m";
+      ? "Bloqueado · Faltan " +
+        (route * span - t.xp) +
+        " XP de " +
+        route * span +
+        " XP"
+      : "Superado · " + (route + 1) * span + " m";
   function visit(next: number) {
     if (next < 0 || next > last || next === route) return;
+    remember(t.xp);
     setSlide({
       route: next,
       origin: way.route,
@@ -89,6 +109,16 @@ export function Adventure({ s, show }: { s: State; show: (v: Panel) => void }) {
         className="atlas"
         data-direction={slide?.direction}
         data-route={route}
+        data-clear={
+          here && live.y < 69
+            ? live.x < 38
+              ? "left"
+              : live.x > 62
+                ? "right"
+                : undefined
+            : undefined
+        }
+        data-high={here && live.y < 60}
         role="region"
         aria-label="Mapas de la travesía"
         aria-roledescription="carrusel"
@@ -141,10 +171,12 @@ export function Adventure({ s, show }: { s: State; show: (v: Panel) => void }) {
           aria-describedby="atlas-status"
         >
           <Landscape
-            key={here ? "current" : route}
             h={h}
-            xp={here ? t.xp : route * 600}
+            xp={frame}
+            view={here ? undefined : route}
+            walking={here && frame < t.xp}
             sceneryOnly={!here}
+            unlock={here && prior.route < live.route}
           />
           {here ? (
             <>
@@ -154,24 +186,70 @@ export function Adventure({ s, show }: { s: State; show: (v: Panel) => void }) {
                   <b>{h.name}</b>
                   <span>Nivel {t.level}</span>
                   <span className="bar-xp">
-                    <span style={{ width: (t.xp % 100) + "%" }} />
+                    <span style={{ width: (frame % 100) + "%" }} />
                   </span>
                   <small>{t.xp % 100} / 100 XP</small>
                 </span>
               </span>
               <span className="hud purse">
-                <Relic index={11} />
-                {t.streak} {t.streak === 1 ? "día" : "días"} <Coin />
-                {wallet(h, t)}
+                <span>
+                  <Relic index={11} />
+                  {t.streak} {t.streak === 1 ? "día" : "días"} <Coin />
+                  {wallet(h, t)}
+                </span>
+                <small>
+                  {frame} XP · Hoy +{t.earned} · Semana +{t.weekXP}
+                </small>
               </span>
               <span className="hud place">
-                <Flag />
                 <span>
-                  <strong>{name}</strong>
-                  {status}
+                  <strong>
+                    {live.route + 1}/10 · {live.name}
+                  </strong>
+                  <span className="milestone">
+                    {live.done ? "Cima" : landmarks[live.route][live.index]} ·{" "}
+                    {live.altitude} m
+                  </span>
+                  <span className="gauge">
+                    <i style={{ width: live.percent + "%" }} />
+                  </span>
+                  <span>
+                    Mapa {live.percent}% · Global {live.global}%
+                  </span>
                 </span>
-                <ChevronRight />
               </span>
+              <span className="hud forecast">
+                {!live.done && live.route < last ? (
+                  <img src={panorama(live.route + 1)} alt="" />
+                ) : (
+                  <Trophy />
+                )}
+                <span>
+                  <strong>
+                    {live.done
+                      ? "¡Cima conquistada!"
+                      : (mountains[live.route + 1] ?? "Cima")}
+                  </strong>
+                  {live.done ? "6.000 m" : "Faltan " + live.remaining + " XP"}
+                </span>
+              </span>
+              {before < t.xp && (
+                <span
+                  key={t.xp}
+                  className={
+                    "xp-rise " + (prior.index !== way.index ? "rank-up" : "")
+                  }
+                >
+                  +{t.xp - before} XP{" "}
+                  {way.done && !prior.done
+                    ? "· ¡Cima!"
+                    : prior.route < way.route
+                      ? "· ¡Nuevo mapa!"
+                      : prior.index !== way.index
+                        ? "· ¡Nivel " + t.level + "!"
+                        : ""}
+                </span>
+              )}
             </>
           ) : (
             <>
@@ -179,16 +257,23 @@ export function Adventure({ s, show }: { s: State; show: (v: Panel) => void }) {
                 {locked ? <LockKeyhole /> : <Trophy />}
                 <span>
                   <strong>
-                    {route + 1} · {name}
+                    {route + 1}/10 · {name}
                   </strong>
                   {status}
+                  {locked && (
+                    <span className="gauge">
+                      <i
+                        style={{ width: (t.xp / (route * span)) * 100 + "%" }}
+                      />
+                    </span>
+                  )}
                 </span>
               </span>
               <span className="hud place">
                 <Undo2 /> Volver a mi ruta
               </span>
             </>
-          )}
+          )}{" "}
         </button>
         <span
           className="atlas-status"
@@ -197,7 +282,9 @@ export function Adventure({ s, show }: { s: State; show: (v: Panel) => void }) {
           aria-atomic="true"
         >
           Mapa {route + 1} de {last + 1}. {name}. {here ? "Ruta actual. " : ""}
-          {status}
+          {status} Nivel {t.level}. {t.xp} XP. Hoy {t.earned}, semana {t.weekXP}
+          . Racha de {t.streak} días. Mapa {way.percent}%. Aventura {way.global}
+          %. {way.remaining} XP hasta el final del mapa.
         </span>
         <button
           type="button"
@@ -414,56 +501,132 @@ export function Inventory({ s, commit }: Props) {
 export function Expedition({ s }: { s: State }) {
   const t = trail(s, today()),
     current = locationAt(t.xp);
-  const [index, pick] = useState(current.index);
-  const target = current.route * 600 + index * 100;
-  const preview = index === current.index ? t.xp : target;
+  const [route, visit] = useState(current.route);
+  const [marker, pick] = useState<number>();
+  const here = route === current.route,
+    locked = route > current.route;
+  const top = useRef<HTMLDivElement>(null);
+  function select(i: number) {
+    visit(i);
+    pick(undefined);
+    top.current?.scrollIntoView({ block: "start" });
+  }
+  const target = route * span + (marker ?? 0) * 100;
   return (
-    <div className="expedition">
+    <div className="expedition" ref={top}>
       <div className="row">
-        <h3>{current.name}</h3>
-        <b>
-          Ruta {current.route + 1} · {current.altitude} m
-        </b>
+        <h3>
+          {route + 1}/10 · {mountains[route]}
+        </h3>
+        {!here && (
+          <button onClick={() => select(current.route)}>
+            Volver a mi ruta
+          </button>
+        )}
       </div>
       <div className="map-view">
-        <Landscape h={s.explorer ?? starter} xp={preview} preview />
+        <Landscape
+          h={s.explorer ?? starter}
+          xp={t.xp}
+          view={route}
+          marker={marker}
+          sceneryOnly={!here}
+        />
       </div>
       <p role="status">
-        {index === current.index
-          ? "Estás en " +
-            stops[index] +
-            " · " +
-            (100 - (t.xp % 100)) +
-            " XP hasta " +
-            (index === 5
-              ? mountains[(current.route + 1) % 3]
-              : stops[index + 1])
-          : "Vista previa de " +
-            stops[index] +
-            (target > t.xp
-              ? " · Faltan " + (target - t.xp) + " XP"
-              : " · Etapa superada")}
+        {marker !== undefined
+          ? "Vista previa · " + landmarks[route][marker]
+          : here
+            ? current.done
+              ? "¡Cima conquistada!"
+              : "Estás en " +
+                landmarks[route][current.index] +
+                " · " +
+                current.altitude +
+                " m"
+            : locked
+              ? "Bloqueado"
+              : "Superado"}
+        {target > t.xp
+          ? " · Faltan " + (target - t.xp) + " XP"
+          : here && !current.done
+            ? " · " + (100 - (t.xp % 100)) + " XP al siguiente hito"
+            : ""}
       </p>
       <div className="route-map">
-        {stops.map((name, i) => (
-          <button key={name} aria-pressed={i === index} onClick={() => pick(i)}>
-            {i === current.index ? (
-              <Flag />
-            ) : i < current.index ? (
-              <Check />
-            ) : (
-              <LockKeyhole />
-            )}
-            <span>
-              {name}
-              <small>{i * 500} m</small>
-            </span>
-          </button>
-        ))}
+        {landmarks[route].map((name, i) => {
+          const goal = route * span + i * 100;
+          return (
+            <button
+              key={name}
+              aria-pressed={i === (marker ?? (here ? current.index : -1))}
+              onClick={() => pick(i)}
+            >
+              {goal > t.xp ? (
+                <LockKeyhole />
+              ) : here && i === current.index && !current.done ? (
+                <Flag />
+              ) : (
+                <Check />
+              )}
+              <span>
+                {name}
+                <small>{goal} XP</small>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <h3>Ascenso global · {current.global}%</h3>
+      <p>
+        Nivel {t.level} · {t.xp} XP · Hoy +{t.earned} · Semana +{t.weekXP} ·
+        Racha de {t.streak} días
+      </p>
+      <p>
+        {current.name} · {current.percent}%{" "}
+        {current.done
+          ? "· Cima alcanzada"
+          : "· " +
+            current.remaining +
+            " XP hasta " +
+            (mountains[current.route + 1] ?? "la cima")}
+      </p>
+      <div className="summit-list">
+        <strong>
+          <Trophy /> Cima · {summit} XP
+        </strong>
+        {mountains
+          .map((name, i) => {
+            const future = i > current.route,
+              active = i === current.route && !current.done;
+            return (
+              <button
+                key={name}
+                onClick={() => select(i)}
+                aria-current={active ? "step" : undefined}
+                className={future ? "future" : ""}
+              >
+                {future ? <LockKeyhole /> : active ? <Flag /> : <Check />}
+                <img src={panorama(i)} alt="" />
+                <span>
+                  {i + 1} · {name}
+                  <small>
+                    {i * span} XP ·{" "}
+                    {future
+                      ? "Faltan " + (i * span - t.xp) + " XP"
+                      : active
+                        ? "Actual · " + current.percent + "%"
+                        : "Superado"}
+                  </small>
+                </span>
+              </button>
+            );
+          })
+          .reverse()}
       </div>
       <small>
-        Cada XP sube 5 metros. Al completar 3.000 m se abre otra montaña. Puedes
-        visitar las etapas aquí sin alterar tu progreso.
+        Cada mapa abarca 600 XP. Al coronar la cima sigues acumulando XP y
+        niveles.
       </small>
     </div>
   );

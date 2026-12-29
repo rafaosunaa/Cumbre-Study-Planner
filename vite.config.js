@@ -11,6 +11,7 @@ export default defineConfig({
           const assets = [
             "./app.webmanifest",
             "./logo.svg",
+            ...Array.from({ length: 10 }, (_, i) => "./ascent-" + i + ".webp"),
             ...Object.keys(bundle)
               .filter((x) => x !== "index.html" && !x.endsWith(".map"))
               .map((x) => "./" + x),

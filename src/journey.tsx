@@ -11,7 +11,8 @@ import {
   Moon,
   Footprints,
 } from "lucide-react";
-import { trail, stops } from "./trail.ts";
+import { landmarks, locationAt } from "./routes.ts";
+import { trail } from "./trail.ts";
 
 import { today, type State } from "./model.ts";
 import { days } from "./forms.tsx";
@@ -83,7 +84,8 @@ function hint(t: Stats, target: number) {
 export function Passport({ s }: { s: State }) {
   const day = today(),
     t = trail(s, day);
-  const route = Math.floor((t.level - 1) / stops.length);
+  const { route } = locationAt(t.xp),
+    stops = landmarks[route];
   const medals = [
     {
       Icon: Tent,

@@ -1,13 +1,6 @@
 import { add, weekday, type State } from "./model.ts";
 import { ranges } from "./planner.ts";
-export const stops = [
-  "Campamento base",
-  "Bosque de abetos",
-  "Lago del espejo",
-  "Paso del águila",
-  "Refugio de altura",
-  "Cumbre del alba",
-];
+import { locationAt, landmarks } from "./routes.ts";
 export function trail(s: State, day: string) {
   const days = new Map<string, { minutes: number; reviews: number }>();
   const activity = (d: string) => {
@@ -68,6 +61,7 @@ export function trail(s: State, day: string) {
     week,
     active: week.filter((d) => d.studied).length,
     earned: earned(day),
+    weekXP: week.reduce((n, d) => n + earned(d.date), 0),
     minutes: days.get(day)?.minutes ?? 0,
     rest: !required(day),
     total: dates.length,
@@ -80,13 +74,23 @@ export function award(before: State, after: State, day: string) {
   const a = trail(before, day),
     b = trail(after, day);
   if (b.xp <= a.xp) return "";
+  const from = locationAt(a.xp),
+    to = locationAt(b.xp);
   return (
     " · +" +
     (b.xp - a.xp) +
     " XP" +
     (b.coins > a.coins ? " · +" + (b.coins - a.coins) + " monedas" : "") +
+    (to.done && !from.done
+      ? " · ¡Cima conquistada!"
+      : to.route > from.route
+        ? " · ¡Mapa desbloqueado! " + to.name
+        : "") +
     (b.level > a.level
-      ? " · ¡Nivel " + b.level + "! " + stops[(b.level - 1) % stops.length]
+      ? " · ¡Nivel " +
+        b.level +
+        "! " +
+        (to.done ? "Cima" : landmarks[to.route][to.index])
       : b.active >= after.target && a.active < after.target
         ? " · ¡Meta semanal conseguida!"
         : "")

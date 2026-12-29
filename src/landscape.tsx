@@ -1,71 +1,153 @@
 import { useEffect, useRef, useState } from "react";
 import { Avatar, Pet } from "./sprite.tsx";
-import { locationAt } from "./expedition.ts";
+import { locationAt, tracks, span } from "./routes.ts";
 import type { Explorer } from "./model.ts";
+
+export const panorama = (i: number) =>
+  import.meta.env.BASE_URL + "ascent-" + i + ".webp";
+export function useAscent(xp: number) {
+  const [frame, set] = useState(xp);
+  const startRef = useRef(xp);
+  useEffect(() => {
+    const start = startRef.current;
+    if (
+      start >= xp ||
+      xp - start > span ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      startRef.current = xp;
+      set(xp);
+      return;
+    }
+    const at = performance.now();
+    let id = 0;
+    function step(now: number) {
+      const f = Math.min(
+        1,
+        Math.max(0, now - at) / Math.min(2600, 800 + (xp - start) * 13),
+      );
+      startRef.current = Math.floor(start + (xp - start) * f);
+      set(startRef.current);
+      if (f < 1) id = requestAnimationFrame(step);
+    }
+    id = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(id);
+  }, [xp]);
+  return frame > xp || xp - frame > span ? xp : frame;
+}
 
 export function Landscape({
   h,
   xp,
   walking = false,
   rest = false,
-  preview = false,
   sceneryOnly = false,
+  view,
+  unlock = false,
+  marker,
 }: {
   h: Explorer;
   xp: number;
   walking?: boolean;
   rest?: boolean;
-  preview?: boolean;
   sceneryOnly?: boolean;
+  view?: number;
+  unlock?: boolean;
+  marker?: number;
 }) {
-  const [frame, set] = useState(xp);
-  const ref = useRef(xp);
-  useEffect(() => {
-    const start = ref.current;
-    if (
-      preview ||
-      start === xp ||
-      matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      ref.current = xp;
-      set(xp);
-      return;
-    }
-    const at = performance.now();
-    let id = 0;
-    function animate(now: number) {
-      const f = Math.min(
-        1,
-        Math.max(0, now - at) / Math.min(2400, 650 + Math.abs(xp - start) * 12),
-      );
-      ref.current = start + (xp - start) * f;
-      set(ref.current);
-      if (f < 1) id = requestAnimationFrame(animate);
-    }
-    id = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(id);
-  }, [preview, xp]);
-  const { x, y, route } = locationAt(preview ? xp : frame);
+  const way = locationAt(xp);
+  const route = view ?? way.route,
+    locked = route > way.route;
+  const { x, y, climbing, index } = way;
+  const path = tracks[route];
+  const walked =
+    route < way.route
+      ? path
+      : route > way.route
+        ? []
+        : [...path.slice(0, index + 1), [x * 10, y * 3.2]];
+  const mode = climbing
+    ? "climb"
+    : route === 7
+      ? "snow"
+      : route === 5 || route === 2
+        ? "balance"
+        : route >= 3
+          ? "uphill"
+          : "stroll";
   return (
-    <span className={"terrain mountain-" + (route % 3)} aria-hidden="true">
-      <span className="backdrop" />
+    <span
+      key={route}
+      className={
+        "terrain mountain-" +
+        route +
+        (locked ? " mist" : "") +
+        (unlock ? " revealed" : "")
+      }
+      aria-hidden="true"
+    >
+      <span
+        className="backdrop"
+        style={{ backgroundImage: "url(" + panorama(route) + ")" }}
+      />
+      {unlock && (
+        <span
+          className="old-pass"
+          style={{ backgroundImage: "url(" + panorama(route - 1) + ")" }}
+        />
+      )}
       <span className="atmosphere" />
       <span className="stars" />
       <span className="orb" />
-      {route % 3 !== 0 && <span className="season-air" />}
-      <span className="lamps" />
-      <span className="embers" />
+      <span className="season-air" />
+      <svg
+        className="trail-line"
+        viewBox="0 0 1000 320"
+        preserveAspectRatio="none"
+      >
+        <polyline
+          points={path.join(" ")}
+          stroke="#493337b8"
+          strokeWidth="3"
+          strokeDasharray="5 7"
+        />
+        {walked.length > 0 && (
+          <polyline
+            points={walked.join(" ")}
+            stroke="#fff58d"
+            strokeWidth="4"
+          />
+        )}
+        {path.map(([a, b], i) => (
+          <circle
+            key={i}
+            cx={a}
+            cy={b}
+            r={marker === i ? 10 : 4}
+            fill={
+              marker === i
+                ? "#fff"
+                : i < walked.length - 1
+                  ? "#ffdb54"
+                  : "#69442e"
+            }
+            stroke="#fff3bc"
+            strokeWidth="2"
+          />
+        ))}
+      </svg>
       {!sceneryOnly && (
         <span
           className={
             "walker " +
-            (walking || (!preview && frame !== xp) ? "walking " : "") +
-            (rest ? "resting" : "")
+            mode +
+            (walking ? " walking" : "") +
+            (rest ? " resting" : "")
           }
           style={{
-            maxHeight: rest ? undefined : Math.max(15, y - 17) + "%",
-            left: (rest ? 18 : x) + "%",
-            top: (rest ? 89 : y) + "%",
+            left: x + "%",
+            top: y + "%",
+            maxHeight: Math.max(18, y - 3) + "%",
           }}
         >
           <span className="footprint" />

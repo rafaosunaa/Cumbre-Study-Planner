@@ -160,7 +160,7 @@
   overflow: hidden;
 }
 .backdrop {
-  background: url("./sierra.png") center/100% 100% no-repeat;
+  background: center/100% 100% no-repeat;
   image-rendering: pixelated;
 }
 .mountain-1 .backdrop {

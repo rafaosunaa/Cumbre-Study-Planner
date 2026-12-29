@@ -146,15 +146,14 @@ export function Focus({
           <div className="map-view">
             <Landscape
               h={s.explorer ?? starter}
-              xp={stats.xp + projected}
-              preview
+              xp={stats.xp}
               walking={!!timer.start && !!left && !timer.rest}
               rest={timer.rest}
             />
           </div>
           <small className="projection">
             {timer.rest
-              ? "Descanso en el campamento"
+              ? "Descanso en la ruta"
               : timer.minutes
                 ? "Avance previsto · +" +
                   Math.floor(projected) +

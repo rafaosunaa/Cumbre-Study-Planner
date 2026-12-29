@@ -44,12 +44,6 @@
   --season: 0deg;
   --lightness: 1;
 }
-.app .mountain-1 {
-  --season: -34deg;
-}
-.app .mountain-2 {
-  --season: 35deg;
-}
 .app[data-sky] .terrain .backdrop {
   filter: hue-rotate(var(--season)) brightness(var(--lightness));
 }
