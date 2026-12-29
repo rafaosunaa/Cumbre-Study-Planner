@@ -28,7 +28,8 @@ async function character(p, name) {
   await expect(p.locator(".player b")).toHaveText(name);
 }
 async function device(first) {
-  const p = await browser.newPage();
+  const context = await browser.newContext();
+  const p = await context.newPage();
   p.setDefaultTimeout(60000);
   p.on("console", (m) => {
     if (m.type() === "error") console.log(m.text().slice(0, 200));
@@ -39,7 +40,8 @@ async function device(first) {
   });
   await p.locator(".app").waitFor();
   if (first) await character(p, "Invitado");
-  await button(p, "Configuración");
+  await button(p, "Iniciar sesión");
+  if (first) await p.getByLabel("Mantener la sesión iniciada").check();
   const popup = p.waitForEvent("popup");
   await button(p, "Continuar con Google");
   const g = await popup;
@@ -55,7 +57,7 @@ async function device(first) {
   if (first) {
     await button(p, "Copiar mi agenda de invitado");
     await button(p, "Confirmar");
-  } else await button(p, "Abrir cuenta o empezar de cero");
+  }
   await expect(p.locator(".player b")).toHaveText(
     first ? "Invitado" : "Sierra",
     { timeout: 20000 },
@@ -68,7 +70,23 @@ try {
   await expect(a.locator("footer")).toContainText("Sincronizado", {
     timeout: 15000,
   });
+  const url = a.url();
+  const reopened = await a.context().newPage();
+  await reopened.goto(url);
+  await expect(reopened.locator(".player b")).toHaveText("Sierra", {
+    timeout: 20000,
+  });
+  await expect(reopened.locator(".account-link")).toHaveAttribute("title", /@/);
+  await reopened.close();
   const b = await device(false);
+  await b.reload();
+  await expect(b.locator(".player b")).toHaveText("Sierra", { timeout: 20000 });
+  const separate = await b.context().newPage();
+  await separate.goto(url);
+  await expect(separate.locator(".account-link")).toHaveText("Iniciar sesión", {
+    timeout: 20000,
+  });
+  await separate.close();
   await button(a, "Biblioteca");
   await button(a, "Nueva asignatura");
   await a.locator("dialog [name=name]").fill("Cálculo");

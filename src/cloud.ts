@@ -1,6 +1,9 @@
 import { initializeApp } from "firebase/app";
 import {
   getAuth,
+  setPersistence,
+  browserSessionPersistence,
+  indexedDBLocalPersistence,
   connectAuthEmulator,
   GoogleAuthProvider,
   reauthenticateWithPopup,
@@ -92,7 +95,11 @@ export async function resume() {
   });
   return existing.state;
 }
-export async function login() {
+export async function login(remember: boolean, hasGuestData: boolean) {
+  await setPersistence(
+    auth,
+    remember ? indexedDBLocalPersistence : browserSessionPersistence,
+  );
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
   const { user: u } = await signInWithPopup(auth, provider);
@@ -100,6 +107,7 @@ export async function login() {
     location.reload();
     return;
   }
+  await join(undefined, hasGuestData);
 }
 export async function logout() {
   token = "";
@@ -142,7 +150,7 @@ async function push(uid: string, base: number, payload: string) {
     tx.set(d, { payload, version: base + 1, updated: serverTimestamp() });
   });
 }
-export async function join(guest?: State) {
+export async function join(guest?: State, offerImport = false) {
   const { uid } = identity();
   if (await profile(uid))
     throw new SyncIssue(
@@ -162,6 +170,7 @@ export async function join(guest?: State) {
       state,
     );
   } else {
+    if (offerImport) return;
     const data = guest ?? initial();
     const { payload, links } = await pack(data, {}, drive);
     await push(uid, 0, payload);

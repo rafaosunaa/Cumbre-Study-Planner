@@ -286,6 +286,22 @@ function App({ data }: { data: State }) {
     }
     if (window.innerWidth <= 800) toggle(false);
   };
+  const [signingIn, setSigningIn] = useState(false);
+  function openAccount() {
+    navigate(4);
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLElement>(".account h2")
+        ?.focus({ preventScroll: true }),
+    );
+  }
+  useEffect(() => {
+    if (signingIn && !account.loginForm && !account.busy) {
+      setSigningIn(false);
+      openAccount();
+    }
+  }, [signingIn, account.identity, account.busy]);
   function enter(c: Course) {
     navigate(2, c.area);
     chooseCourse(c.id);
@@ -745,18 +761,13 @@ function App({ data }: { data: State }) {
               </span>
               <button
                 className="account-link"
-                onClick={() => {
-                  navigate(4);
-                  window.scrollTo(0, 0);
-                  requestAnimationFrame(() =>
-                    document
-                      .querySelector<HTMLElement>(".account h2")
-                      ?.focus({ preventScroll: true }),
-                  );
-                }}
+                title={account.identity}
+                onClick={() =>
+                  account.loginForm ? setSigningIn(true) : openAccount()
+                }
               >
                 <Relic index={6} />
-                {account.shortcut}
+                <span>{account.shortcut}</span>
               </button>
             </span>
           )}
@@ -1527,6 +1538,22 @@ function App({ data }: { data: State }) {
           </>
         )}
       </main>
+      {signingIn && account.loginForm && (
+        <Modal title="Iniciar sesión" close={() => setSigningIn(false)}>
+          <div className="login-banner">
+            <Mark /> Cumbre
+          </div>
+          {account.loginForm}
+          {account.notice && <p role="alert">{account.notice}</p>}
+          <button
+            className="guest-link"
+            disabled={account.busy}
+            onClick={() => setSigningIn(false)}
+          >
+            Seguir como invitado
+          </button>
+        </Modal>
+      )}
       {modal && (
         <Modal
           key={modal.title}

@@ -40,6 +40,20 @@ test("acceso a la cuenta desde Hoy en móvil y escritorio", async ({ page }) => 
     ).toBe(true);
   }
   await entry.click();
+  if (await page.getByRole("dialog", { name: "Iniciar sesión" }).count()) {
+    const remember = page.getByRole("checkbox", {
+      name: "Mantener la sesión iniciada",
+    });
+    await expect(remember).not.toBeChecked();
+    await remember.check();
+    await expect(page.getByText(/Solo en un dispositivo/)).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Continuar con Google" }),
+    ).toBeInViewport();
+    await page.getByText("Seguir como invitado").click();
+    await expect(entry).toBeVisible();
+    return;
+  }
   await expect(page.locator(".account h2")).toBeFocused();
   if (await page.getByRole("button", { name: "Descargar mi agenda" }).count()) {
     await expect(page.locator(".account")).toContainText(

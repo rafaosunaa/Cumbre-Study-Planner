@@ -150,6 +150,37 @@ export function useAccount(
     const timer = setInterval(tick, 60000);
     return () => clearInterval(timer);
   }, [auto, connected, status, s, cloud]);
+  const [remember, setRemember] = useState(false);
+  const loginForm =
+    enabled && cloud && !unavailable && !person ? (
+      <div className="login-form">
+        <p>
+          Usa tu cuenta de Google para entrar en Cumbre o crear una cuenta. Tu
+          agenda de invitado se conserva en este navegador.
+        </p>
+        <label>
+          <input
+            type="checkbox"
+            checked={remember}
+            disabled={busy}
+            onChange={(event) => setRemember(event.target.checked)}
+          />
+          Mantener la sesión iniciada
+        </label>
+        <small>
+          {remember
+            ? "Solo en un dispositivo de confianza. Volverás a entrar con esta cuenta hasta que cierres sesión."
+            : "La sesión terminará al cerrar esta pestaña."}
+        </small>
+        <button
+          className="primary"
+          disabled={busy}
+          onClick={() => run(() => cloud.login(remember, s.rev > 0))}
+        >
+          {busy ? "Abriendo tu cuenta…" : "Continuar con Google"}
+        </button>
+      </div>
+    ) : null;
   const controls = (
     <section className="account">
       <div className="row">
@@ -176,7 +207,7 @@ export function useAccount(
           <b>{s.materials.length}</b>Recursos
         </span>
       </div>
-      {!active && (
+      {!active && !loginForm && (
         <p>
           Tu agenda de invitado se conserva en este navegador. Exporta una copia
           antes de cambiar de equipo.
@@ -208,19 +239,7 @@ export function useAccount(
         cloud && (
           <>
             {!person ? (
-              <>
-                <p>
-                  Inicia sesión con Google para abrir tu cuenta o crearla.
-                  Después eliges si quieres copiar esta agenda.
-                </p>
-                <button
-                  className="primary"
-                  disabled={busy}
-                  onClick={() => run(() => cloud.login())}
-                >
-                  Continuar con Google
-                </button>
-              </>
+              loginForm
             ) : (
               <>
                 <p>{person.email}</p>
@@ -380,8 +399,15 @@ export function useAccount(
   );
   return {
     controls,
-    shortcut:
-      person || active ? "Mi cuenta" : enabled ? "Iniciar sesión" : "Cuenta",
+    loginForm,
+    identity: person?.email || person?.displayName || undefined,
+    shortcut: active
+      ? person?.displayName || person?.email || "Mi cuenta"
+      : person
+        ? "Abrir mi agenda"
+        : enabled
+          ? "Iniciar sesión"
+          : "Cuenta",
     status,
     active,
     cloud: active ? cloud : undefined,
