@@ -153,7 +153,7 @@ export function useAccount(
   const controls = (
     <section className="account">
       <div className="row">
-        <h2>Cuenta y sincronización</h2>
+        <h2 tabIndex={-1}>Cuenta y sincronización</h2>
         {active ? <Cloud aria-hidden /> : <CloudOff aria-hidden />}
       </div>
       <strong>
@@ -380,6 +380,8 @@ export function useAccount(
   );
   return {
     controls,
+    shortcut:
+      person || active ? "Mi cuenta" : enabled ? "Iniciar sesión" : "Cuenta",
     status,
     active,
     cloud: active ? cloud : undefined,

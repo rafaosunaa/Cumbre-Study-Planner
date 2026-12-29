@@ -26,3 +26,28 @@ test("la cuenta local no exige Google ni envía documentos", async ({
   }
   expect(requests).toEqual([]);
 });
+
+test("acceso a la cuenta desde Hoy en móvil y escritorio", async ({ page }) => {
+  await page.goto("./");
+  const entry = page.locator("header .account-link");
+  for (const width of [1440, 810, 390, 320]) {
+    await page.setViewportSize({ width, height: 740 });
+    await expect(entry).toBeInViewport({ ratio: 1 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+  await entry.click();
+  await expect(page.locator(".account h2")).toBeFocused();
+  if (await page.getByRole("button", { name: "Descargar mi agenda" }).count()) {
+    await expect(page.locator(".account")).toContainText(
+      "aún no está habilitada",
+    );
+  } else {
+    await expect(
+      page.getByRole("button", { name: "Continuar con Google" }),
+    ).toBeInViewport();
+  }
+});

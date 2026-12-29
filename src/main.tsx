@@ -739,8 +739,25 @@ function App({ data }: { data: State }) {
           <h1>{course ? "Asignatura" : nav[view]}</h1>
           {view === 0 && (
             <span className="today-date">
-              <b>Cumbre · </b>
-              {fmt(date)}
+              <span>
+                <b>Cumbre · </b>
+                {fmt(date)}
+              </span>
+              <button
+                className="account-link"
+                onClick={() => {
+                  navigate(4);
+                  window.scrollTo(0, 0);
+                  requestAnimationFrame(() =>
+                    document
+                      .querySelector<HTMLElement>(".account h2")
+                      ?.focus({ preventScroll: true }),
+                  );
+                }}
+              >
+                <Relic index={6} />
+                {account.shortcut}
+              </button>
             </span>
           )}
           <button
