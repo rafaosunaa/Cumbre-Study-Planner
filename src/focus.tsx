@@ -3,7 +3,7 @@ import { Landscape } from "./landscape.tsx";
 import { starter } from "./expedition.ts";
 import { trail } from "./trail.ts";
 import { today } from "./model.ts";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { FileLink } from "./courses.tsx";
 import { useEffect, useState } from "react";
 import type { State, Slot } from "./model.ts";
@@ -30,20 +30,41 @@ type Timer = {
   round: number;
   rest: boolean;
   studied: number;
+  choice?: string;
 };
+export const studyKey = () => timerKey("quick:study");
+export function readTimer(key: string): Timer | undefined {
+  try {
+    const saved = JSON.parse(timerValue(key) ?? "null");
+    if (
+      saved?.key === key &&
+      [-1, 10, 25, 50].includes(saved.minutes) &&
+      [saved.start, saved.studied, saved.round, saved.elapsed].every(
+        (v) => Number.isFinite(v) && v >= 0,
+      )
+    )
+      return saved;
+  } catch {
+    /* Ignore incomplete timers after a storage interruption. */
+  }
+}
 export function Focus({
   s,
   x,
   finish,
+  picker,
+  choice,
 }: {
   s: State;
-  x: Slot;
+  x?: Slot;
+  picker?: ReactNode;
+  choice?: string;
   finish: (minutes: number) => void;
 }) {
-  const key = timerKey(x.id);
+  const key = picker || !x ? studyKey() : timerKey(x.id);
   const [timer, set] = useState<Timer>(
     () =>
-      JSON.parse(timerValue(key) ?? "null") ?? {
+      readTimer(key) ?? {
         key,
         start: 0,
         minutes: 0,
@@ -61,7 +82,7 @@ export function Focus({
   useEffect(() => {
     if (!timer.minutes) return;
     storeTimer(key, JSON.stringify(timer));
-    return () => {
+    const pauseOnExit = () => {
       if (timer.start && timerValue(key) === JSON.stringify(timer)) {
         storeTimer(
           key,
@@ -73,28 +94,36 @@ export function Focus({
         );
       }
     };
+    window.addEventListener("pagehide", pauseOnExit);
+    return () => {
+      window.removeEventListener("pagehide", pauseOnExit);
+      pauseOnExit();
+    };
   }, [timer, key]);
-  const limit =
-    (timer.rest
-      ? timer.round % 4 === 0
-        ? 20
-        : timer.minutes / 5
-      : timer.minutes) * 60000;
+  const free = timer.minutes === -1;
+  const limit = free
+    ? Infinity
+    : (timer.rest
+        ? timer.round % 4 === 0
+          ? 20
+          : timer.minutes / 5
+        : timer.minutes) * 60000;
   const elapsed = Math.min(
     limit,
     timer.elapsed + (timer.start ? Math.max(0, now - timer.start) : 0),
   );
-  const left = Math.ceil((limit - elapsed) / 1000),
+  const left = free ? Infinity : Math.ceil((limit - elapsed) / 1000),
+    display = free ? Math.floor(elapsed / 1000) : left,
     total = timer.studied + (timer.rest ? 0 : elapsed);
   const day = today();
   const stats = useMemo(() => trail(s, day), [s, day]);
   const projected =
     Math.min(Math.max(0, 120 - stats.minutes), total / 60000) +
     (total > 0 && !stats.earned ? 10 : 0);
-  const goal = s.goals.find((g) => g.id === x.g)!;
-  const material = s.materials.find((m) => m.id === goal.materialId);
+  const goal = s.goals.find((g) => g.id === x?.g);
+  const material = s.materials.find((m) => m.id === goal?.materialId);
   const prior = s.log
-    .filter((l) => l.g === goal.id && l.note)
+    .filter((l) => l.g === goal?.id && l.note)
     .sort((a, b) => a.date.localeCompare(b.date))
     .at(-1);
   function start(minutes: number) {
@@ -103,6 +132,7 @@ export function Focus({
     set({
       ...timer,
       minutes,
+      choice,
       rest: false,
       elapsed: 0,
       start: time,
@@ -111,7 +141,7 @@ export function Focus({
   }
   return (
     <div className="focus">
-      {!s.hideTrail && (
+      {!s.hideTrail && (!picker || !!timer.minutes) && (
         <>
           <div className="map-view">
             <Landscape
@@ -135,46 +165,80 @@ export function Focus({
           </small>
         </>
       )}
-      <h2>{[goal.subject, goal.name].filter(Boolean).join(" · ")}</h2>
-      <p>{rangeLabel(s, x)}</p>
-      {material && (
-        <FileLink
-          m={material}
-          start={goal.unit === "páginas" ? rangeStart(s, x) : 1}
-        />
-      )}
-      {prior && <p>Tu última nota · {prior.note}</p>}
-      <small>Al cerrar se pausa el cronómetro.</small>
+      {!timer.minutes && picker}
+      {goal && x ? (
+        <>
+          {(!picker || !!timer.minutes) && (
+            <h2>{[goal.subject, goal.name].filter(Boolean).join(" · ")}</h2>
+          )}
+          <p>{rangeLabel(s, x)}</p>
+          {material && (
+            <FileLink
+              m={material}
+              start={goal.unit === "páginas" ? rangeStart(s, x) : 1}
+            />
+          )}
+          {prior && <p>Tu última nota · {prior.note}</p>}
+        </>
+      ) : timer.minutes ? (
+        <h2>Estudio libre</h2>
+      ) : null}
+      {!!timer.minutes && <small>Al cerrar se pausa el cronómetro.</small>}
       {!timer.minutes || (!left && timer.minutes === 10) ? (
         <>
           <p>
             {timer.minutes
               ? "¿Quieres seguir? El tiempo ya cuenta."
-              : "Elige un bloque de estudio."}
+              : "Elige cómo medir tu sesión."}
           </p>
-          <div className="actions">
-            {[10, 25, 50].map((m) => (
-              <button key={m} className="primary" onClick={() => start(m)}>
-                {m === 10 ? "Arranque de 10 min" : m + " + " + m / 5}
-              </button>
-            ))}
+          <div className="time-modes">
+            <button
+              className="primary"
+              aria-label="Pomodoro"
+              onClick={() => start(25)}
+            >
+              Pomodoro<small>25 min + 5 de descanso</small>
+            </button>
+            <button aria-label="Cronómetro" onClick={() => start(-1)}>
+              Cronómetro<small>Sin límite de tiempo</small>
+            </button>
+            <button onClick={() => start(50)}>
+              Bloque largo<small>50 min + 10 de descanso</small>
+            </button>
+            <button aria-label="Arranque de 10 min" onClick={() => start(10)}>
+              Arranque de 10 min<small>Una ronda corta</small>
+            </button>
           </div>
         </>
       ) : (
         <>
-          <b>{timer.rest ? "Descanso" : "Ronda " + (timer.round + 1)}</b>
-          <h1>
-            {String(Math.floor(left / 60)).padStart(2, "0")}:
-            {String(left % 60).padStart(2, "0")}
+          <b>
+            {free
+              ? "Cronómetro"
+              : timer.rest
+                ? "Descanso"
+                : "Ronda " + (timer.round + 1)}
+          </b>
+          <h1 role="timer">
+            {String(Math.floor(display / 60)).padStart(2, "0")}:
+            {String(display % 60).padStart(2, "0")}
           </h1>
           {left ? (
             <button
               className="primary"
-              onClick={() =>
-                set({ ...timer, elapsed, start: timer.start ? 0 : Date.now() })
-              }
+              onClick={() => {
+                const time = Date.now();
+                refresh(time);
+                set({
+                  ...timer,
+                  elapsed:
+                    timer.elapsed +
+                    (timer.start ? Math.max(0, time - timer.start) : 0),
+                  start: timer.start ? 0 : time,
+                });
+              }}
             >
-              {timer.start ? "Pausar" : "Continuar"}
+              {timer.start ? "Pausar" : picker ? "Reanudar" : "Continuar"}
             </button>
           ) : (
             <button
@@ -201,11 +265,26 @@ export function Focus({
           )}
         </>
       )}
-      {timer.minutes > 0 && (
+      {!!timer.minutes && (
+        <small className="study-total">
+          Estudio efectivo · {Math.floor(total / 60000)} min{" "}
+          {Math.floor(total / 1000) % 60} s
+        </small>
+      )}
+      {timer.minutes !== 0 && (
         <button
           onClick={() => {
-            storeTimer(key, JSON.stringify({ ...timer, start: 0, elapsed }));
-            finish(total ? Math.max(1, Math.round(total / 60000)) : 0);
+            const spent = Math.min(
+              limit,
+              timer.elapsed +
+                (timer.start ? Math.max(0, Date.now() - timer.start) : 0),
+            );
+            const actual = timer.studied + (timer.rest ? 0 : spent);
+            storeTimer(
+              key,
+              JSON.stringify({ ...timer, start: 0, elapsed: spent }),
+            );
+            finish(actual ? Math.max(1, Math.round(actual / 60000)) : 0);
           }}
         >
           Terminar

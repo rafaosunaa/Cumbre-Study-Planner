@@ -97,6 +97,7 @@ test("agenda, persistencia, copia y móvil", async ({ page: p, context }) => {
   const backup = await (await file).path();
   await button("Añadir demo ficticia");
   await button("Hoy");
+  await p.locator(".sessions-list summary").first().click();
   await expect(p.getByText("Test de biología").first()).toBeVisible();
   await p.evaluate(() => window.scrollTo(0, 0));
   await p.screenshot({ path: "test-results/desktop.png" });

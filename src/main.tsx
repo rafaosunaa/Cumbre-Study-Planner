@@ -13,7 +13,8 @@ import {
   backlog,
   risk,
 } from "./study.ts";
-import { Focus, timerValue } from "./focus.tsx";
+import { StudySession } from "./study-session.tsx";
+import { Focus, timerValue, studyKey, readTimer } from "./focus.tsx";
 import { warn } from "./messages.ts";
 import {
   useState,
@@ -91,6 +92,7 @@ import "./library.css";
 import "./world.css";
 import "./lodge.css";
 import "./atlas.css";
+import "./today.css";
 import { useSky } from "./daylight.ts";
 import { Relic, Pines } from "./world.tsx";
 import { trail, award } from "./trail.ts";
@@ -291,6 +293,7 @@ function App({ data }: { data: State }) {
     chooseCourse("");
     query("");
     if (i === 0) {
+      setWeekOpen(false);
       pick(today());
       window.scrollTo(0, 0);
     }
@@ -715,6 +718,7 @@ function App({ data }: { data: State }) {
         ) <
         g.total,
   );
+  const [weekOpen, setWeekOpen] = useState(false);
   const first = daily[0];
   const navButton = (name: string, i: number) => {
     return (
@@ -843,7 +847,10 @@ function App({ data }: { data: State }) {
           Abriendo tu agenda…
         </div>
       )}
-      <main inert={switchingAgenda}>
+      <main
+        className={view === 0 ? "today" : undefined}
+        inert={switchingAgenda}
+      >
         <header>
           <h1>{course ? "Asignatura" : nav[view]}</h1>
           {view === 0 && (
@@ -1049,6 +1056,15 @@ function App({ data }: { data: State }) {
                   {badge(deadlines[0])}
                 </div>
               )}
+              <button
+                className="primary begin-study"
+                onClick={() =>
+                  open("Iniciar estudio", <StudySession {...props} />)
+                }
+              >
+                <Play fill="currentColor" />
+                {readTimer(studyKey()) ? "Retomar estudio" : "Iniciar estudio"}
+              </button>
             </div>
             <div className="grid">
               <div>
@@ -1125,74 +1141,121 @@ function App({ data }: { data: State }) {
                     )}
                   </section>
                 )}
-                {!!goals.length && (
-                  <button className="less" onClick={() => more(true)}>
-                    Hoy tengo menos tiempo
-                  </button>
-                )}
-                {!!actual.length && (
-                  <details className="finished">
-                    <summary>Hecho ({actual.length})</summary>
-                    {actual.map((x) => item({ ...x, h: 0, lock: false }, true))}
-                  </details>
-                )}
               </div>
               <div>
-                <section className="week-board">
-                  <div className="week-wood">
-                    <Brackets />
-                    <h2>
-                      <Relic index={1} /> Esta semana
-                    </h2>
-                    <div className="trail-calendar">
-                      {week.map((d, i) => {
-                        const studied = log.some(
-                          (l) =>
-                            (l.date === d && (l.q || l.m)) ||
-                            l.card?.history.some((h) => h.date === d),
-                        );
-                        const pending = slots.some((x) => x.date === d);
-                        return (
-                          <button
-                            key={d}
-                            aria-current={d === today() ? "date" : undefined}
-                            aria-label={
-                              fmt(d) +
-                              (studied ? " · Estudiado" : "") +
-                              (pending ? " · Con sesiones" : "")
-                            }
-                            onClick={() => {
-                              navigate(1);
-                              span(1);
-                              pick(d);
-                              window.scrollTo(0, 0);
-                            }}
-                          >
-                            <small>{days[i]}</small>
-                            <b>{Number(d.slice(8))}</b>
-                            <span>
-                              {studied && <Check />}
-                              {pending && <i />}
-                            </span>
-                          </button>
-                        );
-                      })}
+                <button
+                  className="week-toggle"
+                  aria-expanded={weekOpen}
+                  onClick={() => setWeekOpen(!weekOpen)}
+                >
+                  <CalendarDays />
+                  Agenda y planificación <span>{weekOpen ? "−" : "+"}</span>
+                </button>
+                <div
+                  className={
+                    weekOpen ? "week-content expanded" : "week-content"
+                  }
+                >
+                  <section className="week-board">
+                    <div className="week-wood">
+                      <Brackets />
+                      <h2>
+                        <Relic index={1} /> Esta semana
+                      </h2>
+                      <div className="trail-calendar">
+                        {week.map((d, i) => {
+                          const studied = log.some(
+                            (l) =>
+                              (l.date === d && (l.q || l.m)) ||
+                              l.card?.history.some((h) => h.date === d),
+                          );
+                          const pending = slots.some((x) => x.date === d);
+                          return (
+                            <button
+                              key={d}
+                              aria-current={d === today() ? "date" : undefined}
+                              aria-label={
+                                fmt(d) +
+                                (studied ? " · Estudiado" : "") +
+                                (pending ? " · Con sesiones" : "")
+                              }
+                              onClick={() => {
+                                navigate(1);
+                                span(1);
+                                pick(d);
+                                window.scrollTo(0, 0);
+                              }}
+                            >
+                              <small>{days[i]}</small>
+                              <b>{Number(d.slice(8))}</b>
+                              <span>
+                                {studied && <Check />}
+                                {pending && <i />}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {!daily.length && (
+                        <p>
+                          {actual.length
+                            ? "Ya no quedan sesiones pendientes."
+                            : goals.length
+                              ? "Consulta otro día o revisa tu plan."
+                              : "Configura tu horario para que el plan respete tus días libres."}
+                        </p>
+                      )}
                     </div>
-                    {!daily.length && (
-                      <p>
-                        {actual.length
-                          ? "Ya no quedan sesiones pendientes."
-                          : goals.length
-                            ? "Consulta otro día o revisa tu plan."
-                            : "Configura tu horario para que el plan respete tus días libres."}
-                      </p>
-                    )}
+                  </section>
+                  <div className="actions">
+                    <button onClick={availability}>
+                      <Clock3 />
+                      Mi horario
+                    </button>
+                    <button onClick={plan}>
+                      <RefreshCw />
+                      Actualizar plan
+                    </button>
                   </div>
-                  <Insights s={s} />
-                  <RecallButton
-                    s={s}
-                    open={() => open("Fichas de repaso", <Queue {...props} />)}
-                  />
+                  <button
+                    className="text"
+                    onClick={() =>
+                      open(
+                        "Calculadora de carga",
+                        <Calculator adjust={availability} plan={plan} />,
+                      )
+                    }
+                  >
+                    Calculadora de carga
+                  </button>
+                  {!!s.history.length && (
+                    <button
+                      onClick={() =>
+                        commit(undo(s), "Plan anterior recuperado")
+                      }
+                    >
+                      Deshacer último plan
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+            <div className="study-tools">
+              {!!goals.length && (
+                <button className="less" onClick={() => more(true)}>
+                  Hoy tengo menos tiempo
+                </button>
+              )}
+              {!!actual.length && (
+                <details className="finished">
+                  <summary>Hecho ({actual.length})</summary>
+                  {actual.map((x) => item({ ...x, h: 0, lock: false }, true))}
+                </details>
+              )}
+
+              {(daily.length > 0 || actual.length > 0) && (
+                <details className="sessions-list">
+                  <summary>Sesiones de hoy ({daily.length})</summary>
                   {daily.map((x, i) => (
                     <div key={x.id}>
                       {i > 0 && x.h > daily[i - 1].h + daily[i - 1].m && (
@@ -1211,7 +1274,7 @@ function App({ data }: { data: State }) {
                       )}
                     </div>
                   ))}
-                  <Journal s={s} />
+
                   {(daily.length > 0 || actual.length > 0) && (
                     <>
                       <p>
@@ -1237,36 +1300,15 @@ function App({ data }: { data: State }) {
                       </button>
                     </>
                   )}
-                </section>
-                <div className="actions">
-                  <button onClick={availability}>
-                    <Clock3 />
-                    Mi horario
-                  </button>
-                  <button onClick={plan}>
-                    <RefreshCw />
-                    Actualizar plan
-                  </button>
-                </div>
-                <button
-                  className="text"
-                  onClick={() =>
-                    open(
-                      "Calculadora de carga",
-                      <Calculator adjust={availability} plan={plan} />,
-                    )
-                  }
-                >
-                  Calculadora de carga
-                </button>
-                {!!s.history.length && (
-                  <button
-                    onClick={() => commit(undo(s), "Plan anterior recuperado")}
-                  >
-                    Deshacer último plan
-                  </button>
-                )}
-              </div>
+                </details>
+              )}
+              <Insights s={s} />
+              <RecallButton
+                s={s}
+                open={() => open("Fichas de repaso", <Queue {...props} />)}
+              />
+
+              <Journal s={s} />
             </div>
           </>
         )}

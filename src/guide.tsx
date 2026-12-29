@@ -184,9 +184,9 @@ const lessons: Lesson[] = [
     label: "Ir a Hoy",
     keywords: "pomodoro concentración empezar",
     steps: [
-      "En Hoy, pulsa Empezar en el bloque recomendado. Elige un arranque de 10 minutos o una ronda de 25 o 50 minutos.",
-      "Al cerrar la ventana se pausa el cronómetro. Usa Retomar para continuar el mismo bloque.",
-      "Pulsa Terminar. Revisa los minutos reales y las unidades que hiciste antes de registrar el progreso.",
+      "En Hoy, pulsa Iniciar estudio y elige una tarea o Estudio libre. Usa el cronómetro sin límite, un bloque corto o un Pomodoro de 25 o 50 minutos.",
+      "Pulsa Pausar y Reanudar cuando lo necesites. Si cierras la ventana, usa Retomar estudio. Los descansos no suman minutos de estudio.",
+      "Al terminar, indica qué completaste. Puedes asignarlo a un objetivo o guardar una sesión libre como actividad terminada en su área.",
     ],
   },
   {
