@@ -1,16 +1,6 @@
+import { Relic } from "./world.tsx";
 import { useState } from "react";
-import {
-  Backpack,
-  Check,
-  LockKeyhole,
-  Map as MapIcon,
-  Flag,
-  UserRound,
-  ScrollText,
-  Trophy,
-  ChevronRight,
-  Flame,
-} from "lucide-react";
+import { Check, LockKeyhole, Flag, Trophy, ChevronRight } from "lucide-react";
 import { today, type Explorer, type State } from "./model.ts";
 import { trail, stops } from "./trail.ts";
 import {
@@ -33,7 +23,6 @@ export const sections = [
   "Logros",
 ] as const;
 export type Panel = (typeof sections)[number];
-const icons = [UserRound, MapIcon, Backpack, ScrollText, Trophy];
 export function CampMenu({
   show,
   newPlayer,
@@ -44,10 +33,9 @@ export function CampMenu({
   return (
     <div className="camp-menu">
       {sections.map((key, i) => {
-        const Icon = icons[i];
         return (
           <button key={key} onClick={() => show(key)}>
-            <Icon />
+            <Relic index={i + 6} />
             {key === "Personaje" && newPlayer ? "Crear personaje" : key}
           </button>
         );
@@ -79,7 +67,7 @@ export function Adventure({ s, show }: { s: State; show: (v: Panel) => void }) {
           </span>
         </span>
         <span className="hud purse">
-          <Flame />
+          <Relic index={11} />
           {t.streak} {t.streak === 1 ? "día" : "días"} <Coin />
           {wallet(h, t)}
         </span>

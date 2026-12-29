@@ -47,6 +47,9 @@ export function Landscape({
   return (
     <span className={"terrain mountain-" + (route % 3)} aria-hidden="true">
       <span className="backdrop" />
+      <span className="atmosphere" />
+      <span className="stars" />
+      <span className="orb" />
       <span className="lamps" />
       <span className="embers" />
       <span

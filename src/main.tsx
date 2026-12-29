@@ -1,5 +1,4 @@
 import { Library } from "./library.tsx";
-import { LibraryBig } from "lucide-react";
 import { Guide } from "./guide.tsx";
 import { Calculator, Insights } from "./coach.tsx";
 import { Journal, RecallButton, Queue } from "./review.tsx";
@@ -27,12 +26,9 @@ import { createRoot } from "react-dom/client";
 import {
   Play,
   Flag,
-  Sunrise,
   Sun,
   Moon,
-  House,
   CalendarDays,
-  BookOpen,
   CircleHelp,
   Settings,
   Plus,
@@ -91,6 +87,9 @@ import {
 } from "./camp.tsx";
 import "./cumbre.css";
 import "./library.css";
+import "./world.css";
+import { useSky } from "./daylight.ts";
+import { Relic, Pines } from "./world.tsx";
 import { trail, award } from "./trail.ts";
 
 function Modal({
@@ -136,8 +135,8 @@ const nav = [
   "Configuración",
   "Biblioteca",
 ];
-const icons = [House, CalendarDays, BookOpen, CircleHelp, Settings, LibraryBig];
 function App({ data }: { data: State }) {
+  const sky = useSky();
   const [s, set] = useState(data),
     [view, go] = useState(location.hash === "#guia" ? 3 : 0),
     [area, filter] = useState(""),
@@ -646,7 +645,6 @@ function App({ data }: { data: State }) {
   );
   const first = daily[0];
   const navButton = (name: string, i: number) => {
-    const Icon = icons[i];
     return (
       <button
         key={i}
@@ -654,7 +652,7 @@ function App({ data }: { data: State }) {
         className={view === i ? "active" : ""}
         onClick={() => navigate(i)}
       >
-        <Icon />
+        <Relic index={i} />
         {name}
       </button>
     );
@@ -697,7 +695,7 @@ function App({ data }: { data: State }) {
   }
   const navigation = [0, 1, 2, 5, 3].map((i) => navButton(nav[i], i));
   return (
-    <div className={"app " + (dark ? "dark" : "")}>
+    <div {...sky} className={"app " + (dark ? "dark" : "")}>
       <aside>
         <h2>
           <button
@@ -729,6 +727,7 @@ function App({ data }: { data: State }) {
               {a.icon} {a.name}
             </button>
           ))}
+        <Pines />
         <footer>
           {navButton(nav[4], 4)}
           <small>{account.status}</small>
@@ -890,7 +889,7 @@ function App({ data }: { data: State }) {
             <div className="row summary">
               <div>
                 <strong>
-                  <Sunrise /> Tu día
+                  <Relic index={12} /> Tu día
                 </strong>
                 <small>
                   {spent + planned > 0 && (
@@ -1001,7 +1000,9 @@ function App({ data }: { data: State }) {
               </div>
               <div>
                 <section>
-                  <h2>Esta semana</h2>
+                  <h2>
+                    <Relic index={1} /> Esta semana
+                  </h2>
                   <div className="trail-calendar">
                     {week.map((d, i) => {
                       const studied = log.some(

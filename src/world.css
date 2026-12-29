@@ -1,0 +1,417 @@
+.app {
+  --ink: #332a26;
+  --frame: #81623d;
+  --rim: #fff0ba;
+  --shade: #80532d40;
+  --paper: #ffeec6;
+  --surface: #efe2c2;
+  --bg: #fff6df;
+  --line: #d6bd91;
+  --sky: #60c8ec;
+  --horizon: #ffdf9c;
+  --wood: #72432e;
+  background-image:
+    linear-gradient(90deg, #a4652010 1px, transparent 1px),
+    linear-gradient(#a4652010 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.app.dark {
+  --ink: #080f19;
+  --frame: #8f805f;
+  --rim: #435b52;
+  --shade: #0005;
+  --paper: #243f39;
+  --surface: #101e24;
+  --bg: #182f30;
+  --line: #49605b;
+}
+.app[data-sky="amanecer"] {
+  --sky: #9381cd;
+  --horizon: #ffba97;
+}
+.app[data-sky="atardecer"] {
+  --sky: #9861a6;
+  --horizon: #ff9657;
+}
+.app[data-sky="noche"] {
+  --sky: #142254;
+  --horizon: #51569a;
+}
+.app .terrain:before {
+  display: none;
+}
+.app .terrain {
+  --season: 0deg;
+  --lightness: 1;
+}
+.app .mountain-1 {
+  --season: -34deg;
+}
+.app .mountain-2 {
+  --season: 35deg;
+}
+.app[data-sky] .terrain .backdrop {
+  filter: hue-rotate(var(--season)) brightness(var(--lightness));
+}
+.app[data-sky="noche"] .terrain {
+  --lightness: 0.54;
+}
+.atmosphere,
+.stars,
+.orb {
+  position: absolute;
+  pointer-events: none;
+  display: block;
+}
+.atmosphere {
+  inset: 0;
+  background:
+    linear-gradient(var(--sky), transparent 14%),
+    linear-gradient(transparent 8%, var(--horizon) 19%, transparent 34%);
+  opacity: 0.45;
+}
+[data-sky="amanecer"] .atmosphere,
+[data-sky="atardecer"] .atmosphere {
+  background: linear-gradient(
+    var(--sky),
+    var(--horizon) 19%,
+    #cd4a4733 48%,
+    #38194055
+  );
+  opacity: 0.76;
+}
+[data-sky="noche"] .atmosphere {
+  background: linear-gradient(
+    var(--sky),
+    var(--horizon) 26%,
+    #102d6799 55%,
+    #19183877
+  );
+  opacity: 0.87;
+}
+.orb {
+  left: var(--orb-x);
+  top: var(--orb-y);
+  transform: translate(-50%, -50%);
+  width: 4.6%;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 0 8px #fff3a7) drop-shadow(0 0 18px #ffbd51);
+}
+.orb:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#fffde3 70%, #ffe374 70%);
+  clip-path: polygon(
+    25% 0,
+    75% 0,
+    75% 9%,
+    91% 9%,
+    91% 25%,
+    100% 25%,
+    100% 75%,
+    91% 75%,
+    91% 91%,
+    75% 91%,
+    75% 100%,
+    25% 100%,
+    25% 91%,
+    9% 91%,
+    9% 75%,
+    0 75%,
+    0 25%,
+    9% 25%,
+    9% 9%,
+    25% 9%
+  );
+}
+[data-sky="noche"] .orb {
+  filter: drop-shadow(0 0 10px #91cfff);
+}
+[data-sky="noche"] .orb:after {
+  background: #fffadc;
+  clip-path: polygon(
+    25% 0,
+    60% 0,
+    60% 10%,
+    44% 10%,
+    44% 23%,
+    34% 23%,
+    34% 51%,
+    44% 51%,
+    44% 64%,
+    60% 64%,
+    60% 74%,
+    83% 74%,
+    83% 64%,
+    100% 64%,
+    100% 75%,
+    90% 75%,
+    90% 90%,
+    75% 90%,
+    75% 100%,
+    25% 100%,
+    25% 90%,
+    10% 90%,
+    10% 75%,
+    0 75%,
+    0 25%,
+    10% 25%,
+    10% 10%,
+    25% 10%
+  );
+}
+[data-sky="noche"] .stars {
+  inset: 0 0 78%;
+  background:
+    radial-gradient(1.7px at 16% 25%, #fff 80%, transparent),
+    radial-gradient(1px at 47% 47%, white 85%, transparent),
+    radial-gradient(1.4px at 85% 78%, #ffdd9c 85%, transparent);
+  background-size:
+    113px 47px,
+    87px 39px,
+    157px 64px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stars {
+    animation: glint 4s steps(4) infinite alternate;
+  }
+}
+@keyframes glint {
+  to {
+    opacity: 0.55;
+  }
+}
+
+.app header h1,
+.app h2,
+.app .summary strong,
+.app .now h2,
+.app .passport h3,
+.app .missions h3,
+.app .store-header h3,
+.app .expedition h3,
+.app .camp-menu button,
+.app aside button:has(.relic),
+.app .trail-calendar b,
+.app button.primary {
+  font-family: var(--pixel);
+  font-weight: 400;
+  letter-spacing: 0.015em;
+}
+.app h2,
+.app .now h2,
+.app .summary strong {
+  font-size: clamp(24px, 2.4vw, 32px);
+  line-height: 1.04;
+}
+.app button.primary {
+  font-size: 20px;
+  line-height: 1.05;
+  border: 2px solid var(--ink);
+  box-shadow:
+    inset 0 2px #fff4,
+    inset 0 -3px #0002,
+    0 2px var(--ink);
+}
+.app button.primary:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 3px #0002;
+}
+.app button,
+.app a,
+.app input,
+.app select,
+.app textarea,
+.app .hud,
+.app .bar-xp,
+.app i,
+.app .guide-list,
+.app .lib-file {
+  border-radius: 2px;
+}
+.app header button:not(.primary) {
+  background: var(--bg);
+  border: 2px solid var(--frame);
+  box-shadow:
+    0 2px var(--frame),
+    inset 0 -3px var(--line);
+}
+.app header button:hover:not(.primary) {
+  background: var(--light);
+}
+.app .relic {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  vertical-align: middle;
+  stroke: none;
+  filter: drop-shadow(0 2px #18101e33);
+}
+.app .purse .relic {
+  width: 18px;
+  height: 18px;
+}
+.app aside,
+.app.dark aside {
+  background: linear-gradient(
+    #102e2e 75%,
+    color-mix(in srgb, var(--sky) 44%, #153933)
+  );
+  border-right: 4px solid var(--ink);
+  box-shadow: inset -2px 0 #b18b54;
+}
+.app aside h2 {
+  padding-bottom: 18px;
+}
+.app aside button:has(.relic) {
+  font-size: 22px;
+  gap: 12px;
+}
+.app aside button.active,
+.app nav button.active {
+  background: #ffdf93;
+  color: #30241d;
+  box-shadow:
+    inset 0 3px #fff0b4,
+    inset 0 -4px #d69551,
+    0 0 0 2px #201d22,
+    0 4px #091e22;
+}
+.app aside .row b {
+  font: 20px var(--pixel);
+  color: #ffdc95;
+}
+.app aside i {
+  box-shadow:
+    0 0 0 2px #102221,
+    inset 0 2px #fff5;
+}
+.app aside .pines {
+  margin: auto -15px -4px -17px;
+  width: calc(100% + 32px);
+  height: auto;
+  flex: none;
+  color: #42736a;
+}
+.app aside footer {
+  width: auto;
+  margin: 0 -15px -28px -17px;
+  padding: 8px 17px 24px;
+  background: #102e2e;
+  border: none;
+}
+.app .camp {
+  border: 3px solid var(--ink);
+  border-radius: 2px;
+  box-shadow: 0 4px var(--shade);
+}
+.app .camp-menu {
+  padding: 0;
+  background: var(--wood);
+  border-top: 3px solid var(--ink);
+}
+.app .camp-menu button {
+  font-size: clamp(18px, 1.65vw, 24px);
+  line-height: 1;
+  color: #fff4ce;
+  text-shadow: 1px 2px #402114;
+  box-shadow:
+    inset 0 3px #ba8051,
+    inset 0 -4px #47271e,
+    inset 2px 0 #a86740;
+  border-radius: 0;
+}
+.app .camp-menu button + button {
+  border-left: 2px solid var(--ink);
+}
+.app .camp-menu button:hover:not(.primary, .journey, .checked) {
+  background: #925239;
+}
+.app section,
+.app section:not(.coach),
+.app dialog,
+.app .guide-list {
+  border: 2px solid var(--frame);
+  border-radius: 2px;
+  box-shadow:
+    inset 0 0 0 3px var(--rim),
+    0 3px var(--frame),
+    0 6px var(--shade);
+}
+.app section.now {
+  background: linear-gradient(110deg, var(--bg), var(--paper));
+  border-color: var(--frame);
+}
+.app .now .pixel-book {
+  transform: none;
+}
+.app .summary {
+  border-bottom: 2px dashed var(--edge);
+  margin: 0 0 16px;
+  padding: 4px 0 12px;
+}
+.app .trail-calendar button {
+  background: var(--paper);
+  box-shadow: inset 0 -3px var(--line);
+}
+.app .trail-calendar b {
+  font-size: 23px;
+  border-radius: 1px;
+  width: min(100%, 34px);
+}
+.app .trail-calendar button[aria-current] {
+  background: var(--blue);
+  box-shadow: inset 0 -4px #0003;
+  color: var(--bg);
+}
+.app .trail-calendar [aria-current] span {
+  color: inherit;
+}
+@media (max-width: 1000px) {
+  .app .camp-menu button {
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+@media (max-width: 800px) {
+  .app nav {
+    background: #102e2e;
+    border-top: 3px solid #ba8051;
+  }
+  .app nav button {
+    color: #fff3d3;
+  }
+  .app nav .relic {
+    width: 20px;
+    height: 20px;
+  }
+  .app nav button.active {
+    box-shadow: inset 0 -3px #d69551;
+  }
+}
+@media (max-width: 620px) {
+  .app .camp-menu button,
+  .app .camp-menu button:first-child:after {
+    font-size: clamp(13px, 4vw, 18px);
+    letter-spacing: 0;
+  }
+  .app .camp-menu button:first-child {
+    font-size: 0;
+    gap: 0;
+  }
+  .app .camp-menu .relic {
+    width: 20px;
+    height: 20px;
+  }
+  .app button.primary {
+    font-size: 18px;
+  }
+  .app header button:not(.primary) {
+    border-width: 1px;
+  }
+  .app .purse .relic {
+    width: 14px;
+    height: 14px;
+  }
+}
