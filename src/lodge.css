@@ -1,0 +1,1241 @@
+/* Timber and paper shared by the entry, desk and study tools. */
+.app {
+  --type: "DM Sans", system-ui, sans-serif;
+  --display: var(--type);
+  --surface: #ebd5af;
+  --side: #f3e0bb;
+  --fg: #302419;
+  --muted: #634d36;
+  --edge: #b3976b;
+  --bg: #fff1d2;
+  --paper: #f9e6bf;
+  --line: #ccb28c;
+  --frame: #98744d;
+  --rim: #f7dca6;
+  --blue: #175d48;
+  --pine: #1d483e;
+  --brass: #e8bc78;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='224' height='96' viewBox='0 0 224 96'%3E%3Cg fill='none' stroke='%2330130b' stroke-opacity='.14'%3E%3Cpath d='M0 5Q74 2 110 6T224 5M0 19Q28 21 63 18T145 20T224 19M39 32Q97 32 102 29T148 30T207 33M0 48Q40 52 85 47T170 47T224 48M0 71Q102 75 131 68T224 71M42 84Q52 80 74 83T201 82M8 87H50M119 10H181M0 56H51M94 61H122M162 55H201'/%3E%3Cellipse cx='125' cy='28' rx='13' ry='2'/%3E%3C/g%3E%3Cpath fill='none' stroke='%23ffe9ab' stroke-opacity='.15' d='M0 6Q74 3 110 7T224 6M54 35H113M90 59H192M0 72Q102 76 131 69T224 72M19 23H63M54 89H107'/%3E%3C/svg%3E");
+  --timber: var(--grain), linear-gradient(#aa6d43, #77432b);
+  --sheet:
+    radial-gradient(ellipse at 42% 34%, #ffffff24, transparent 58%),
+    radial-gradient(ellipse at center, transparent 57%, #98612718),
+    var(--surface);
+  --bevel:
+    inset 0 2px #fff3bd77, inset 2px 0 #ffda8b42, inset -2px -3px #371b144d,
+    0 2px #32180e66;
+  --rail: clamp(192px, 14vw, 226px);
+  --gut: max(3.5vw, calc((100vw - var(--rail) - 1100px) / 2));
+  --beam: 12px;
+  background: var(--timber);
+  font-family: var(--type);
+}
+.app.dark {
+  --surface: #1a302f;
+  --side: #25443c;
+  --fg: #fff1cf;
+  --muted: #c9d4c7;
+  --edge: #968265;
+  --bg: #213d37;
+  --paper: #2d4940;
+  --line: #52695a;
+  --rim: #39574a;
+  --frame: #957850;
+  --blue: #ace3c4;
+  --pine: #11352f;
+  --sheet:
+    radial-gradient(ellipse at center, #254039, transparent 80%), var(--surface);
+}
+.app header h1,
+.app h2,
+.app .summary strong,
+.app .now h2,
+.app .passport h3,
+.app .missions h3,
+.app .store-header h3,
+.app .expedition h3,
+.app .player b,
+.app .camp-menu button,
+.app aside button:has(.relic),
+.app .trail-calendar b,
+.app button.primary,
+.app header .account-link:not(.primary),
+.app .brand-name,
+.app .access-panel h1,
+.app .today-date .brand-name {
+  font-family: var(--type);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+.app h2,
+.app .now h2,
+.app .summary strong {
+  font-size: clamp(19px, 1.52vw, 24px);
+  line-height: 1.22;
+}
+.app header h1 {
+  font-size: clamp(24px, 2.1vw, 34px);
+  line-height: 1.16;
+}
+.app button.primary,
+.app .checked {
+  font-size: 14px;
+  letter-spacing: 0;
+  font-weight: 700;
+  line-height: 1.2;
+  background: linear-gradient(#30795a, #21654d);
+  color: #fffbe8;
+  border: 2px solid #163b30;
+  border-radius: 6px;
+  box-shadow: var(--bevel);
+}
+.app.dark button.primary,
+.app.dark .checked {
+  background: linear-gradient(#377e62, #205c49);
+  color: #fffbe8;
+  border-color: #10271e;
+}
+.app button.primary:hover {
+  filter: brightness(1.09);
+}
+.app button.primary:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 2px #0003;
+}
+.app button,
+.app a,
+.app input,
+.app select,
+.app textarea,
+.app .guide-list,
+.app .lib-file {
+  border-radius: 5px;
+}
+.app
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+.app textarea,
+.app select {
+  background: color-mix(in srgb, var(--bg) 72%, var(--surface));
+  border: 1px solid var(--edge);
+  box-shadow: inset 0 2px #4023120e;
+}
+.app section,
+.app section:not(.coach),
+.app dialog,
+.app .guide-list {
+  border: 1px solid var(--frame);
+  border-radius: 4px;
+  box-shadow:
+    inset 0 0 0 3px var(--bg),
+    inset 0 0 0 4px var(--line),
+    0 3px 0 #57331329,
+    0 5px 10px #4e291218;
+}
+.app dialog {
+  background: var(--bg);
+  border: 4px solid #73482d;
+  outline: 1px solid #35261b;
+  box-shadow:
+    inset 0 0 0 2px #b78855,
+    inset 0 0 20px #8a521327,
+    0 14px 40px #0e201f38;
+}
+.app dialog::backdrop {
+  background: #10282099;
+  backdrop-filter: blur(3px);
+}
+.app .notice,
+.app .upcoming {
+  border-radius: 5px;
+}
+.app .relic {
+  width: 20px;
+  height: 20px;
+}
+.app .brand-name {
+  font-size: 30px;
+  line-height: 1.03;
+}
+.app .brand-name small {
+  font-size: 11px;
+  letter-spacing: 0.085em;
+}
+.app .ivy,
+.brackets,
+.brackets svg {
+  pointer-events: none;
+  position: absolute;
+  display: block;
+  z-index: 3;
+}
+.app .ivy {
+  width: 100px;
+  height: 100px;
+  left: -32px;
+  top: -29px;
+  filter: drop-shadow(1px 2px 0 #35180c33);
+}
+.app .ivy.right {
+  left: auto;
+  right: -32px;
+  scale: -1 1;
+}
+.app .ivy.bottom {
+  top: auto;
+  bottom: -29px;
+  scale: 1 -1;
+}
+.app .ivy.bottom.right {
+  scale: -1 -1;
+}
+.brackets {
+  inset: -16px;
+}
+.brackets svg {
+  width: 34px;
+  height: 34px;
+  left: 0;
+  top: 0;
+  filter: drop-shadow(0 1px 1px #32150999);
+}
+.brackets svg:nth-child(even) {
+  right: 0;
+  left: auto;
+  scale: -1 1;
+}
+.brackets svg:nth-child(3) {
+  bottom: 0;
+  top: auto;
+  scale: 1 -1;
+}
+.brackets svg:nth-child(4) {
+  bottom: 0;
+  top: auto;
+  scale: -1 -1;
+}
+
+/* A quiet valley behind the sign-in board. */
+.app.access-page {
+  isolation: isolate;
+  background: #b1cdd4;
+  position: relative;
+  overflow: clip;
+  padding: 40px 32px;
+}
+.valley {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 50% 62%, #fff5b9 0%, transparent 48%),
+    linear-gradient(#b3cdd5 8%, #f4cfb8 37%, #ffe8b7 54%, #98b2b3 70%);
+}
+.valley canvas,
+.valley svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.valley canvas {
+  object-fit: fill;
+}
+.dark .valley {
+  background:
+    radial-gradient(ellipse at 50% 58%, #f4be90, transparent 54%),
+    linear-gradient(#1b354a, #475475 32%, #a87a75 54%, #39586b 70%);
+}
+.dark .valley canvas {
+  filter: brightness(0.62) hue-rotate(15deg);
+}
+.dark .valley svg {
+  opacity: 0.3;
+}
+.app.access-page main {
+  position: relative;
+  max-width: 466px;
+  border: 14px solid transparent;
+  background:
+    linear-gradient(var(--bg), var(--bg)) padding-box,
+    var(--grain) border-box,
+    linear-gradient(
+        95deg,
+        #965836,
+        #bf8652 6%,
+        #97582d 42%,
+        #c68b54 96%,
+        #82462b
+      )
+      border-box;
+  border-radius: 3px;
+  outline: 2px solid #492817;
+  box-shadow:
+    inset 0 0 0 2px #5d351e,
+    inset 0 0 0 6px #b9844e44,
+    0 0 0 2px #4d2b18,
+    0 5px #432515,
+    0 20px 46px #33271b45;
+}
+.app.access-page main:before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  pointer-events: none;
+  border: 2px solid #e4a95788;
+  box-shadow: inset 0 -3px #4d291963;
+}
+.access-page .login-banner {
+  position: relative;
+  padding: 11px;
+  gap: 10px;
+  color: #fdf0c9;
+  background: linear-gradient(110deg, #18463a, #1e5145, #163c34);
+  border: 3px solid #422918;
+  box-shadow:
+    inset 0 0 0 3px #10372e,
+    inset 0 0 0 4px #b58b506e,
+    0 2px #dca161,
+    0 8px #91542e,
+    0 10px #512e1a;
+}
+.login-banner:after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  bottom: -14px;
+  rotate: 45deg;
+  border: 2px solid #562d16;
+  background: #ac703d;
+  box-shadow:
+    inset 0 0 0 3px #e3ae66,
+    inset 0 0 0 5px #784326;
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+}
+.login-banner svg {
+  width: 46px;
+  height: 44px;
+  filter: drop-shadow(0 3px #0c3028);
+}
+.app .access-panel {
+  padding: 38px 31px 14px;
+  background: radial-gradient(ellipse at center, transparent 60%, #ae6c2529);
+  line-height: 1.34;
+}
+.app .access-panel h1 {
+  font-size: 26px;
+  color: var(--fg);
+}
+.access-panel .login-form {
+  gap: 10px;
+}
+.access-panel .login-form p {
+  color: var(--fg);
+  margin: 10px 0 8px;
+}
+.access-panel .login-form label {
+  gap: 8px;
+  font-weight: 650;
+}
+.access-panel .login-form small {
+  font-size: 13px;
+}
+.app .access-panel .primary {
+  margin-top: 5px;
+  font-size: 15px;
+  min-height: 44px;
+}
+.app .access-panel .guest-link {
+  min-height: 36px;
+  font-size: 14px;
+  margin-top: 8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .valley svg {
+    animation: breeze 50s ease-in-out infinite alternate;
+  }
+  @keyframes breeze {
+    from {
+      transform: translateX(-2%);
+    }
+    to {
+      transform: translateX(2%);
+    }
+  }
+  .access-page main,
+  .app dialog[open] {
+    animation: arrive 0.24s ease-out;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+}
+
+/* The left rail and the page share a wooden edge. */
+.app aside,
+.app.dark aside {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #b6945c #183e35;
+  width: var(--rail);
+  padding: 20px 12px 12px;
+  gap: 6px;
+  background:
+    linear-gradient(
+      90deg,
+      #0e292957,
+      transparent 16%,
+      transparent 87%,
+      #0b251f66
+    ),
+    var(--grain), var(--pine);
+  border: 0;
+  border-right: 6px solid #845233;
+  box-shadow:
+    inset 0 0 0 2px #402613,
+    inset 0 0 0 4px #af7c4c,
+    2px 0 #3e2719;
+  z-index: 5;
+}
+.app aside .brackets {
+  inset: 0;
+}
+.app aside .brackets svg {
+  width: 24px;
+  height: 24px;
+}
+.app aside .ivy.right {
+  width: 78px;
+  height: 78px;
+  right: -13px;
+  top: 0;
+}
+.app aside .ivy.bottom.right {
+  top: auto;
+  bottom: 2px;
+}
+.app aside h2 {
+  padding: 0 0 16px;
+  border-bottom: 1px solid #dec7874d;
+  margin-bottom: 6px;
+}
+.app aside h2 .brand {
+  gap: 6px;
+  justify-content: center;
+  color: #ffdf91;
+}
+.app aside h2 .brand svg {
+  width: 36px;
+  height: 36px;
+}
+.app aside .brand-name {
+  font-size: 24px;
+}
+.app aside .brand-name small {
+  font-size: 10px;
+  color: #f5e1b4;
+}
+.app aside button:has(.relic),
+.app aside button {
+  font: 600 14px/1.3 var(--type);
+  gap: 9px;
+  min-height: 41px;
+  padding: 10px;
+  overflow-wrap: anywhere;
+}
+.app aside button.active {
+  position: relative;
+  background: linear-gradient(100deg, #fbd077, #e9af54);
+  color: #422514;
+  border-radius: 1px;
+  box-shadow:
+    inset 0 2px #ffedac,
+    inset 0 -2px #b87030,
+    0 0 0 2px #60391e,
+    0 3px 4px #09272077;
+}
+.app aside button.active:after {
+  content: "";
+  margin-left: auto;
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  rotate: 45deg;
+  flex: none;
+}
+.app aside .row b {
+  font: 700 12px var(--type);
+  letter-spacing: 0.08em;
+}
+.app aside .row {
+  padding-left: 10px;
+}
+.app aside hr {
+  margin: 10px 0 3px;
+}
+.app aside .pines {
+  margin: auto -8px -7px;
+  width: calc(100% + 16px);
+  color: #14382fa1;
+}
+.app aside footer {
+  padding: 6px 6px 10px;
+  margin: 0 -7px -6px;
+  border-top: 1px solid #e4d4a332;
+}
+.app aside footer small {
+  font-size: 11px;
+  padding: 6px 10px 0;
+}
+.app:not(.access-page) main,
+.app:not(.access-page) main:has(.camp) {
+  max-width: none;
+  position: relative;
+  isolation: isolate;
+  margin: 0;
+  padding: 24px var(--gut) 70px;
+  background: var(--sheet);
+  border: var(--beam) solid transparent;
+  background-clip: padding-box;
+  box-shadow:
+    inset 0 0 0 2px #7f52294d,
+    inset 0 0 0 8px #dba85f24,
+    inset 0 0 55px #78401c20;
+}
+.app:not(.access-page) main:has(.camp) {
+  --gut: max(4vw, calc((100vw - var(--rail) - 940px) / 2));
+  padding-top: 0;
+  border-top: 0;
+}
+.app header button:not(.primary),
+.app .grid .actions > button:not(.primary, .start) {
+  border: 1px solid var(--frame);
+  background: var(--paper);
+  box-shadow:
+    inset 0 2px #fff3cf55,
+    0 2px #67401e44;
+}
+.app header button:not(.primary) {
+  padding: 8px;
+  min-height: 36px;
+}
+.app header button.primary {
+  padding: 8px 14px;
+  min-height: 36px;
+}
+.app header .account-link:not(.primary) {
+  font-size: 14px;
+  line-height: 1.15;
+  padding: 7px 10px;
+  gap: 6px;
+}
+.app .today-date {
+  font-size: 14px;
+}
+.app header .today-date {
+  padding-left: 12px;
+}
+.app:not(.access-page) main:not(:has(.camp)) > header {
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 16px;
+  margin-bottom: 22px;
+}
+.app:not(.access-page) main:not(:has(.camp)) > header h1 {
+  color: var(--fg);
+}
+.app .lib-folders button,
+.app .course-grid > button,
+.app .guide-list button {
+  border-radius: 4px;
+}
+.app .lib-folders button,
+.app .course-grid > button {
+  background: var(--paper);
+  border-color: var(--line);
+}
+
+.app main:not(:has(.camp)) > .actions button:not(.primary, .checked, .active),
+.app .guide-tabs button[aria-pressed="false"],
+.app .lib-types button:not([aria-pressed="true"]) {
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  box-shadow: 0 2px #58321422;
+}
+.app .month button:not(.active) {
+  background: var(--bg);
+  border-color: var(--edge);
+}
+.app main .month button:not(.active):hover,
+.app
+  main:not(:has(.camp))
+  > .actions
+  button:not(.primary, .checked, .active):hover,
+.app .lib-folders button:hover,
+.app .guide-tabs button[aria-pressed="false"]:hover,
+.app .lib-types button:not([aria-pressed="true"]):hover {
+  background: var(--light);
+  color: var(--blue);
+}
+.app .guide-start,
+.app .coach,
+.app .guide-list,
+.app .course-grid section {
+  border-color: var(--frame);
+}
+.app .course-grid section h3,
+.app .guide-list summary {
+  font-family: var(--type);
+  font-weight: 700;
+}
+.app header .account-link:not(.primary) .relic {
+  flex: none;
+}
+.app .camp .hud.player .sprite {
+  border-radius: 1px;
+}
+.app .camp-menu .relic {
+  flex: none;
+}
+/* A single uninterrupted scene, with controls on the timber sill. */
+.app .camp {
+  --offset: calc(var(--gut) + var(--beam));
+  position: relative;
+  overflow: visible;
+  margin: 0 calc(-1 * var(--offset)) 15px;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.app .camp .journey {
+  aspect-ratio: 2.9;
+  border-radius: 0;
+  max-height: 620px;
+}
+.camp .terrain:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      #0c28364a,
+      transparent 27%,
+      transparent 87%,
+      #12292452
+    ),
+    radial-gradient(ellipse 42% 32% at 12% 0%, #102d38e8, transparent),
+    radial-gradient(ellipse 21% 28% at 92% 4%, #0a2b2959, transparent);
+}
+.camp .orb {
+  width: 3.6%;
+  top: calc(10% + var(--orb-y));
+}
+.camp .walker {
+  height: clamp(42px, 23%, 115px);
+}
+.camp .hud {
+  background: var(--grain), linear-gradient(105deg, #895a38, #5e3826);
+  color: #fff1cf;
+  border-radius: 3px;
+  border: 2px solid #edc081;
+  box-shadow:
+    0 0 0 2px #442817,
+    inset 0 0 0 2px #58321f,
+    0 4px 4px #25130399;
+}
+.camp .player b {
+  font-size: 17px;
+  line-height: 1.2;
+}
+.camp .bar-xp {
+  background: #46291c;
+  box-shadow: inset 0 1px 2px #100a07;
+  border-bottom: 1px solid #bb845a;
+  height: 9px;
+}
+.app .camp-menu {
+  position: relative;
+  z-index: 2;
+  margin-top: -12px;
+  gap: clamp(6px, 0.8vw, 14px);
+  padding: 0 var(--offset);
+  background: none;
+  border: none;
+  grid-template-columns: 1.35fr 1fr 1.15fr 1fr 1fr;
+}
+.camp-menu:before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 23px;
+  background: var(--timber);
+  width: 100%;
+  border-block: 2px solid #412517;
+  box-shadow:
+    inset 0 2px #dead74,
+    inset 0 -3px #64341f,
+    0 3px #73452d44;
+}
+.app .camp-menu button,
+.app .camp-menu button + button {
+  font-size: clamp(13px, 1.08vw, 17px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+  gap: 6px;
+  min-height: 44px;
+  background: var(--grain), linear-gradient(#c17a48, #93512f);
+  border: 2px solid #522d1b;
+  border-radius: 7px;
+  box-shadow:
+    inset 0 0 0 2px #e6a668,
+    inset 0 0 0 3px #8f512c,
+    inset 0 -6px #54281773,
+    0 2px #3c2318,
+    0 4px 5px #3120125c;
+  text-shadow: 0 1px #461e14;
+  color: #fff4d8;
+}
+.app .camp-menu button:hover:not(.primary, .journey, .checked) {
+  background: var(--grain), linear-gradient(#ce9054, #9f5a31);
+  transform: translateY(-2px);
+  color: white;
+}
+.app .camp-menu button:active:not(.primary, .journey, .checked) {
+  transform: translateY(1px);
+}
+.app .camp > .ivy {
+  width: 113px;
+  height: 113px;
+  top: calc(100% - 60px);
+  left: 0;
+  z-index: 2;
+}
+.app .camp > .ivy.right {
+  left: auto;
+  right: 0;
+}
+.app .summary {
+  border: 0;
+  margin: 0 0 14px;
+  position: relative;
+  padding: 0;
+  gap: 10px;
+}
+.app .summary:after {
+  content: "";
+  flex: 1;
+  height: 7px;
+  opacity: 0.62;
+  background:
+    linear-gradient(
+        45deg,
+        transparent 42%,
+        var(--edge) 45% 55%,
+        transparent 58%
+      )
+      0 0/9px 9px,
+    linear-gradient(
+        -45deg,
+        transparent 42%,
+        var(--edge) 45% 55%,
+        transparent 58%
+      )
+      0 0/9px 9px;
+}
+.app .summary > div:first-child {
+  gap: 4px 10px;
+  padding: 4px 22px 4px 10px;
+  background: var(--paper);
+  border-block: 1px dashed var(--edge);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%);
+}
+.app .summary small {
+  margin: 0;
+  font-size: 13px;
+}
+.app .summary strong {
+  font-size: 19px;
+}
+.app .summary > div:nth-child(2) {
+  order: 2;
+}
+.app .now .pixel-book {
+  width: 54px;
+  height: 46px;
+}
+.app section.now {
+  background:
+    radial-gradient(ellipse at center, transparent 50%, #b9793420), var(--bg);
+  padding: 18px;
+}
+.app .now > small {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.07em;
+}
+.app .now h2 {
+  margin: 12px 0;
+}
+.app .now.start-here .primary {
+  margin: 16px 0 2px;
+}
+.app .now p {
+  margin-bottom: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.app .start-here button:not(.primary) {
+  font-size: 13px;
+  padding-left: 4px;
+}
+.app .week-board {
+  --space: 18px;
+  padding: 0 var(--space);
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+.app .week-board:not(.coach) {
+  border: none;
+  box-shadow: none;
+}
+.app .week-board:has(.week-wood + *) {
+  background: var(--bg);
+  padding-bottom: var(--space);
+  box-shadow: 0 2px 0 var(--frame);
+}
+.week-wood {
+  position: relative;
+  background: var(--grain), linear-gradient(120deg, #885739, #704128);
+  border: 2px solid #4f2c1a;
+  border-radius: 4px;
+  color: #fff2cf;
+  box-shadow:
+    inset 0 0 0 2px #c28b56,
+    inset 0 0 0 4px #67402e,
+    0 3px 0 #63351d6b,
+    0 5px 9px #42241233;
+  margin: 0 calc(-1 * var(--space)) 16px;
+  padding: 16px;
+}
+.week-wood .brackets {
+  inset: -4px;
+}
+.week-wood .brackets svg {
+  width: 24px;
+  height: 24px;
+}
+.app .week-wood h2 {
+  font-size: 19px;
+  margin: 0 0 12px;
+  gap: 6px;
+}
+.app .week-wood p {
+  color: #ffebcb;
+  font-size: 13px;
+  margin: 12px 0 0;
+}
+.week-wood .trail-calendar {
+  gap: 6px;
+}
+.app .week-wood .trail-calendar button {
+  background: linear-gradient(#fff1d2, #f4dbae);
+  color: #3a2618;
+  border: 1px solid #57351e;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 2px #ffefce,
+    inset 0 0 0 3px #bc9465,
+    0 2px 0 #4c2b1d;
+  padding: 7px 0 2px;
+  gap: 2px;
+}
+.app .week-wood .trail-calendar button[aria-current] {
+  color: #fffde3;
+  background: #216955;
+  box-shadow:
+    inset 0 0 0 2px #f7c37a,
+    inset 0 0 0 3px #40886d,
+    0 2px #3d2517;
+}
+.app .week-wood .trail-calendar button:hover {
+  filter: brightness(1.09);
+}
+.app .week-wood .trail-calendar b {
+  font-size: 18px;
+  height: 24px;
+  background: none;
+  color: inherit;
+}
+.app .week-wood .trail-calendar small {
+  font-size: 12px;
+  color: inherit;
+}
+.app .week-wood .trail-calendar span {
+  height: 9px;
+}
+.week-wood .trail-calendar span svg {
+  width: 10px;
+  height: 10px;
+}
+.week-wood .trail-calendar [aria-current] i {
+  background: #ffde85;
+}
+.app .week-board + .actions button {
+  font-size: 13px;
+  padding: 8px 10px;
+}
+.app .week-board + .actions button:hover {
+  background: var(--light);
+}
+@media (min-width: 801px) {
+  .app:not(.access-page) main:has(.camp) > header {
+    position: absolute;
+    z-index: 4;
+    top: 12px;
+    left: var(--gut);
+    right: var(--gut);
+    color: #fff0c8;
+    text-shadow: 0 2px 3px #0e292c;
+    flex-wrap: nowrap;
+    gap: 9px;
+  }
+  .app main:has(.camp) header h1:has(+ .today-date) {
+    margin: 0;
+  }
+  .app main:has(.camp) header .today-date {
+    color: #fff9e9;
+    text-shadow:
+      0 1px 3px #071e2e,
+      0 0 6px #0e334b;
+    border-left: 1px solid #ffe6bf9e;
+    flex: 1;
+    order: 0;
+    margin: 0;
+    gap: 4px;
+  }
+  .app main:has(.camp) header button:not(.primary) {
+    background: #f4dfb9;
+    color: #3b2b1e;
+    border-color: #654223;
+    box-shadow: var(--bevel);
+  }
+  .app main:has(.camp) header button:hover:not(.primary) {
+    background: #ffefcd;
+  }
+  .app main:has(.camp) header .account-link:not(.primary) {
+    font-size: 13px;
+  }
+  .app .camp .hud.player {
+    left: calc(var(--offset) + 10px);
+    top: max(70px, 19%);
+    padding: 6px 9px;
+    gap: 8px;
+  }
+  .app .camp .hud.purse {
+    right: calc(var(--offset) + 10px);
+    top: max(70px, 19%);
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+  .app .camp .hud.place {
+    right: calc(var(--offset) + 10px);
+    bottom: 7%;
+    font-size: 13px;
+    padding: 6px 10px;
+  }
+  .camp .player > .sprite {
+    width: 46px;
+    height: 46px;
+  }
+  .camp .player > span {
+    min-width: 120px;
+  }
+  .camp .hud small {
+    font-size: 10px;
+  }
+  .camp .player > span > span {
+    font-size: 12px;
+  }
+  .app .camp .journey {
+    min-height: 280px;
+  }
+  .app .camp .orb {
+    top: calc(10% + var(--orb-y));
+  }
+}
+@media (min-width: 1040px) {
+  .app main:has(.camp) > .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1180px) {
+  .app .camp > .ivy {
+    width: 64px;
+    height: 64px;
+    top: calc(100% - 43px);
+  }
+  .app .camp-menu button,
+  .app .camp-menu button + button {
+    font-size: 13px;
+    padding: 10px 4px;
+  }
+  .app .camp-menu .relic {
+    width: 18px;
+    height: 18px;
+  }
+}
+@media (min-width: 801px) and (max-width: 970px) {
+  .app main:has(.camp) header .today-date > span {
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  .app .camp .hud.player {
+    left: 3%;
+  }
+  .app .camp .hud.purse {
+    right: 3%;
+  }
+  .app .camp .hud.place {
+    right: 3%;
+  }
+}
+@media (max-width: 800px) {
+  .app {
+    --rail: 0px;
+    --beam: 5px;
+    --gut: 3.2vw;
+  }
+  .app:not(.access-page) main {
+    padding-block: 14px 104px;
+  }
+  .app:not(.access-page) main:has(.camp) {
+    --gut: 3.2vw;
+    padding-top: 10px;
+    padding-bottom: 104px;
+  }
+  .app main:has(.camp) header {
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+  .app header .today-date {
+    padding: 0;
+    margin: 4px 0 0;
+    gap: 4px;
+  }
+  .app .today-date .brand-name {
+    font-size: 18px;
+  }
+  .app header .account-link:not(.primary) {
+    padding: 6px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .app header button:not(.primary) {
+    padding: 6px;
+  }
+  .app header h1,
+  .app header h1:has(+ .today-date) {
+    font-size: 22px;
+  }
+  .app .camp .journey {
+    max-height: none;
+  }
+  .app .camp {
+    margin-bottom: 16px;
+  }
+  .app .camp-menu {
+    padding: 0 6px;
+    gap: 4px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin-top: -3px;
+  }
+  .app .camp-menu button,
+  .app .camp-menu button + button {
+    font-size: clamp(10px, 2.7vw, 13px);
+    padding: 7px 1px;
+    gap: 4px;
+    border-width: 1px;
+    border-radius: 4px;
+    min-height: 50px;
+    box-shadow:
+      inset 0 0 0 1px #e8ab72,
+      inset 0 -3px #673420,
+      0 2px #321c14;
+  }
+  .app .camp-menu button:first-child {
+    font-size: 0;
+    gap: 0;
+  }
+  .app .camp-menu button:first-child:after {
+    content: "Personaje";
+    font-size: clamp(10px, 2.7vw, 13px);
+    margin-top: 4px;
+  }
+  .app .camp > .ivy {
+    display: none;
+  }
+  .app .camp .player b {
+    font-size: 14px;
+  }
+  .app .summary {
+    margin-bottom: 12px;
+  }
+  .app section.now {
+    padding: 17px;
+  }
+  .app .grid {
+    gap: 10px;
+  }
+  .app .week-wood {
+    padding: 15px 12px;
+  }
+  .week-wood .trail-calendar {
+    gap: 3px;
+  }
+  .app .week-wood .trail-calendar b {
+    font-size: 16px;
+  }
+  .app .week-wood .trail-calendar small {
+    font-size: 11px;
+  }
+  .app .week-board + .actions button {
+    font-size: 12px;
+    padding: 8px 6px;
+  }
+}
+@media (max-width: 620px) {
+  .app .camp .journey {
+    aspect-ratio: auto;
+  }
+  .app .camp .hud.player {
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  .app .camp .hud.purse {
+    border: none;
+    box-shadow: none;
+    background: none;
+    top: 5px;
+  }
+  .app .camp .hud.place {
+    box-shadow: 0 0 0 1px #442817;
+    border-width: 1px;
+  }
+  .app .camp .walker {
+    height: 29%;
+  }
+  .app .summary > div:first-child {
+    display: flex;
+    padding-right: 15px;
+    gap: 3px 8px;
+  }
+  .app .summary small {
+    font-size: 12px;
+  }
+  .app .summary strong {
+    font-size: 17px;
+  }
+  .app .summary:after {
+    display: none;
+  }
+  .app.access-page {
+    padding: 30px 19px;
+  }
+  .app.access-page main {
+    border-width: 10px;
+  }
+  .access-page .brackets {
+    inset: -12px;
+  }
+  .access-page .brackets svg {
+    width: 27px;
+    height: 27px;
+  }
+  .app.access-page main:before {
+    inset: -9px;
+  }
+  .access-page .ivy {
+    width: 75px;
+    height: 75px;
+    left: -24px;
+    top: -21px;
+  }
+  .access-page .ivy.right {
+    right: -24px;
+    left: auto;
+  }
+  .access-page .ivy.bottom {
+    bottom: -21px;
+    top: auto;
+  }
+  .app .access-panel {
+    padding: 26px 18px 12px;
+  }
+  .app .access-panel h1 {
+    font-size: 23px;
+  }
+  .access-panel .login-form {
+    font-size: 14px;
+  }
+  .app .brand-name {
+    font-size: 26px;
+  }
+  .valley canvas {
+    width: 150%;
+    left: -25%;
+  }
+}
+@media (max-width: 359px) {
+  .app main:has(.camp) header h1 {
+    flex-basis: auto;
+    margin-bottom: 0;
+  }
+  .app header button.primary {
+    padding: 7px;
+  }
+  .app .week-wood {
+    padding-inline: 7px;
+  }
+  .app .week-wood .trail-calendar small {
+    font-size: 10px;
+  }
+  .app .camp .hud.purse {
+    font-size: 10px;
+    gap: 3px;
+  }
+  .app .camp .player b {
+    font-size: 12px;
+  }
+  .app .access-panel {
+    padding-inline: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app *,
+  .app *:after,
+  .app *:before {
+    animation: none !important;
+    transition: none !important;
+  }
+}

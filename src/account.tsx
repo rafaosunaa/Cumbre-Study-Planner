@@ -177,6 +177,11 @@ export function useAccount(
           disabled={busy}
           onClick={() => run(() => cloud.login(remember, s.rev > 0))}
         >
+          {!busy && (
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M22.4 12.2c0-.8-.1-1.6-.2-2.2H12v4.2h5.8a5.6 5.6 0 0 1-5.8 4.3 6.5 6.5 0 1 1 0-13c1.7 0 3.2.6 4.4 1.7l3.2-3.1A10.8 10.8 0 0 0 12 1a11 11 0 1 0 0 22c6.4 0 10.4-4.5 10.4-10.8Z" />
+            </svg>
+          )}
           {busy ? "Abriendo tu cuenta…" : "Continuar con Google"}
         </button>
       </div>

@@ -76,8 +76,7 @@ import { Progress, Proposal, record, undo } from "./plan.tsx";
 import { download } from "./imports.ts";
 import "./style.css";
 import "./summit.css";
-import { Landscape } from "./landscape.tsx";
-import { starter } from "./expedition.ts";
+import { Valley, Ivy, Brackets } from "./valley.tsx";
 import { Mark, Passport, PixelBook } from "./journey.tsx";
 import {
   Adventure,
@@ -90,6 +89,7 @@ import {
 import "./cumbre.css";
 import "./library.css";
 import "./world.css";
+import "./lodge.css";
 import { useSky } from "./daylight.ts";
 import { Relic, Pines } from "./world.tsx";
 import { trail, award } from "./trail.ts";
@@ -767,10 +767,13 @@ function App({ data }: { data: State }) {
   if (signingIn && account.loginForm)
     return (
       <div {...sky} className={"app access-page" + (dark ? " dark" : "")}>
+        <Valley />
         <main aria-labelledby="access-title">
-          <div className="access-scene">
-            <Landscape h={starter} xp={0} preview />
-          </div>
+          <Brackets />
+          <Ivy />
+          <Ivy side="right" />
+          <Ivy side="bottom" />
+          <Ivy side="bottom right" />
           <div className="login-banner">
             <Mark /> <BrandName />
           </div>
@@ -794,6 +797,9 @@ function App({ data }: { data: State }) {
   return (
     <div {...sky} className={"app " + (dark ? "dark" : "")}>
       <aside inert={switchingAgenda}>
+        <Brackets />
+        <Ivy side="right" />
+        <Ivy side="bottom right" />
         <h2>
           <button
             className="brand"
@@ -901,6 +907,7 @@ function App({ data }: { data: State }) {
             Nuevo
           </button>
         </header>
+        {view === 0 && !s.hideTrail && <Adventure s={s} show={camp} />}
         {view === 0 && account.agendaChoices && !account.busy && (
           <section className="guest-choice">
             <h2>Tu agenda de invitado</h2>
@@ -1012,7 +1019,6 @@ function App({ data }: { data: State }) {
             </button>
           </div>
         )}
-        {view === 0 && !s.hideTrail && <Adventure s={s} show={camp} />}
         {view === 0 && examList().length > 0 && (
           <div className="upcoming">{examList()}</div>
         )}
@@ -1131,53 +1137,56 @@ function App({ data }: { data: State }) {
                 )}
               </div>
               <div>
-                <section>
-                  <h2>
-                    <Relic index={1} /> Esta semana
-                  </h2>
-                  <div className="trail-calendar">
-                    {week.map((d, i) => {
-                      const studied = log.some(
-                        (l) =>
-                          (l.date === d && (l.q || l.m)) ||
-                          l.card?.history.some((h) => h.date === d),
-                      );
-                      const pending = slots.some((x) => x.date === d);
-                      return (
-                        <button
-                          key={d}
-                          aria-current={d === today() ? "date" : undefined}
-                          aria-label={
-                            fmt(d) +
-                            (studied ? " · Estudiado" : "") +
-                            (pending ? " · Con sesiones" : "")
-                          }
-                          onClick={() => {
-                            navigate(1);
-                            span(1);
-                            pick(d);
-                            window.scrollTo(0, 0);
-                          }}
-                        >
-                          <small>{days[i]}</small>
-                          <b>{Number(d.slice(8))}</b>
-                          <span>
-                            {studied && <Check />}
-                            {pending && <i />}
-                          </span>
-                        </button>
-                      );
-                    })}
+                <section className="week-board">
+                  <div className="week-wood">
+                    <Brackets />
+                    <h2>
+                      <Relic index={1} /> Esta semana
+                    </h2>
+                    <div className="trail-calendar">
+                      {week.map((d, i) => {
+                        const studied = log.some(
+                          (l) =>
+                            (l.date === d && (l.q || l.m)) ||
+                            l.card?.history.some((h) => h.date === d),
+                        );
+                        const pending = slots.some((x) => x.date === d);
+                        return (
+                          <button
+                            key={d}
+                            aria-current={d === today() ? "date" : undefined}
+                            aria-label={
+                              fmt(d) +
+                              (studied ? " · Estudiado" : "") +
+                              (pending ? " · Con sesiones" : "")
+                            }
+                            onClick={() => {
+                              navigate(1);
+                              span(1);
+                              pick(d);
+                              window.scrollTo(0, 0);
+                            }}
+                          >
+                            <small>{days[i]}</small>
+                            <b>{Number(d.slice(8))}</b>
+                            <span>
+                              {studied && <Check />}
+                              {pending && <i />}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {!daily.length && (
+                      <p>
+                        {actual.length
+                          ? "Ya no quedan sesiones pendientes."
+                          : goals.length
+                            ? "Consulta otro día o revisa tu plan."
+                            : "Configura tu horario para que el plan respete tus días libres."}
+                      </p>
+                    )}
                   </div>
-                  {!daily.length && (
-                    <p>
-                      {actual.length
-                        ? "Ya no quedan sesiones pendientes."
-                        : goals.length
-                          ? "Consulta otro día o revisa tu plan."
-                          : "Configura tu horario para que el plan respete tus días libres."}
-                    </p>
-                  )}
                   <Insights s={s} />
                   <RecallButton
                     s={s}

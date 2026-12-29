@@ -1,3 +1,4 @@
+import { Ivy } from "./valley.tsx";
 import { Relic } from "./world.tsx";
 import { useState } from "react";
 import { Check, LockKeyhole, Flag, Trophy, ChevronRight } from "lucide-react";
@@ -77,6 +78,8 @@ export function Adventure({ s, show }: { s: State; show: (v: Panel) => void }) {
         </span>
       </button>
       <CampMenu show={show} newPlayer={!s.explorer} />
+      <Ivy />
+      <Ivy side="right" />
     </div>
   );
 }
