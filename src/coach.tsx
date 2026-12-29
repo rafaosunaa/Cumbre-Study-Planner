@@ -1,3 +1,4 @@
+import { decodeBytes } from "./binary.ts";
 import { useState } from "react";
 import { CalendarRange, ChartNoAxesColumn, ChevronRight } from "lucide-react";
 import {
@@ -71,7 +72,7 @@ export function WrittenWeek({
 async function extract(m: Material) {
   if (m.text) return m.text;
   if (!m.data) throw Error("Pega el índice del recurso.");
-  const data = Uint8Array.from(atob(m.data), (c) => c.charCodeAt(0));
+  const data = decodeBytes(m.data);
   if (/\.txt$/i.test(m.filename ?? "")) return new TextDecoder().decode(data);
   if (!/\.pdf$/i.test(m.filename ?? ""))
     throw Error("Copia los títulos de la imagen en el área de temas.");

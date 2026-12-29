@@ -5,7 +5,7 @@ import "./account.css";
 import { download } from "./imports.ts";
 import { ask } from "./messages.ts";
 import { Cloud, CloudOff } from "lucide-react";
-import { profile } from "./storage.ts";
+import { profileInfo } from "./storage.ts";
 import type { Choice } from "./cloud.ts";
 type CloudApi = typeof import("./cloud.ts");
 const enabled = !!(
@@ -139,7 +139,7 @@ export function useAccount(
     const off = () => setStatus("Sin conexión · guardado local");
     const stop = cloud.watch(
       async (v) => {
-        const here = await profile(person.uid);
+        const here = await profileInfo(person.uid);
         if (here && here.mark.base !== v && !running.current) focus();
       },
       () => setStatus("Revisar conexión"),

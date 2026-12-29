@@ -1,3 +1,4 @@
+import { decodeBytes, checksum } from "./binary.ts";
 import { z } from "zod";
 import { validate, type State } from "./model.ts";
 
@@ -71,13 +72,7 @@ let retained = 0;
 export async function fingerprint(data: string) {
   const match = digests.get(data);
   if (match) return match;
-  const raw = atob(data),
-    bytes = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-  const digest = Array.from(
-    new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
-    (n) => n.toString(16).padStart(2, "0"),
-  ).join("");
+  const digest = await checksum(decodeBytes(data));
   if (data.length <= 28_000_000 && !digests.has(data)) {
     while (retained + data.length > 28_000_000 || digests.size >= 32) {
       const oldest = digests.keys().next().value!;

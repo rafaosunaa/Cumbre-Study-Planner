@@ -31,3 +31,11 @@ Firestore almacena la agenda como un documento por usuario, con un límite preve
 - Dos ediciones sobre la misma base requieren elegir una agenda completa. No hay fusión automática. Se guarda la versión descartada en Datos locales hasta el próximo conflicto. Descárgala antes de resolver otro.
 - Con Drive conectado puedes guardar una copia JSON completa en Cumbre / Copias de seguridad. Para restaurarla, descarga el JSON desde Drive y abre Datos locales → Restaurar copia. Confirma la sustitución solo tras revisar el resumen. Una restauración también se sincroniza si has abierto una cuenta.
 - Consulta las cuotas de Spark y Drive estándar. No actives facturación automática. Si la agenda supera el límite, exporta y conserva la copia local. Antes de ampliar la capacidad habrá que dividir el documento en colecciones con versiones independientes.
+
+## Adjuntos locales y compatibilidad
+
+IndexedDB conserva la agenda de invitado, cada perfil y su copia de conflicto bajo claves distintas. Al guardar por primera vez una agenda antigua, Cumbre separa los adjuntos de objetivos y materiales en registros binarios. La clave incluye el perfil, el tipo de elemento y su identificador. Se conservan los identificadores y las copias JSON siguen incluyendo el contenido de los archivos.
+
+La escritura de la agenda, los adjuntos modificados y la eliminación de los adjuntos retirados forman una sola transacción. Si falla, se mantiene la versión anterior. Al abrir la agenda se verifica la huella SHA-256 de cada archivo y se reconstruye su contenido en memoria. Consultar el estado de sincronización no requiere leer los registros binarios. Esta separación local no cambia el límite de tamaño del documento de Firestore.
+
+La prueba `tests/local-files.spec.mjs` comprueba la migración, la sustitución, el borrado y la recuperación tras un fallo de espacio simulado. Para probar dos navegadores con los emuladores, `tests/devices.mjs` admite una ruta opcional al ejecutable de un segundo navegador Chromium en `CUMBRE_SECOND_BROWSER`. Se usan perfiles temporales.

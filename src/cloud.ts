@@ -21,7 +21,13 @@ import {
   onSnapshot,
 } from "firebase/firestore";
 import { initial, today, type State } from "./model.ts";
-import { profile, activate, checkpoint, saveRecovery } from "./storage.ts";
+import {
+  profileInfo,
+  profile,
+  activate,
+  checkpoint,
+  saveRecovery,
+} from "./storage.ts";
 import { direction, pack, unpack, SyncIssue, priorPaths } from "./transfer.ts";
 import { library } from "./drive.ts";
 import { ask } from "./messages.ts";
@@ -55,7 +61,7 @@ export async function pickFiles() {
   return chooseFiles(token, app.options.appId!.split(":")[1]);
 }
 export const links = async () =>
-  (await profile(identity().uid))?.mark.links ?? {};
+  (await profileInfo(identity().uid))?.mark.links ?? {};
 export async function daily(s: State) {
   const key = "cumbre-backup-" + identity().uid;
   if (
@@ -109,7 +115,7 @@ export async function login(remember: boolean, hasGuestData: boolean) {
   } catch {
     /* Optional preference */
   }
-  if (await profile(u.uid)) {
+  if (await profileInfo(u.uid)) {
     location.reload();
     return;
   }
@@ -163,7 +169,7 @@ async function push(uid: string, base: number, payload: string) {
 }
 export async function join(guest?: State, offerImport = false) {
   const { uid } = identity();
-  if (await profile(uid))
+  if (await profileInfo(uid))
     throw new SyncIssue(
       "Ya existe una agenda para esta cuenta. Recarga la página.",
     );
@@ -197,8 +203,8 @@ export async function join(guest?: State, offerImport = false) {
 export type Choice = "local" | "remote" | "refresh";
 export async function exchange(s: State, choice?: Choice, safe = () => false) {
   const { uid } = identity();
-  const here = await profile(uid);
-  if (!here || here.state.rev !== s.rev)
+  const here = await profileInfo(uid);
+  if (!here || here.rev !== s.rev)
     throw new SyncIssue(
       "Otra pestaña ha cambiado la agenda. Recarga para continuar.",
     );

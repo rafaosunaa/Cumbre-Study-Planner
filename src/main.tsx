@@ -1,4 +1,5 @@
-import { calendarExport } from "./calendar-export.ts";
+import { CalendarGrid, duration } from "./calendar.tsx";
+import { Preferences } from "./settings.tsx";
 import { Modal } from "./modal.tsx";
 import { Library } from "./library.tsx";
 import { Guide } from "./guide.tsx";
@@ -35,8 +36,6 @@ import {
   CircleHelp,
   Settings,
   Plus,
-  ChevronLeft,
-  ChevronRight,
   Search,
   Upload,
   RefreshCw,
@@ -63,20 +62,18 @@ import {
   type Slot,
 } from "./model.ts";
 import { startupAccount, useAccount } from "./account.tsx";
-import { read, save, previous, timerKey } from "./storage.ts";
+import { read, save, timerKey } from "./storage.ts";
 import { capacity, active, learned } from "./planner.ts";
 import {
   AreaForm,
   GoalForm,
   ImportForm,
-  Backup,
   eraseBatch,
-  demo,
   type Commit,
   days,
 } from "./forms.tsx";
 import { Progress, Proposal, record, undo } from "./plan.tsx";
-import { download } from "./imports.ts";
+
 import "./style.css";
 import "./summit.css";
 import { Valley, Ivy, Brackets } from "./valley.tsx";
@@ -107,10 +104,6 @@ const fmt = (d: string) =>
     year: "numeric",
     timeZone: "Europe/Madrid",
   });
-const duration = (m: number) =>
-  m < 60
-    ? m + " min"
-    : Math.floor(m / 60) + " h " + (m % 60 ? (m % 60) + " min" : "");
 const nav = [
   "Hoy",
   "Calendario",
@@ -256,7 +249,8 @@ function App({ data }: { data: State }) {
     );
   const props = { s, commit };
   const aBy = (key: string) => s.areas.find((a) => a.id === key)!;
-  const gBy = (key: string) => s.goals.find((g) => g.id === key)!;
+  const goalIndex = new Map(s.goals.map((g) => [g.id, g]));
+  const gBy = (key: string) => goalIndex.get(key)!;
   const visible = s.areas.filter((a) => a.status !== "Papelera");
   const selected = area || visible[0]?.id || "";
   const navigate = (i: number, key = "") => {
@@ -402,20 +396,13 @@ function App({ data }: { data: State }) {
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
+  const goalIds = new Set(goals.map((g) => g.id));
   const slots = s.slots
-    .filter((x) => goals.includes(gBy(x.g)) && active(s, gBy(x.g)))
+    .filter((x) => goalIds.has(x.g) && active(s, gBy(x.g)))
     .sort((a, b) => a.h - b.h);
-  const log = s.log.filter((x) => goals.includes(gBy(x.g)));
+  const log = s.log.filter((x) => goalIds.has(x.g));
   const start = add(date, -weekday(date)),
     week = days.map((_, i) => add(start, i));
-  const dates =
-    view === 0 || range === 1
-      ? [date]
-      : range === 7
-        ? week
-        : Array.from({ length: 31 }, (_, i) =>
-            add(date.slice(0, 8) + "01", i),
-          ).filter((d) => d.slice(0, 7) === date.slice(0, 7));
   const daily = slots.filter((x) => x.date === date);
   const actual = log.filter((x) => x.date === date);
   const deadlines = goals
@@ -1324,91 +1311,9 @@ function App({ data }: { data: State }) {
         )}
         {view === 1 && (
           <>
-            <div className="actions">
-              <button
-                aria-label="Anterior"
-                onClick={() =>
-                  pick(
-                    range === 31
-                      ? add(date.slice(0, 8) + "01", -1)
-                      : add(date, -range),
-                  )
-                }
-              >
-                <ChevronLeft />
-              </button>
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => e.target.value && pick(e.target.value)}
-              />
-              <button
-                aria-label="Siguiente"
-                onClick={() =>
-                  pick(
-                    range === 31
-                      ? add(date.slice(0, 8) + "01", 31).slice(0, 8) + "01"
-                      : add(date, range),
-                  )
-                }
-              >
-                <ChevronRight />
-              </button>
-              <select
-                aria-label="Vista"
-                value={range}
-                onChange={(e) => span(+e.target.value)}
-              >
-                <option value={1}>Día</option>
-                <option value={7}>Semana</option>
-                <option value={31}>Mes</option>
-              </select>
-            </div>
-            {range > 1 && (
-              <div className="month">
-                {days.map((d) => (
-                  <small key={d}>{d}</small>
-                ))}
-                {dates.map((d, i) => {
-                  const list = slots.filter((x) => x.date === d);
-                  return (
-                    <button
-                      key={d}
-                      style={{
-                        gridColumnStart: i ? undefined : weekday(d) + 1,
-                      }}
-                      className={d === date ? "active" : ""}
-                      onClick={() => pick(d)}
-                    >
-                      {+d.slice(8)}
-                      {exams.some((e) => e.date === d) && (
-                        <small className="exam-flag">Examen</small>
-                      )}
-                      <small>
-                        {duration(
-                          sum(list, (x) => x.m) +
-                            sum(
-                              log.filter((x) => x.date === d),
-                              (x) => x.m,
-                            ),
-                        )}
-                      </small>
-                      <div>
-                        {[...new Set(list.map((x) => color(gBy(x.g))))].map(
-                          (c) => (
-                            <i
-                              className="area-dot"
-                              key={c}
-                              style={{ background: c }}
-                            />
-                          ),
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+            <CalendarGrid
+              {...{ date, range, week, span, pick, slots, log, exams, goals }}
+            />
             <section>
               <h2>{fmt(date)}</h2>
               {examList(date)}
@@ -1521,125 +1426,21 @@ function App({ data }: { data: State }) {
         {view === 4 && (
           <>
             {account.controls}
-            <section>
-              <h2>Gestionar áreas</h2>
-              {s.areas.map((a) => (
-                <article key={a.id}>
-                  <i className="area-dot" style={{ background: a.color }} />
-                  <b className="grow">{a.name}</b>
-                  {a.status}
-                  <button onClick={() => editArea(a)}>Editar</button>
-                </article>
-              ))}
-              <button onClick={() => editArea()}>+ Nueva área</button>
-            </section>
-            <section>
-              <h2>Preferencias</h2>
-              <label className="show-trail">
-                <input
-                  type="checkbox"
-                  key={String(!!s.hideTrail)}
-                  defaultChecked={!s.hideTrail}
-                  onChange={async (e) => {
-                    const input = e.currentTarget;
-                    input.disabled = true;
-                    const saved = await commit(
-                      { ...s, hideTrail: !input.checked },
-                      "Preferencias guardadas",
-                    );
-                    if (saved === false) input.checked = !s.hideTrail;
-                    input.disabled = false;
-                  }}
-                />{" "}
-                Mostrar mi travesía, niveles y racha
-              </label>
-              <div className="actions">
-                <button onClick={availability}>Mi horario</button>
-                <label>
-                  Tema
-                  <select
-                    aria-label="Tema"
-                    value={preference}
-                    onChange={(e) =>
-                      changeTheme(e.target.value as State["theme"])
-                    }
-                  >
-                    <option>Sistema</option>
-                    <option>Claro</option>
-                    <option>Oscuro</option>
-                  </select>
-                </label>
-                <label>
-                  Meta semanal
-                  <select
-                    value={s.target}
-                    onChange={(e) => commit({ ...s, target: +e.target.value })}
-                  >
-                    {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-                      <option key={n} value={n}>
-                        {n} días
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button onClick={importer}>Importar</button>
-                <button onClick={academy}>Calendario de academia</button>
-                {!s.areas.some((a) => a.name === "Demo · Ciencias") && (
-                  <button
-                    onClick={() => {
-                      const next = demo(s);
-                      for (const g of next.goals.slice(s.goals.length))
-                        next.slots = [
-                          ...next.slots,
-                          {
-                            id: id(),
-                            date: g.fixed,
-                            q: g.total,
-                            m: 60,
-                            h: g.hour,
-                            lock: true,
-                            g: g.id,
-                          },
-                        ];
-                      commit(next);
-                    }}
-                  >
-                    Añadir demo ficticia
-                  </button>
-                )}
-              </div>
-            </section>
-            <section>
-              <h2>Datos locales</h2>
-              <p>
-                Guarda una copia antes de borrar los datos del navegador o
-                cambiar de dispositivo.
-              </p>
-              <Backup {...props} />
-              <button
-                onClick={async () => {
-                  const before = await previous();
-                  if (before)
-                    download("copia-anterior.json", JSON.stringify(before));
-                  else notify("No hay datos anteriores a esta versión.");
-                }}
-              >
-                {account.active
-                  ? "Descargar copia del último conflicto"
-                  : "Descargar copia previa a la actualización"}
-              </button>
-              <p>
-                Importa el archivo ICS en tu calendario y activa allí los
-                avisos. Vuelve a exportar tras cada cambio.
-              </p>
-              <button
-                onClick={() =>
-                  download("agenda.ics", calendarExport(s, exams, slots))
-                }
-              >
-                Exportar agenda ICS
-              </button>
-            </section>
+            <Preferences
+              {...props}
+              active={!!account.active}
+              {...{
+                exams,
+                slots,
+                editArea,
+                preference,
+                changeTheme,
+                availability,
+                importer,
+                academy,
+                notify,
+              }}
+            />
           </>
         )}
       </main>

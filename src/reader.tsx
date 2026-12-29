@@ -1,3 +1,4 @@
+import { decodeBytes } from "./binary.ts";
 import { useEffect, useRef, useState } from "react";
 import type { Material } from "./model.ts";
 import type { PDFDocumentProxy } from "pdfjs-dist";
@@ -50,9 +51,7 @@ function Pages({
   useEffect(() => {
     dialog.current?.showModal();
     let closed = false;
-    const task = Promise.resolve().then(() =>
-      load(Uint8Array.from(atob(m.data!), (c) => c.charCodeAt(0))),
-    );
+    const task = Promise.resolve().then(() => load(decodeBytes(m.data!)));
     task
       .then((t) => t.promise)
       .then((pdf) => {

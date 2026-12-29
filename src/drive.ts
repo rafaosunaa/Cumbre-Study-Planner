@@ -1,3 +1,4 @@
+import { decodeBytes, encodeBytes } from "./binary.ts";
 import {
   SyncIssue,
   type Library,
@@ -345,7 +346,7 @@ export function library(token: () => string) {
       upload(
         path,
         name,
-        new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], {
+        new Blob([decodeBytes(data)], {
           type: name.toLowerCase().endsWith(".pdf")
             ? "application/pdf"
             : "application/octet-stream",
@@ -358,10 +359,7 @@ export function library(token: () => string) {
         api + "/" + encodeURIComponent(id) + "?alt=media",
       );
       const bytes = new Uint8Array(await response.arrayBuffer());
-      const chunks = [];
-      for (let i = 0; i < bytes.length; i += 16384)
-        chunks.push(String.fromCharCode(...bytes.subarray(i, i + 16384)));
-      return btoa(chunks.join(""));
+      return encodeBytes(bytes);
     },
   };
   return {

@@ -15,6 +15,9 @@ const server = await createServer({
 });
 await server.listen();
 const browser = await chromium.launch();
+const second = process.env.CUMBRE_SECOND_BROWSER
+  ? await chromium.launch({ executablePath: process.env.CUMBRE_SECOND_BROWSER })
+  : browser;
 const button = (p, name) =>
   p
     .getByRole("button", { name, exact: true })
@@ -28,7 +31,7 @@ async function character(p, name) {
   await expect(p.locator(".player b")).toHaveText(name);
 }
 async function device(first) {
-  const context = await browser.newContext();
+  const context = await (first ? browser : second).newContext();
   const p = await context.newPage();
   p.setDefaultTimeout(60000);
   p.on("console", (m) => {
@@ -140,6 +143,13 @@ try {
   await expect(b.locator(".account")).toContainText("Sincronizado", {
     timeout: 15000,
   });
+  const recovery = b.waitForEvent("download");
+  await button(b, "Descargar copia del último conflicto");
+  const stream = await (await recovery).createReadStream();
+  let json = "";
+  stream.setEncoding("utf8");
+  for await (const part of stream) json += part;
+  expect(JSON.parse(json).explorer.name).toBe("Local");
   await button(b, "Hoy");
   await expect(b.locator(".player b")).toHaveText("Remoto");
   await a.locator(".account-link").click();
@@ -168,6 +178,7 @@ try {
     );
   throw e;
 } finally {
+  if (second !== browser) await second.close();
   await browser.close();
   await server.close();
 }
