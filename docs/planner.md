@@ -7,3 +7,5 @@ Cada parte se convierte en minutos con su ritmo y un factor de 1, 1,3 o 1,7. El 
 El reparto ordena por plazo, holgura, prioridad y criterio estable. Redondea las unidades hacia arriba entre días útiles y limita cada sesión por el hueco disponible. Por ejemplo, 240 páginas en 16 días dan 15 al día. El sobrante vuelve a repartirse. El cálculo es heurístico, no garantiza el óptimo ni predice una nota. El semáforo aproxima la carga acumulada hasta el plazo y la propuesta comprueba los huecos concretos.
 
 Las horas son civiles. El algoritmo no descuenta automáticamente la hora del reloj. Revisa las excepciones si empiezas tarde. La capacidad no distingue las horas repetidas durante el cambio horario. Los cambios de fecha no mueven bloqueos.
+
+El indicador de carga usa la fecha efectiva que aplica el planificador. Descuenta la víspera y el margen cuando corresponden, suma las tareas que vencen antes y limita las sesiones fijas a la parte que coincide con las franjas disponibles. La capacidad se acumula una vez por día para reutilizarla al evaluar otros objetivos. Las dependencias y la fragmentación de las franjas requieren consultar la propuesta completa.

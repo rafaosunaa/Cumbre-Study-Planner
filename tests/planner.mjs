@@ -1,8 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { initial, blank, add, sum, validate, done } from "../src/model.ts";
-import { simulate } from "../src/planner.ts";
-import { starter, locationAt, equip, wallet } from "../src/expedition.ts";
+import {
+  initial,
+  blank,
+  add,
+  sum,
+  validate,
+  done,
+} from "../src/domain/model.ts";
+import { simulate } from "../src/domain/planner.ts";
+import {
+  starter,
+  locationAt,
+  equip,
+  wallet,
+} from "../src/expedition/expedition.ts";
 test("la expedición conserva el historial y cobra una sola vez por pieza", () => {
   const s = setup();
   s.log.push({ id: "walk", g: s.goals[0].id, q: 1, date, m: 25 });
@@ -21,7 +33,7 @@ test("la expedición conserva el historial y cobra una sola vez por pieza", () =
   assert.deepEqual(trail({ ...s, explorer: h }, date), t);
   assert.deepEqual(starter.owned, []);
 });
-import { direction, pack, unpack } from "../src/transfer.ts";
+import { direction, pack, unpack } from "../src/data/transfer.ts";
 test("la sincronización excluye binarios, verifica Drive y conserva identificadores", async () => {
   const s = setup();
   s.explorer = starter;
@@ -78,7 +90,7 @@ test("versiones locales y remotas, conflicto y recuperación", () => {
   assert.equal(direction(m, 3, 4), "conflict");
   assert.throws(() => direction(m, 2, 1));
 });
-import { library } from "../src/drive.ts";
+import { library } from "../src/sync/drive.ts";
 test("Drive solo solicita acceso con permiso, crea carpetas y controla errores", async (t) => {
   let token = "";
   const drive = library(() => token);
@@ -127,8 +139,8 @@ import {
   folderDifferences,
   destination,
   relocate,
-} from "../src/libraryModel.ts";
-import { priorPaths } from "../src/transfer.ts";
+} from "../src/library/libraryModel.ts";
+import { priorPaths } from "../src/data/transfer.ts";
 test("Biblioteca conserva vínculos al reclasificar y evita mover duplicados", async () => {
   const s = setup();
   const a = s.areas[0].id;
@@ -375,9 +387,9 @@ test("bloqueos superpuestos", () => {
   assert.equal(p.proposed[0].m, 210);
 });
 
-import { workload, academyRows, remember } from "../src/study.ts";
-import { minutes } from "../src/model.ts";
-import { capacity } from "../src/planner.ts";
+import { workload, academyRows, remember } from "../src/domain/study.ts";
+import { minutes } from "../src/domain/model.ts";
+import { capacity } from "../src/domain/planner.ts";
 test("el horizonte visual no concentra el mes en 7 días", () => {
   const s = setup(300);
   s.goals[0].due = add(date, 29);
@@ -447,8 +459,8 @@ test("academia, cambio de fecha, repaso y compatibilidad", () => {
   assert.equal(validate(s).extra.length, 7);
 });
 
-import { rangeLabel } from "../src/study.ts";
-import { today } from "../src/model.ts";
+import { rangeLabel } from "../src/domain/study.ts";
+import { today } from "../src/domain/model.ts";
 test("rango del PDF tras avance parcial y otra sesión prevista", () => {
   const s = setup(20);
   const g = s.goals[0];
@@ -460,7 +472,12 @@ test("rango del PDF tras avance parcial y otra sesión prevista", () => {
   assert.equal(rangeLabel(s, x), "páginas 9–12");
   assert.equal(rangeLabel(s, { ...x, h: 600 }), "páginas 13–16");
 });
-import { schedule, splitTopics, recovery, topics } from "../src/adapt.ts";
+import {
+  schedule,
+  splitTopics,
+  recovery,
+  topics,
+} from "../src/domain/adapt.ts";
 test("interpretación de horarios, descansos y errores", () => {
   const base = initial().week.map((w) => [w]);
   const w = schedule(
@@ -575,7 +592,7 @@ test("repaso final reservado y déficit si cae en descanso", () => {
     20,
   );
 });
-import { trail, award } from "../src/trail.ts";
+import { trail, award } from "../src/expedition/trail.ts";
 test("la racha respeta el fin de semana y la excepción del lunes", () => {
   const s = setup();
   s.week[5] = s.week[6] = [0, 0];
@@ -658,9 +675,9 @@ test("la ruta enlaza sus diez mapas y mantiene la cima sin recortar los XP", () 
   assert.equal(t.xp, 90);
 });
 
-import { validateBackup } from "../src/model.ts";
-import { inspect } from "../src/imports.ts";
-import { calendarExport } from "../src/calendar-export.ts";
+import { validateBackup } from "../src/domain/model.ts";
+import { inspect } from "../src/data/imports.ts";
+import { calendarExport } from "../src/data/calendar-export.ts";
 test("la capacidad no suma medias horas separadas para una unidad de una hora", () => {
   const s = setup(2, 120);
   s.goals[0].rate = 1;
@@ -770,11 +787,11 @@ test("una sesión ICS exportada conserva hora, duración y referencia", async ()
   );
 });
 
-import { skyAt } from "../src/daylight.ts";
-import { csv } from "../src/imports.ts";
-import { learned } from "../src/planner.ts";
-import { parseHttpUrl } from "../src/model.ts";
-import { fileType, safeName } from "../src/drive.ts";
+import { skyAt } from "../src/expedition/daylight.ts";
+import { csv } from "../src/data/imports.ts";
+import { learned } from "../src/domain/planner.ts";
+import { parseHttpUrl } from "../src/domain/model.ts";
+import { fileType, safeName } from "../src/sync/drive.ts";
 test("el redondeo conserva el último minuto sin ocupar el siguiente", () => {
   for (const [cap, rate, total] of [
     [225, 5.6, 21],
@@ -923,7 +940,7 @@ test("artículos iniciales sin coste y repaso real separado de los puntos", () =
   assert.equal(trail(s, date).scoredReviews, 5);
 });
 
-import { backupBlob } from "../src/transfer.ts";
+import { backupBlob } from "../src/data/transfer.ts";
 test("la copia por partes conserva todos los datos y el formato JSON", async () => {
   const s = setup();
   s.goals[0].file = btoa("a".repeat(200000));
@@ -947,4 +964,69 @@ test("la validación distingue los datos antiguos de las altas nuevas", () => {
   delete g.related;
   g.rehearsal = 501;
   assert.throws(() => validate(s), /500/);
+});
+
+import { risk } from "../src/domain/study.ts";
+test("la carga no cuenta la jornada del examen ni los días de margen", () => {
+  const s = setup(30, 90),
+    g = s.goals[0];
+  Object.assign(g, { due: date, kind: "Examen" });
+  assert.equal(risk(s, [g], date), "No llegas");
+  g.due = add(date, 1);
+  g.margin = 1;
+  assert.equal(risk(s, [g], date), "No llegas");
+  g.margin = 0;
+  assert.equal(risk(s, [g], date), "Vas bien");
+  g.start = g.due;
+  assert.equal(risk(s, [g], date), "No llegas");
+});
+test("un bloque generado y luego movido y bloqueado no se duplica al replanificar", () => {
+  const s = setup(120, 60);
+  const first = simulate(s, date, 2).proposed[1];
+  s.slots = [{ ...first, date: add(date, 2), lock: true }];
+  const next = simulate(s, add(date, 1), 2);
+  assert.equal(next.slots.length, 2);
+  assert.equal(next.slots[0].id, first.id);
+  validate({ ...s, slots: next.slots });
+});
+test("academia rechaza duplicados por mayúsculas y trata minutos como tiempo", () => {
+  const s = setup(),
+    area = s.areas[0].id;
+  assert.throws(() =>
+    academyRows("Tema A; ; 02/04\ntema a; ; 05/04", area, 2027, s),
+  );
+  const row = academyRows("Audio; 45 minutos; 02/04", area, 2027, s)[0].g;
+  assert.equal(minutes(row, row.total), 45);
+  assert.throws(() => academyRows("Audio; 0 páginas; 02/04", area, 2027, s));
+});
+test("una copia con un bloque ya registrado no puede sustituir la agenda", () => {
+  const s = setup(60);
+  const row = { g: s.goals[0].id, id: "repetido", m: 10, q: 10, date };
+  s.log = [row];
+  s.slots = [{ ...row, h: 0, lock: true }];
+  assert.throws(() => validateBackup(s, date));
+});
+test("la sincronización descarta datos binarios incrustados sin referencia", async () => {
+  const s = setup();
+  const { payload } = await pack(s, {}, {});
+  const raw = JSON.parse(payload);
+  Object.assign(raw.agenda.goals[0], {
+    filename: "ejemplo",
+    file: btoa("contenido"),
+  });
+  await assert.rejects(unpack(JSON.stringify(raw), initial(), {}));
+});
+
+import { reduceReviews } from "../src/domain/study.ts";
+test("la valoración solo reduce repasos vinculados y dentro del área elegida", () => {
+  const s = setup(100);
+  const g = s.goals[0];
+  s.log = [{ id: "l", g: g.id, date, q: 20, m: 20, rating: "Bien" }];
+  const related = { ...g, id: "vinculado", related: g.id, phase: "Repaso" };
+  s.goals.push({ ...g, id: "independiente", phase: "Repaso" }, related);
+  assert.deepEqual(
+    reduceReviews(s, "").goals.map((x) => x.total),
+    [100, 100, 50],
+  );
+  assert.deepEqual(reduceReviews(s, "otra"), s);
 });

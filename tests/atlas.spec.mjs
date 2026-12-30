@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { initial, blank } from "../src/model.ts";
+import { initial, blank } from "../src/domain/model.ts";
 
 test("Recorrido por mapas bloqueados, gesto y vuelta sin cambiar los XP", async ({
   page,

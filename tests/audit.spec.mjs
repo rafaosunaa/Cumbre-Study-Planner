@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { initial, blank, today, add } from "../src/model.ts";
+import { initial, blank, today, add } from "../src/domain/model.ts";
 const click = (p, name) =>
   p
     .getByRole("button", { name, exact: true })

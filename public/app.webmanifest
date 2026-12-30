@@ -1,1 +1,22 @@
-{"name":"Cumbre","short_name":"Cumbre","start_url":"./","display":"standalone","theme_color":"#174e42","background_color":"#f8f6ef","icons":[{"src":"logo.svg","sizes":"any","type":"image/svg+xml"}]}
+{
+  "name": "Cumbre",
+  "short_name": "Cumbre",
+  "start_url": "./",
+  "display": "standalone",
+  "theme_color": "#174e42",
+  "background_color": "#f8f6ef",
+  "icons": [
+    {
+      "src": "logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "description": "Cumbre organiza asignaturas, exámenes y materiales en un plan de estudio diario con Pomodoro, fichas de repaso y una expedición pixel art. Funciona sin conexión y permite sincronizar con Google.",
+  "lang": "es",
+  "scope": "./",
+  "categories": [
+    "education",
+    "productivity"
+  ]
+}

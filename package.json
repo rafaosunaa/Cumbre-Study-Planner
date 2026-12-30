@@ -1,7 +1,7 @@
 {
   "name": "study-planner",
-  "version": "1.0.0",
-  "description": "",
+  "version": "1.0.0-beta.1",
+  "description": "Cumbre organiza asignaturas, exámenes y materiales en un plan de estudio diario con Pomodoro, fichas de repaso y una expedición pixel art. Funciona sin conexión y permite sincronizar con Google.",
   "scripts": {
     "test": "node --experimental-strip-types --test tests/planner.mjs",
     "dev": "vite",
@@ -13,7 +13,15 @@
     "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
     "format": "prettier --write src tests"
   },
-  "keywords": [],
+  "keywords": [
+    "study-planner",
+    "offline-first",
+    "pomodoro",
+    "flashcards",
+    "react",
+    "typescript",
+    "pixel-art"
+  ],
   "license": "UNLICENSED",
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.0",
@@ -42,5 +50,14 @@
   "type": "module",
   "engines": {
     "node": ">=24.12.0"
+  },
+  "private": true,
+  "homepage": "https://rafaelosuna.dev/study-planner/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rafaosunaa/study-planner.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rafaosunaa/study-planner/issues"
   }
 }

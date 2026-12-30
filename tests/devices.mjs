@@ -129,8 +129,8 @@ try {
     .poll(
       () =>
         b.evaluate(async () => {
-          const storage = await import("/study-planner/src/storage.ts");
-          const cloud = await import("/study-planner/src/cloud.ts");
+          const storage = await import("/study-planner/src/data/storage.ts");
+          const cloud = await import("/study-planner/src/sync/cloud.ts");
           return (
             await storage.profile(cloud.user().uid)
           )?.state.materials.some((m) => m.name === "Tema compartido");
@@ -197,8 +197,8 @@ try {
   await button(a, "Seguir como invitado");
   await expect(a.locator(".player b")).toHaveText("Invitado");
   const result = await a.evaluate(async () => {
-    const store = await import("/study-planner/src/storage.ts");
-    const { initial } = await import("/study-planner/src/model.ts");
+    const store = await import("/study-planner/src/data/storage.ts");
+    const { initial } = await import("/study-planner/src/domain/model.ts");
     const uid = "offline-test";
     const s = initial();
     const mark = { base: 1, ack: 0, links: {}, when: 1 };

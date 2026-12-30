@@ -1,8 +1,12 @@
-# Cumbre
+# Cumbre · Study Planner
 
-Agenda personal en español para convertir páginas, preguntas o ejercicios en sesiones diarias. Las áreas comparten las mismas horas disponibles. El cálculo se realiza en el navegador. Por defecto los datos y documentos permanecen en el dispositivo.
+**[Abrir Cumbre](https://rafaelosuna.dev/study-planner/) · [Guía](https://rafaelosuna.dev/study-planner/#guia) · [Beta 1 y novedades](https://github.com/rafaosunaa/study-planner/releases/tag/v1.0.0-beta.1)**
 
-[Abrir en GitHub Pages](https://rafaelosuna.dev/study-planner/)
+Cumbre convierte el temario y las fechas de examen en una agenda diaria de estudio. Reparte las sesiones entre asignaturas según las horas que tienes libres. Al terminar, puedes registrar tu avance, crear una ficha de repaso y ver cómo sube tu personaje por la montaña.
+
+**Estado del proyecto** · `1.0.0-beta.1` es la primera versión etiquetada para pruebas públicas. Encontrarás el número de versión en Configuración. Consulta el [historial de cambios](docs/releases.md) y [comunica incidencias](https://github.com/rafaosunaa/study-planner/issues) con datos ficticios.
+
+[Vista de escritorio](docs/desktop.png) · [Vista móvil](docs/mobile.png) · [Organización del código](docs/architecture.md)
 
 ## Cuenta opcional
 
@@ -27,7 +31,7 @@ Cumbre conserva la dirección y el almacenamiento local de Study Planner. La pro
 1. En **Hoy → Mi horario**, añade tantos tramos como necesites. Horas iguales indican descanso. Una excepción reemplaza el día entero. Por defecto no hay horas reservadas.
 2. Pulsa **Nuevo → Nuevo objetivo**. Selecciona examen, actividad u otro, escribe el nombre y la fecha, añade partes y revisa el cálculo. En un examen puedes reservar tiempo para temas sin concretar. Al añadir una parte conocida baja el contador de estimadas.
 3. Comprueba el reparto antes de aplicarlo. La duración del horizonte nunca acorta el cálculo de un plazo activo. Usa **Actualizar plan** para comparar la carga o elegir un área. Los bloques fijos se mantienen.
-4. En **Hoy**, pulsa **Empezar**. Elige un arranque de 10 minutos o bloques de 25 o 50. Al terminar indica las unidades o la página alcanzada. Valora tu recuerdo para proponer repasos. Completar directamente deja el tiempo real sin medir.
+4. En **Hoy**, inicia una sesión de estudio libre o elige una tarea. Usa el cronómetro, un arranque de 10 minutos o bloques de 25 o 50. Al terminar indica las unidades o la página alcanzada. Valora tu recuerdo para proponer repasos. Completar directamente deja el tiempo real sin medir.
 5. Usa **Hoy tengo menos tiempo** para limitar la jornada sin cambiar la semana. Al volver tras días sin abrir, revisa qué sesiones completaste. Deshacer inmediato recupera la instantánea anterior. Deshacer último plan solo modifica asignaciones.
 6. Ve a **Configuración** para exportar una copia con adjuntos y registros. En modo invitado los datos se guardan en este navegador. Cambiar de perfil o eliminar el almacenamiento requiere restaurar una copia. Para recibir avisos importa el ICS en un calendario y vuelve a exportar cuando cambie el plan.
 
@@ -45,9 +49,9 @@ PDF propone el número de páginas si la primera contiene texto. DOCX propone p�
 
 ## Desarrollo
 
-Node 24.12 o posterior y npm. Ejecuta `npm ci`, `npm run dev` y abre la dirección indicada con la ruta `/study-planner/`. Para producción, `npm run check` ejecuta lint básico, TypeScript, pruebas de Node y Vite. Instala Chromium con `npx playwright install --with-deps chromium --only-shell` y ejecuta `npm run e2e`. La prueba usa el build mediante Vite Preview en el puerto 4173.
+Node 24.12 o posterior y npm. Ejecuta `npm ci`, `npm run dev` y abre la dirección indicada con la ruta `/study-planner/`. Para producción, `npm run check` ejecuta reglas de calidad y accesibilidad, TypeScript, pruebas de Node y Vite. Instala Chromium con `npx playwright install --with-deps chromium --only-shell` y ejecuta `npm run e2e`. La prueba usa el build mediante Vite Preview en el puerto 4173.
 
-En un repositorio público, selecciona GitHub Actions en Settings → Pages. El flujo de main verifica la aplicación y publica únicamente dist. Para otro nombre ajusta BASE_PATH y la ruta de pruebas. El service worker almacena recursos estáticos. A partir de esta versión, pulsa Actualizar ahora cuando la nueva versión esté lista.
+En un repositorio público, selecciona GitHub Actions en Settings → Pages. El flujo de main verifica Chromium, Firefox, WebKit y los emuladores de Firebase con Java 25. Publica únicamente dist. Para otro nombre ajusta BASE_PATH y la ruta de pruebas. El service worker almacena recursos estáticos. A partir de esta versión, pulsa Actualizar ahora cuando la nueva versión esté lista.
 
 ## Diseño y límites
 
@@ -81,6 +85,7 @@ Todo este procesamiento es local y usa reglas explícitas. La cuenta opcional si
 ## Guía integrada
 
 Abre **Guía** desde el menú lateral o desde la barra inferior del móvil. También puedes acceder mediante [el enlace directo](https://rafaelosuna.dev/study-planner/#guia). Los cuatro primeros pasos se calculan a partir del horario semanal, las asignaturas, los objetivos activos y las sesiones registradas. El buscador admite palabras sin tilde. Leer los tutoriales no modifica los datos de estudio.
+
 ## Mi travesía
 
 En **Hoy**, pulsa el paisaje para consultar la semana, los niveles, el récord y seis sellos de estudio. Puedes ocultarlo en **Configuración → Preferencias**. El progreso se calcula con el historial local, sin cuenta ni clasificación pública.
@@ -89,4 +94,4 @@ El primer registro positivo o repaso del día da 10 XP. Cada minuto registrado a
 
 Los días civiles siguen la hora de Madrid. La racha se interrumpe al terminar un día de estudio sin actividad. Los descansos se determinan con el horario vigente y sus excepciones, así que cambiar el horario puede recalcular también la racha histórica. Sin horario semanal se consideran todos los días salvo descansos explícitos. Descansar nunca quita puntos.
 
-La sierra usa una imagen PNG. Los mapas se sirven en WebP. Las tipografías [Fraunces](public/fraunces-license.txt) y [DM Sans](public/dm-sans-license.txt) se incluyen localmente bajo SIL Open Font License 1.1.
+Los mapas usan panoramas WebP y una ruta de escalada dibujada en el navegador. Las tipografías [Fraunces](public/fraunces-license.txt) y [DM Sans](public/dm-sans-license.txt) se incluyen localmente bajo SIL Open Font License 1.1.

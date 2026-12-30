@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 test("la cuenta local no exige Google ni envía documentos", async ({
   page,
@@ -88,4 +89,30 @@ test.describe("Primera visita", () => {
     await page.reload();
     await expect(page.locator(".camp")).toBeVisible();
   });
+});
+
+test("la versión y el enlace de novedades coinciden con el paquete", async ({
+  page,
+}) => {
+  const { version } = JSON.parse(
+    readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+  );
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await page.goto("./");
+  await expect(page).toHaveTitle("Cumbre · Study Planner");
+  await expect(page.locator("vite-error-overlay")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Configuración", exact: true })
+    .filter({ visible: true })
+    .first()
+    .click();
+  const panel = page.getByRole("region", { name: "Versión de Cumbre" });
+  await expect(panel).toBeVisible();
+  await expect(panel.locator("strong")).toHaveText(version);
+  await expect(panel.getByRole("link")).toHaveAttribute(
+    "href",
+    "https://github.com/rafaosunaa/study-planner/releases/tag/v" + version,
+  );
+  expect(errors).toEqual([]);
 });

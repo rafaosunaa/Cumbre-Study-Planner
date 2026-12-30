@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { initial, blank } from "../src/model.ts";
+import { initial, blank } from "../src/domain/model.ts";
 import { readFile } from "node:fs/promises";
 async function snapshot(page, seed) {
   return page.evaluate(async (seed) => {

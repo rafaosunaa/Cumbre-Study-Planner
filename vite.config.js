@@ -2,6 +2,11 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 export default defineConfig({
+  define: {
+    "import.meta.env.CUMBRE_VERSION": JSON.stringify(
+      JSON.parse(readFileSync("package.json", "utf8")).version,
+    ),
+  },
   base: process.env.BASE_PATH || "/study-planner/",
   plugins: [
     {

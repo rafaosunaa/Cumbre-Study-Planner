@@ -1,25 +1,31 @@
-import { CalendarGrid, duration } from "./calendar.tsx";
-import { Preferences } from "./settings.tsx";
-import { Modal } from "./modal.tsx";
-import { Library } from "./library.tsx";
-import { Guide } from "./guide.tsx";
-import { Calculator, Insights } from "./coach.tsx";
-import { Journal, RecallButton, Queue } from "./review.tsx";
-import { CourseForm, Courses, CoursePanel, FileLink } from "./courses.tsx";
-import type { Course } from "./model.ts";
-import { Wizard, Academy, Availability } from "./editor.tsx";
+import { CalendarGrid, duration } from "./study/calendar.tsx";
+import { Preferences } from "./ui/settings.tsx";
+import { Modal } from "./ui/modal.tsx";
+import { Library } from "./library/library.tsx";
+import { Guide } from "./ui/guide.tsx";
+import { Calculator, Insights } from "./study/coach.tsx";
+import { Journal, RecallButton, Queue } from "./study/review.tsx";
+import {
+  CourseForm,
+  Courses,
+  CoursePanel,
+  FileLink,
+} from "./library/courses.tsx";
+import type { Course } from "./domain/model.ts";
+import { Wizard, Academy, Availability } from "./study/editor.tsx";
 import {
   color,
   distance,
   rangeLabel,
   rangeStart,
   backlog,
-  risk,
-} from "./study.ts";
-import { StudySession } from "./study-session.tsx";
-import { Focus, timerValue, studyKey, readTimer } from "./focus.tsx";
-import { warn } from "./messages.ts";
+  riskIndex,
+} from "./domain/study.ts";
+import { StudySession } from "./study/study-session.tsx";
+import { Focus, timerValue, studyKey, readTimer } from "./study/focus.tsx";
+import { warn } from "./ui/messages.ts";
 import {
+  useMemo,
   useState,
   useEffect,
   useLayoutEffect,
@@ -53,17 +59,17 @@ import {
   weekday,
   blank,
   clock,
-  done,
+  progressByGoal,
   sum,
   id,
   minutes,
   type State,
   type Goal,
   type Slot,
-} from "./model.ts";
-import { startupAccount, useAccount } from "./account.tsx";
-import { read, save, timerKey } from "./storage.ts";
-import { capacity, active, learned } from "./planner.ts";
+} from "./domain/model.ts";
+import { startupAccount, useAccount } from "./sync/account.tsx";
+import { read, save, timerKey } from "./data/storage.ts";
+import { capacity, active, learned } from "./domain/planner.ts";
 import {
   AreaForm,
   GoalForm,
@@ -71,13 +77,13 @@ import {
   eraseBatch,
   type Commit,
   days,
-} from "./forms.tsx";
-import { Progress, Proposal, record, undo } from "./plan.tsx";
+} from "./study/forms.tsx";
+import { Progress, Proposal, record, undo } from "./study/plan.tsx";
 
-import "./style.css";
-import "./summit.css";
-import { Valley, Ivy, Brackets } from "./valley.tsx";
-import { Mark, Passport, PixelBook } from "./journey.tsx";
+import "./styles/style.css";
+import "./styles/summit.css";
+import { Valley, Ivy, Brackets } from "./expedition/valley.tsx";
+import { Mark, Passport, PixelBook } from "./expedition/journey.tsx";
 import {
   Adventure,
   Character,
@@ -85,16 +91,16 @@ import {
   Inventory,
   Missions,
   type Panel,
-} from "./camp.tsx";
-import "./cumbre.css";
-import "./library.css";
-import "./world.css";
-import "./lodge.css";
-import "./atlas.css";
-import "./today.css";
-import { useSky } from "./daylight.ts";
-import { Relic, Pines } from "./world.tsx";
-import { trail, award } from "./trail.ts";
+} from "./expedition/camp.tsx";
+import "./styles/cumbre.css";
+import "./library/library.css";
+import "./styles/world.css";
+import "./styles/lodge.css";
+import "./styles/atlas.css";
+import "./styles/today.css";
+import { useSky } from "./expedition/daylight.ts";
+import { Relic, Pines } from "./expedition/world.tsx";
+import { trail, award } from "./expedition/trail.ts";
 
 const fmt = (d: string) =>
   new Date(d + "T12:00Z").toLocaleDateString("es-ES", {
@@ -131,6 +137,12 @@ function App({ data }: { data: State }) {
     [modal, show] = useState<{ title: string; content: ReactNode }>(),
     [note, notify] = useState("");
   const civilDay = today();
+  const counts = useMemo(() => progressByGoal(s), [s]);
+  const completed = (id: string) => counts.get(id) ?? 0;
+  const estimate = useMemo(
+    () => (view === 0 || view === 2 ? riskIndex(s, civilDay) : undefined),
+    [s, civilDay, view],
+  );
   useEffect(() => {
     if (view === 0) pick(civilDay);
   }, [civilDay, view]);
@@ -406,7 +418,7 @@ function App({ data }: { data: State }) {
   const daily = slots.filter((x) => x.date === date);
   const actual = log.filter((x) => x.date === date);
   const deadlines = goals
-    .filter((g) => g.due && active(s, g) && done(s, g.id) < g.total)
+    .filter((g) => g.due && active(s, g) && completed(g.id) < g.total)
     .sort((a, b) => a.due.localeCompare(b.due));
   const link = (g: Goal, x?: Slot) => (
     <>
@@ -486,7 +498,7 @@ function App({ data }: { data: State }) {
     );
   }
   function library(g: Goal) {
-    const q = done(s, g.id);
+    const q = completed(g.id);
     return (
       <article key={g.id} className="part">
         <div className="grow">
@@ -610,13 +622,21 @@ function App({ data }: { data: State }) {
         }
       />,
     );
-  const groups = Array.from(new Set(goals.map((g) => g.bundle || g.id)))
-    .map((k) => goals.filter((g) => (g.bundle || g.id) === k))
-    .sort((a, b) => (a[0]!.due || "9999").localeCompare(b[0]!.due || "9999"));
+  const grouped = new Map<string, Goal[]>();
+  if (view === 2)
+    for (const g of goals) {
+      const key = g.bundle || g.id;
+      const list = grouped.get(key) ?? [];
+      list.push(g);
+      grouped.set(key, list);
+    }
+  const groups = [...grouped.values()].sort((a, b) =>
+    (a[0]!.due || "9999").localeCompare(b[0]!.due || "9999"),
+  );
   const complete = (list: Goal[]) =>
-    list.every((g) => g.cancel || done(s, g.id) >= g.total);
+    list.every((g) => g.cancel || completed(g.id) >= g.total);
   function badge(g: Goal) {
-    const label = risk(s, [g]);
+    const label = estimate?.(g) ?? "Sin estimación";
     return (
       <span
         className={
@@ -643,7 +663,7 @@ function App({ data }: { data: State }) {
       ),
       credit = sum(
         list.filter((x) => !x.cancel),
-        (x) => minutes(x, done(s, x.id)),
+        (x) => minutes(x, completed(x.id)),
       );
     return (
       <section key={g.id}>
@@ -658,7 +678,11 @@ function App({ data }: { data: State }) {
               {g.subject || g.name}
             </h2>
           </div>
-          {complete(list) ? "Terminado" : badge(g)}
+          {complete(list)
+            ? "Terminado"
+            : badge(
+                list.find((x) => !x.cancel && completed(x.id) < x.total) ?? g,
+              )}
         </div>
         <b>
           {duration(credit)} de {duration(total)}
@@ -679,15 +703,12 @@ function App({ data }: { data: State }) {
   const conflict = daily.some((x, i) =>
     daily.slice(0, i).some((y) => y.h + y.m > x.h),
   );
+  const scheduled = new Map<string, number>();
+  for (const x of slots)
+    if (x.date >= civilDay) scheduled.set(x.g, (scheduled.get(x.g) ?? 0) + x.q);
   const unscheduled = goals.some(
     (g) =>
-      active(s, g) &&
-      done(s, g.id) +
-        sum(
-          slots.filter((x) => x.g === g.id && x.date >= today()),
-          (x) => x.q,
-        ) <
-        g.total,
+      active(s, g) && completed(g.id) + (scheduled.get(g.id) ?? 0) < g.total,
   );
   const [weekOpen, setWeekOpen] = useState(false);
   const first = daily[0];
