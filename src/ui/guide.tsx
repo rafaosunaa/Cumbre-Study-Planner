@@ -266,7 +266,7 @@ const lessons: Lesson[] = [
       "Los datos se guardan en este navegador. Antes de cambiar de equipo o borrar datos, entra en Configuración → Datos locales y pulsa Exportar copia JSON.",
       "Guarda el archivo en un lugar privado. Puede incluir apuntes y documentos. En el otro equipo, abre la app y elige Restaurar copia.",
       "Comprueba el resumen. Restaurar reemplaza la agenda activa y, si usas una cuenta sincronizada, el cambio también llegará a la nube.",
-      "En Configuración → Cuenta y sincronización puedes consultar el estado. Si Google está habilitado, entra y elige abrir la cuenta o copiar tu agenda de invitado en una cuenta nueva. La original queda en este navegador.",
+      "Inicia sesión con Google. Marca Mantener la sesión iniciada solo en tu propio dispositivo. Para salir, pulsa tu nombre en Hoy y elige Cerrar sesión. En Configuración → Cuenta y sincronización puedes comprobar el estado de tu agenda.",
       "Conecta Drive para los adjuntos. Si hay cambios en otro equipo, pulsa Actualizar desde la nube. Si has editado en ambos, elige qué versión conservar. En Datos locales puedes descargar la copia del último conflicto.",
     ],
   },

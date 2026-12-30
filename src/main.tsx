@@ -68,7 +68,7 @@ import {
   type Slot,
 } from "./domain/model.ts";
 import { startupAccount, useAccount } from "./sync/account.tsx";
-import { read, save, timerKey } from "./data/storage.ts";
+import { save, timerKey } from "./data/storage.ts";
 import { capacity, active, learned } from "./domain/planner.ts";
 import {
   AreaForm,
@@ -289,49 +289,15 @@ function App({ data }: { data: State }) {
     if (window.innerWidth <= 800) toggle(false);
   };
   const [profileOpen, setProfileOpen] = useState(false);
-  const [signingIn, setSigningIn] = useState(() => {
-    if (!account.loginForm || location.hash === "#guia") return false;
-    if (location.hash === "#acceso") return true;
-    try {
-      return localStorage.getItem("cumbre:guest") !== "yes";
-    } catch {
-      return true;
-    }
-  });
-  function enterGuest() {
-    try {
-      localStorage.setItem("cumbre:guest", "yes");
-    } catch {
-      /* Optional preference */
-    }
-    history.replaceState(null, "", location.pathname + location.search);
-    setSigningIn(false);
-    navigate(0);
-  }
   useEffect(() => {
-    const route = () =>
-      setSigningIn(location.hash === "#acceso" && !!account.loginForm);
-    window.addEventListener("hashchange", route);
-    return () => window.removeEventListener("hashchange", route);
-  }, [!!account.loginForm]);
-  useEffect(() => {
-    if (account.active) {
-      try {
-        localStorage.removeItem("cumbre:guest");
-      } catch {
-        /* Optional preference */
-      }
-    }
-    if (!signingIn && location.hash === "#acceso")
+    if (account.locked) {
+      document.title = "Iniciar sesión · Cumbre";
+      if (location.hash)
+        history.replaceState(null, "", location.pathname + location.search);
+    } else if (location.hash === "#acceso") {
       history.replaceState(null, "", location.pathname + location.search);
-    if (!signingIn) return;
-    const prev = document.title;
-    document.title = "Iniciar sesión · Cumbre";
-    window.scrollTo(0, 0);
-    return () => {
-      document.title = prev;
-    };
-  }, [signingIn, account.active]);
+    }
+  }, [account.locked]);
   function openAccount() {
     navigate(4);
     window.scrollTo(0, 0);
@@ -341,15 +307,6 @@ function App({ data }: { data: State }) {
         ?.focus({ preventScroll: true }),
     );
   }
-  const wasGuest = useRef(Boolean(account.loginForm));
-  useEffect(() => {
-    if (account.busy) return;
-    if (wasGuest.current && !account.loginForm) {
-      setSigningIn(false);
-      navigate(0);
-    }
-    wasGuest.current = Boolean(account.loginForm);
-  }, [Boolean(account.loginForm), account.busy]);
   function enter(c: Course) {
     navigate(2, c.area);
     chooseCourse(c.id);
@@ -761,7 +718,7 @@ function App({ data }: { data: State }) {
       screens[panel],
     );
   }
-  if (signingIn && account.loginForm)
+  if (account.locked)
     return (
       <div {...sky} className={"app access-page" + (dark ? " dark" : "")}>
         <Valley />
@@ -775,25 +732,38 @@ function App({ data }: { data: State }) {
             <Mark /> <BrandName />
           </div>
           <div className="access-panel">
-            <h1 id="access-title">Iniciar sesión</h1>
+            <h1 id="access-title">
+              {account.agendaChoices ? "Abrir mi agenda" : "Iniciar sesión"}
+            </h1>
             {account.loginForm}
+            {account.agendaChoices && (
+              <section className="guest-choice">
+                <p>
+                  Has iniciado sesión como <strong>{account.identity}</strong>.
+                </p>
+                {s.rev > 0 && (
+                  <p>
+                    Si tu cuenta es nueva, puedes copiar la agenda anterior de
+                    este navegador. La original se conserva.
+                  </p>
+                )}
+                {account.agendaChoices}
+                <p>
+                  Si tu agenda incluye archivos, conecta Drive antes de abrirla.
+                </p>
+                {account.driveButton}
+              </section>
+            )}
+            {account.logout}
             {account.notice && <p role="alert">{account.notice}</p>}
-            <button
-              className="guest-link"
-              disabled={account.busy}
-              onClick={enterGuest}
-            >
-              Seguir como invitado
-            </button>
           </div>
         </main>
       </div>
     );
-  const switchingAgenda = Boolean(account.agendaChoices && account.busy);
   const navigation = [0, 1, 2, 5, 3].map((i) => navButton(nav[i]!, i));
   return (
     <div {...sky} className={"app " + (dark ? "dark" : "")}>
-      <aside inert={switchingAgenda}>
+      <aside>
         <Brackets />
         <Ivy side="right" />
         <Ivy side="bottom right" />
@@ -833,16 +803,8 @@ function App({ data }: { data: State }) {
           <small>{account.status}</small>
         </footer>
       </aside>
-      <nav inert={switchingAgenda}>{navigation}</nav>
-      {switchingAgenda && (
-        <div role="status" className="agenda-switch">
-          Abriendo tu agenda…
-        </div>
-      )}
-      <main
-        className={view === 0 ? "today" : undefined}
-        inert={switchingAgenda}
-      >
+      <nav>{navigation}</nav>
+      <main className={view === 0 ? "today" : undefined}>
         <p
           key={view + "-" + s.rev}
           hidden
@@ -864,11 +826,7 @@ function App({ data }: { data: State }) {
                 className="account-link"
                 title={account.identity}
                 onClick={() =>
-                  account.loginForm
-                    ? (location.hash = "acceso")
-                    : account.active
-                      ? setProfileOpen(true)
-                      : openAccount()
+                  account.active ? setProfileOpen(true) : openAccount()
                 }
               >
                 <Relic index={6} />
@@ -915,18 +873,6 @@ function App({ data }: { data: State }) {
           </button>
         </header>
         {view === 0 && !s.hideTrail && <Adventure s={s} show={camp} />}
-        {view === 0 && account.agendaChoices && !account.busy && (
-          <section className="guest-choice">
-            <h2>Tu agenda de invitado</h2>
-            <p>
-              Has iniciado sesión como <strong>{account.identity}</strong>.
-              Sigues viendo la agenda de este navegador. Puedes abrir la de tu
-              cuenta o copiar la de invitado si tu cuenta es nueva.
-            </p>
-            {account.agendaChoices}
-            {account.notice && <p role="alert">{account.notice}</p>}
-          </section>
-        )}
         {account.active &&
           view !== 4 &&
           account.status === "Pendiente de sincronizar" && (
@@ -1532,7 +1478,6 @@ function failure(storage: boolean) {
 const root = createRoot(document.getElementById("root")!, {
   onUncaughtError: () => root.render(failure(false)),
 });
-read()
-  .then(startupAccount)
+startupAccount()
   .then((data) => root.render(<App data={data} />))
   .catch(() => root.render(failure(true)));

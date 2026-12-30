@@ -8,9 +8,11 @@ Cumbre convierte el temario y las fechas de examen en una agenda diaria de estud
 
 [Vista de escritorio](docs/desktop.png) · [Vista móvil](docs/mobile.png) · [Organización del código](docs/architecture.md)
 
-## Cuenta opcional
+## Acceso con Google
 
-Consulta [configuración, privacidad y recuperación](docs/cloud.md). Sin configuración de Firebase, Cumbre abre directamente la agenda de invitado en IndexedDB. El acceso a Google es opcional.
+Inicia sesión con Google para abrir tu agenda. En tu propio dispositivo puedes marcar **Mantener la sesión iniciada** para volver directamente a **Hoy** con tu cuenta. Sin marcarla, la sesión termina al cerrar la pestaña. Para salir, pulsa tu nombre y elige **Cerrar sesión**.
+
+Si usabas la agenda de invitado, puedes copiarla al crear una cuenta. Consulta [configuración, privacidad y recuperación](docs/cloud.md).
 
 ## Expedición
 
@@ -33,7 +35,7 @@ Cumbre conserva la dirección y el almacenamiento local de Study Planner. La pro
 3. Comprueba el reparto antes de aplicarlo. La duración del horizonte nunca acorta el cálculo de un plazo activo. Usa **Actualizar plan** para comparar la carga o elegir un área. Los bloques fijos se mantienen.
 4. En **Hoy**, inicia una sesión de estudio libre o elige una tarea. Usa el cronómetro, un arranque de 10 minutos o bloques de 25 o 50. Al terminar indica las unidades o la página alcanzada. Valora tu recuerdo para proponer repasos. Completar directamente deja el tiempo real sin medir.
 5. Usa **Hoy tengo menos tiempo** para limitar la jornada sin cambiar la semana. Al volver tras días sin abrir, revisa qué sesiones completaste. Deshacer inmediato recupera la instantánea anterior. Deshacer último plan solo modifica asignaciones.
-6. Ve a **Configuración** para exportar una copia con adjuntos y registros. En modo invitado los datos se guardan en este navegador. Cambiar de perfil o eliminar el almacenamiento requiere restaurar una copia. Para recibir avisos importa el ICS en un calendario y vuelve a exportar cuando cambie el plan.
+6. Ve a **Configuración** para exportar una copia con adjuntos y registros. Antes de cambiar de equipo, comprueba que la agenda esté sincronizada. Para recibir avisos importa el ICS en un calendario y vuelve a exportar cuando cambie el plan.
 
 En móvil usa el engranaje para abrir los ajustes. En escritorio están al pie del menú lateral. La demo opcional añade un área ficticia que se puede retirar desde Editar área → Mover a papelera.
 
@@ -49,7 +51,7 @@ PDF propone el número de páginas si la primera contiene texto. DOCX propone p�
 
 ## Desarrollo
 
-Node 24.12 o posterior y npm. Ejecuta `npm ci`, `npm run dev` y abre la dirección indicada con la ruta `/study-planner/`. Para producción, `npm run check` ejecuta reglas de calidad y accesibilidad, TypeScript, pruebas de Node y Vite. Instala Chromium con `npx playwright install --with-deps chromium --only-shell` y ejecuta `npm run e2e`. La prueba usa el build mediante Vite Preview en el puerto 4173.
+Node 24.12 o posterior y npm. Ejecuta `npm ci`, `npm run dev` y abre la dirección indicada con la ruta `/study-planner/`. Para producción, `npm run check` ejecuta reglas de calidad y accesibilidad, TypeScript, pruebas de Node y Vite. Instala Chromium con `npx playwright install --with-deps chromium --only-shell` y ejecuta `npm run e2e`. El puerto 4174 sirve la aplicación de producción y el 4173 sirve una compilación aislada para pruebas con datos ficticios.
 
 En un repositorio público, selecciona GitHub Actions en Settings → Pages. El flujo de main verifica Chromium, Firefox, WebKit y los emuladores de Firebase con Java 25. Publica únicamente dist. Para otro nombre ajusta BASE_PATH y la ruta de pruebas. El service worker almacena recursos estáticos. A partir de esta versión, pulsa Actualizar ahora cuando la nueva versión esté lista.
 
@@ -57,7 +59,7 @@ En un repositorio público, selecciona GitHub Actions en Settings → Pages. El 
 
 React, TypeScript, Vite e IndexedDB. [Motor](docs/planner.md) · [Esquema](docs/data-schema.md) · [Pruebas](docs/requirements.md) · [Pendientes](docs/backlog.md) · [Vista móvil](docs/mobile.png).
 
-Horas orientativas dentro de la jornada civil completa, sin descontar automáticamente el reloj actual. Ajusta la excepción del día cuando empieces tarde. Los bloqueos manuales pueden causar conflictos. Las dependencias se programan a partir del día siguiente. La sincronización requiere configurar Firebase. No hay OCR, corrección de test ni predicción de notas.
+Horas orientativas dentro de la jornada civil completa, sin descontar automáticamente el reloj actual. Ajusta la excepción del día cuando empieces tarde. Los bloqueos manuales pueden causar conflictos. Las dependencias se programan a partir del día siguiente. El acceso y la sincronización requieren configurar Firebase. No hay OCR, corrección de test ni predicción de notas.
 
 El proyecto no concede por ahora licencia de reutilización. Dependencias directas según sus paquetes: React, React DOM, Zod, Papa Parse y fflate (MIT), idb y lucide-react (ISC), PDF.js y Firebase (Apache-2.0). [Jersey 10](public/jersey-license.txt) se distribuye bajo SIL Open Font License 1.1.
 
@@ -80,7 +82,7 @@ Si una instalación antigua se queda en la portada, abre [la ruta de recuperaci�
 - **Registrar → Productividad** permite proponer un refuerzo del 100, 75, 50, 25 o 0 % del tiempo estimado para las unidades realizadas. El refuerzo es independiente de las unidades pendientes. Se muestra una vista previa antes de confirmar. La valoración de recuerdo sigue siendo independiente.
 - **Hoy → Revisar** permite confirmar el avance parcial de sesiones de días anteriores. No se asignan minutos reales desconocidos. **Progreso y carga** compara los registros y la previsión de la semana de lunes a domingo. La barra por asignatura pondera por tiempo estimado.
 
-Todo este procesamiento es local y usa reglas explícitas. La cuenta opcional sincroniza la agenda con Firebase. Los archivos solo se transfieren al conectar Drive y utilizar las funciones correspondientes.
+Todo este procesamiento es local y usa reglas explícitas. Tu cuenta sincroniza la agenda con Firebase. Los archivos solo se transfieren al conectar Drive y utilizar las funciones correspondientes.
 
 ## Guía integrada
 
@@ -88,7 +90,7 @@ Abre **Guía** desde el menú lateral o desde la barra inferior del móvil. Tamb
 
 ## Mi travesía
 
-En **Hoy**, pulsa el paisaje para consultar la semana, los niveles, el récord y seis sellos de estudio. Puedes ocultarlo en **Configuración → Preferencias**. El progreso se calcula con el historial local, sin cuenta ni clasificación pública.
+En **Hoy**, pulsa el paisaje para consultar la semana, los niveles, el récord y seis sellos de estudio. Puedes ocultarlo en **Configuración → Preferencias**. El progreso se calcula con el historial local, sin clasificación pública.
 
 El primer registro positivo o repaso del día da 10 XP. Cada minuto registrado aporta 1 XP hasta 120 minutos diarios. Cada ficha distinta repasada suma 5 XP hasta cinco fichas al día. Una ronda debe guardarse para que cuente. Cada 100 XP se alcanza otro nivel. Cada ruta tiene seis etapas. Corregir el historial recalcula la puntuación.
 

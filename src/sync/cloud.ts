@@ -109,7 +109,6 @@ export function automatic(value?: boolean) {
   if (value !== undefined) localStorage.setItem(key, value ? "on" : "off");
   return !!localStorage.getItem(key) && localStorage.getItem(key) !== "off";
 }
-export const ready = () => auth.authStateReady();
 export const user = () => auth.currentUser;
 function identity() {
   const who = user();
@@ -152,11 +151,7 @@ export async function login(remember: boolean, hasGuestData: boolean) {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
   const { user: u } = await signInWithPopup(auth, provider);
-  try {
-    localStorage.removeItem("cumbre:guest");
-  } catch {
-    /* Optional preference */
-  }
+  history.replaceState(null, "", location.pathname + location.search);
   if (await profileInfo(u.uid)) {
     location.reload();
     return;

@@ -30,22 +30,3 @@ test("La portada integra la cabecera y mantiene la agenda y el menú accesibles"
     });
   }
 });
-test("El acceso encaja en el móvil y respeta el movimiento reducido", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.setViewportSize({ width: 320, height: 680 });
-  await page.goto("./#acceso");
-  await page.locator(".app").waitFor();
-  if (!(await page.locator(".access-page").count())) {
-    await expect(page.locator("header .account-link")).toHaveText("Cuenta");
-    return;
-  }
-  await expect(page.locator(".valley canvas")).toBeVisible();
-  await expect(page.locator(".valley svg")).toHaveCSS("animation-name", "none");
-  await expect(page.locator(".login-form button")).toBeInViewport({ ratio: 1 });
-  await expect(page.locator(".guest-link")).toBeInViewport({ ratio: 1 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
-    320,
-  );
-});

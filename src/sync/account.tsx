@@ -5,29 +5,21 @@ import "./account.css";
 import { download } from "../data/imports.ts";
 import { ask } from "../ui/messages.ts";
 import { Cloud, CloudOff } from "lucide-react";
-import { profileInfo } from "../data/storage.ts";
+import { profileInfo, read } from "../data/storage.ts";
 import type { Choice } from "./cloud.ts";
 type CloudApi = typeof import("./cloud.ts");
-const enabled = !!(
-  import.meta.env.VITE_FIREBASE_PROJECT_ID &&
-  import.meta.env.VITE_FIREBASE_APP_ID &&
-  import.meta.env.VITE_FIREBASE_API_KEY
-);
+const localTest = import.meta.env.MODE === "test";
+const enabled =
+  !localTest &&
+  !!(
+    import.meta.env.VITE_FIREBASE_PROJECT_ID &&
+    import.meta.env.VITE_FIREBASE_APP_ID &&
+    import.meta.env.VITE_FIREBASE_API_KEY
+  );
 let api: CloudApi | undefined;
 let active = false;
 let unavailable = false;
-export async function startupAccount(guest: State) {
-  // Only an explicit guest preference may bypass account restoration.
-  try {
-    if (
-      enabled &&
-      localStorage.getItem("cumbre:guest") === "yes" &&
-      location.hash !== "#acceso"
-    )
-      return guest;
-  } catch {
-    /* Restore the account normally when preferences are unavailable. */
-  }
+export async function startupAccount() {
   if (enabled)
     try {
       api = await import("./cloud.ts");
@@ -39,7 +31,7 @@ export async function startupAccount(guest: State) {
     } catch {
       unavailable = true;
     }
-  return guest;
+  return read();
 }
 const local = "Solo en este navegador";
 export function useAccount(
@@ -58,36 +50,7 @@ export function useAccount(
   allowUpdate.current = idle;
   const latest = useRef(s);
   latest.current = s;
-  const [cloud, setCloud] = useState(api);
-  useEffect(() => {
-    if (!enabled || api || unavailable) return;
-    let cancelled = false;
-    void import("./cloud.ts")
-      .then(async (module) => {
-        await module.ready();
-        if (cancelled) return;
-        if (module.user()) {
-          try {
-            localStorage.removeItem("cumbre:guest");
-          } catch {
-            return;
-          }
-          location.reload();
-          return;
-        }
-        api = module;
-        setCloud(module);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          unavailable = true;
-          describe("No se pudo abrir la cuenta. Puedes seguir como invitado.");
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const cloud = api;
   const person = cloud?.user();
   const online = () => navigator.onLine;
   async function run(task: () => Promise<unknown>, sync = false) {
@@ -205,12 +168,22 @@ export function useAccount(
     return () => clearInterval(timer);
   }, [auto, connected, status, s, cloud]);
   const [remember, setRemember] = useState(false);
+  const locked = !localTest && !active;
   const loginForm =
-    enabled && !unavailable && !person ? (
+    locked && (!enabled || unavailable) ? (
+      <div className="login-form">
+        <p role="alert">
+          No se pudo comprobar tu sesión. Revisa la conexión y vuelve a
+          intentarlo. Tus datos siguen guardados.
+        </p>
+        <button className="primary" onClick={() => location.reload()}>
+          Reintentar
+        </button>
+      </div>
+    ) : enabled && !person ? (
       <div className="login-form">
         <p>
-          Usa tu cuenta de Google para entrar en Cumbre o crear una cuenta. Tu
-          agenda de invitado se conserva en este navegador.
+          Entra con Google para abrir tu agenda o crear tu cuenta de Cumbre.
         </p>
         <label>
           <input
@@ -294,22 +267,38 @@ export function useAccount(
       >
         Abrir cuenta o empezar de cero
       </button>
-      <button
-        disabled={busy}
-        onClick={() =>
-          run(async () => {
-            if (
-              await ask(
-                "¿Copiar esta agenda a tu cuenta? Incluye apuntes, historial, personaje y archivos. La copia de invitado se conserva.",
+      {s.rev > 0 && (
+        <button
+          disabled={busy}
+          onClick={() =>
+            run(async () => {
+              if (
+                await ask(
+                  "¿Copiar esta agenda a tu cuenta? Incluye apuntes, historial, personaje y archivos. La copia de invitado se conserva.",
+                )
               )
-            )
-              await cloud.join(s);
-          })
-        }
-      >
-        Copiar mi agenda de invitado
-      </button>
+                await cloud.join(s);
+            })
+          }
+        >
+          Copiar mi agenda de invitado
+        </button>
+      )}
     </div>
+  );
+  const driveButton = cloud && (
+    <button
+      disabled={busy}
+      onClick={() =>
+        run(async () => {
+          await cloud.authorize();
+          if (active) retry((x) => x + 1);
+          else describe("Drive conectado. Ya puedes abrir o copiar tu agenda.");
+        })
+      }
+    >
+      {cloud.connected() ? "Renovar permiso de Drive" : "Conectar Google Drive"}
+    </button>
   );
   const controls = (
     <section className="account">
@@ -447,23 +436,7 @@ export function useAccount(
                 aplicación. Puede ser necesario renovarlo.
               </p>
               <div className="actions">
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    run(async () => {
-                      await cloud.authorize();
-                      if (active) retry((x) => x + 1);
-                      else
-                        describe(
-                          "Drive conectado. Ya puedes abrir o copiar tu agenda.",
-                        );
-                    })
-                  }
-                >
-                  {cloud.connected()
-                    ? "Renovar permiso de Drive"
-                    : "Conectar Google Drive"}
-                </button>
+                {driveButton}
                 {active && cloud.connected() && (
                   <button
                     disabled={busy}
@@ -489,6 +462,8 @@ export function useAccount(
     </section>
   );
   return {
+    locked,
+    driveButton,
     controls,
     agendaChoices,
     logout,

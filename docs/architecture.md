@@ -6,7 +6,7 @@ La aplicación usa React, TypeScript y Vite. El punto de entrada `src/main.tsx` 
 | --- | --- |
 | [domain](../src/domain) | Modelo de datos, validación, reparto, carga, horarios y adaptación al progreso. El simulador recibe una fecha civil y trabaja sobre una copia. |
 | [data](../src/data) | IndexedDB, adjuntos, formatos de intercambio, importación de documentos y calendario ICS. |
-| [sync](../src/sync) | Cuenta opcional, Firebase, Drive y selector de documentos de Google. |
+| [sync](../src/sync) | Acceso obligatorio, Firebase, Drive y selector de documentos de Google. |
 | [study](../src/study) | Calendario, edición de objetivos, planificación, fichas, sesiones y temporizadores. |
 | [library](../src/library) | Asignaturas, exámenes, recursos, conciliación con Drive y lector de PDF. |
 | [expedition](../src/expedition) | Personaje, mapa, cielo, experiencia, equipo y rachas. |
@@ -17,7 +17,7 @@ La aplicación usa React, TypeScript y Vite. El punto de entrada `src/main.tsx` 
 
 1. La vista construye una propuesta. El [motor](planner.md) recibe las fechas civiles de Madrid, valida los datos y conserva los bloqueos.
 2. La confirmación comprueba la revisión en IndexedDB antes de escribir agenda y adjuntos. Otra pestaña con una revisión anterior debe recargar.
-3. Si hay cuenta, la [sincronización](cloud.md) compara la versión remota con el último envío confirmado. El invitado conserva su propio espacio.
+3. La [sincronización](cloud.md) compara la versión remota con el último envío confirmado. Las agendas de invitado anteriores se conservan aparte.
 4. El mapa y las estadísticas se derivan de los registros. La versión de la aplicación procede de `package.json` y se mantiene separada del [esquema de datos](data-schema.md).
 
 ## Comprobaciones al cambiar el código

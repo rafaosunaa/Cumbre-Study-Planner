@@ -346,11 +346,6 @@
   font-size: 15px;
   min-height: 44px;
 }
-.app .access-panel .guest-link {
-  min-height: 36px;
-  font-size: 14px;
-  margin-top: 8px;
-}
 @media (prefers-reduced-motion: no-preference) {
   .valley svg {
     animation: breeze 50s ease-in-out infinite alternate;

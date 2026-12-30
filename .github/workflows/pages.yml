@@ -31,7 +31,7 @@ jobs:
           VITE_FIREBASE_APP_ID: demo-app
           VITE_FIREBASE_API_KEY: demo-key
       - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: npm run e2e -- --browser ${{ matrix.browser }} --workers=1 --timeout=90000 tests/account.spec.mjs tests/local-files.spec.mjs tests/theme.spec.mjs
+      - run: npm run e2e -- --browser ${{ matrix.browser }} --workers=1 --timeout=90000 tests/access.spec.mjs tests/account.spec.mjs tests/local-files.spec.mjs tests/theme.spec.mjs
         env:
           PW_TEST_SCREENSHOT_NO_FONTS_READY: "1"
   verify:

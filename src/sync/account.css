@@ -117,11 +117,6 @@
   font: 400 36px/1 var(--pixel);
   letter-spacing: 0;
 }
-.access-panel .guest-link {
-  color: var(--blue);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 .app dialog:has(.profile-actions) {
   width: min(380px, 94vw);
 }
@@ -184,13 +179,9 @@
   color: var(--muted);
   line-height: 1.4;
 }
-.app .login-form button,
-.app .guest-link {
+.app .login-form button {
   width: 100%;
   min-height: 44px;
-}
-.app .guest-link {
-  margin-top: 8px;
 }
 .account-link span {
   white-space: nowrap;

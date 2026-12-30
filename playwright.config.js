@@ -8,23 +8,21 @@ export default {
   use: {
     trace: "on-first-retry",
     baseURL,
-    storageState: {
-      cookies: [],
-      origins: [
-        {
-          origin: new URL(baseURL).origin,
-          localStorage: [{ name: "cumbre:guest", value: "yes" }],
-        },
-      ],
-    },
   },
   webServer: process.env.SITE
     ? undefined
-    : {
-        reuseExistingServer: false,
-        command: "npm run preview",
-        url:
-          "http://127.0.0.1:4173" +
-          (process.env.BASE_PATH || "/study-planner/"),
-      },
+    : [
+        {
+          reuseExistingServer: false,
+          command: "vite preview --host 127.0.0.1 --port 4174 --strictPort",
+          url: baseURL.replace(":4173", ":4174"),
+        },
+        {
+          reuseExistingServer: false,
+          command:
+            "vite build --mode test --outDir .tools/test-app && vite preview --outDir .tools/test-app --host 127.0.0.1 --port 4173 --strictPort",
+          url: baseURL,
+          timeout: 120000,
+        },
+      ],
 };

@@ -43,9 +43,19 @@ async function device(first) {
   });
   await p.locator(".app").waitFor();
   if (first) {
-    await button(p, "Seguir como invitado");
-    await character(p, "Invitado");
-    await button(p, "Iniciar sesión");
+    await p.evaluate(async () => {
+      const store = await import("/study-planner/src/data/storage.ts");
+      const { initial } = await import("/study-planner/src/domain/model.ts");
+      const { starter } =
+        await import("/study-planner/src/expedition/expedition.ts");
+      await store.save(
+        { ...initial(), explorer: { ...starter, name: "Invitado" } },
+        0,
+      );
+      localStorage.setItem("cumbre:guest", "yes");
+    });
+    await p.reload();
+    await expect(p.locator(".access-page")).toBeVisible();
   }
   if (first) await p.getByLabel("Mantener la sesión iniciada").check();
   const popup = p.waitForEvent("popup");
@@ -62,10 +72,10 @@ async function device(first) {
   } else await g.locator("li").first().click();
   if (first) {
     await expect(p.locator(".guest-choice")).toBeVisible({ timeout: 15000 });
-    await expect(p.locator("main header h1")).toHaveText("Hoy");
+    await expect(p.locator(".camp")).toHaveCount(0);
     await expect(p.locator(".account")).toHaveCount(0);
     await button(p, "Copiar mi agenda de invitado");
-    await expect(p.locator("main[inert]")).toHaveCount(1);
+    await expect(p.locator("dialog[open]")).toBeVisible();
     await button(p, "Confirmar");
     await expect(p.locator("footer")).toContainText("Sincronizado", {
       timeout: 20000,
@@ -194,8 +204,19 @@ try {
     }),
   ).toBe(false);
   await a.reload();
-  await button(a, "Seguir como invitado");
-  await expect(a.locator(".player b")).toHaveText("Invitado");
+  await expect(a.locator(".access-page")).toBeVisible();
+  expect(
+    await a.evaluate(async () => {
+      const store = await import("/study-planner/src/data/storage.ts");
+      return (await store.read()).explorer?.name;
+    }),
+  ).toBe("Invitado");
+  await b.locator(".account-link").click();
+  await button(b, "Cerrar sesión");
+  await button(b, "Confirmar");
+  await expect(b.locator(".access-page")).toBeVisible({ timeout: 15000 });
+  await b.reload();
+  await expect(b.locator(".access-page")).toBeVisible();
   const result = await a.evaluate(async () => {
     const store = await import("/study-planner/src/data/storage.ts");
     const { initial } = await import("/study-planner/src/domain/model.ts");
