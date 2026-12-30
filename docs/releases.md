@@ -1,6 +1,6 @@
 # Cumbre 1.0.0-beta.1
 
-Primera versión pública etiquetada para pruebas. [Abrir Cumbre](https://rafaelosuna.dev/study-planner/) · [Guía de uso](https://rafaelosuna.dev/study-planner/#guia)
+Primera versión pública etiquetada para pruebas. [Abrir Cumbre](https://rafaelosuna.dev/Cumbre-Study-Planner/) · [Guía de uso](https://rafaelosuna.dev/Cumbre-Study-Planner/#guia)
 
 ## Qué puedes probar
 
@@ -24,4 +24,4 @@ Se conservan el dominio, el formato de copia JSON y los identificadores. Si ya u
 
 Esta beta sigue en evaluación. El indicador de carga es orientativo. La propuesta de planificación comprueba los huecos concretos. Los documentos que todavía no has abierto pueden requerir conexión y la agenda sincronizada admite hasta 950 000 bytes sin adjuntos.
 
-[Comunicar un fallo](https://github.com/rafaosunaa/study-planner/issues) indicando navegador, pasos y resultado esperado. Evita adjuntar tu agenda, correos o materiales personales.
+[Comunicar un fallo](https://github.com/rafaosunaa/Cumbre-Study-Planner/issues) indicando navegador, pasos y resultado esperado. Evita adjuntar tu agenda, correos o materiales personales.

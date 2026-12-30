@@ -38,16 +38,16 @@ async function device(first) {
     if (m.type() === "error") console.log(m.text().slice(0, 200));
   });
   p.on("pageerror", (e) => console.log(e.message));
-  await p.goto("http://127.0.0.1:5191/study-planner/", {
+  await p.goto("http://127.0.0.1:5191/Cumbre-Study-Planner/", {
     waitUntil: "domcontentloaded",
   });
   await p.locator(".app").waitFor();
   if (first) {
     await p.evaluate(async () => {
-      const store = await import("/study-planner/src/data/storage.ts");
-      const { initial } = await import("/study-planner/src/domain/model.ts");
+      const store = await import("/Cumbre-Study-Planner/src/data/storage.ts");
+      const { initial } = await import("/Cumbre-Study-Planner/src/domain/model.ts");
       const { starter } =
-        await import("/study-planner/src/expedition/expedition.ts");
+        await import("/Cumbre-Study-Planner/src/expedition/expedition.ts");
       await store.save(
         { ...initial(), explorer: { ...starter, name: "Invitado" } },
         0,
@@ -139,8 +139,8 @@ try {
     .poll(
       () =>
         b.evaluate(async () => {
-          const storage = await import("/study-planner/src/data/storage.ts");
-          const cloud = await import("/study-planner/src/sync/cloud.ts");
+          const storage = await import("/Cumbre-Study-Planner/src/data/storage.ts");
+          const cloud = await import("/Cumbre-Study-Planner/src/sync/cloud.ts");
           return (
             await storage.profile(cloud.user().uid)
           )?.state.materials.some((m) => m.name === "Tema compartido");
@@ -207,7 +207,7 @@ try {
   await expect(a.locator(".access-page")).toBeVisible();
   expect(
     await a.evaluate(async () => {
-      const store = await import("/study-planner/src/data/storage.ts");
+      const store = await import("/Cumbre-Study-Planner/src/data/storage.ts");
       return (await store.read()).explorer?.name;
     }),
   ).toBe("Invitado");
@@ -218,8 +218,8 @@ try {
   await b.reload();
   await expect(b.locator(".access-page")).toBeVisible();
   const result = await a.evaluate(async () => {
-    const store = await import("/study-planner/src/data/storage.ts");
-    const { initial } = await import("/study-planner/src/domain/model.ts");
+    const store = await import("/Cumbre-Study-Planner/src/data/storage.ts");
+    const { initial } = await import("/Cumbre-Study-Planner/src/domain/model.ts");
     const uid = "offline-test";
     const s = initial();
     const mark = { base: 1, ack: 0, links: {}, when: 1 };

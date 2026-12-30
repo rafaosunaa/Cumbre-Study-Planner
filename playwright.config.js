@@ -1,6 +1,6 @@
 const baseURL =
   process.env.SITE ||
-  "http://127.0.0.1:4173" + (process.env.BASE_PATH || "/study-planner/");
+  "http://127.0.0.1:4173" + (process.env.BASE_PATH || "/Cumbre-Study-Planner/");
 export default {
   retries: process.env.CI ? 1 : 0,
   testDir: "tests",

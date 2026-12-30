@@ -1,10 +1,10 @@
 # Cumbre · Study Planner
 
-**[Abrir Cumbre](https://rafaelosuna.dev/study-planner/) · [Guía](https://rafaelosuna.dev/study-planner/#guia) · [Beta 1 y novedades](https://github.com/rafaosunaa/study-planner/releases/tag/v1.0.0-beta.1)**
+**[Abrir Cumbre](https://rafaelosuna.dev/Cumbre-Study-Planner/) · [Guía](https://rafaelosuna.dev/Cumbre-Study-Planner/#guia) · [Beta 1 y novedades](https://github.com/rafaosunaa/Cumbre-Study-Planner/releases/tag/v1.0.0-beta.1)**
 
 Cumbre convierte el temario y las fechas de examen en una agenda diaria de estudio. Reparte las sesiones entre asignaturas según las horas que tienes libres. Al terminar, puedes registrar tu avance, crear una ficha de repaso y ver cómo sube tu personaje por la montaña.
 
-**Estado del proyecto** · `1.0.0-beta.1` es la primera versión etiquetada para pruebas públicas. Encontrarás el número de versión en Configuración. Consulta el [historial de cambios](docs/releases.md) y [comunica incidencias](https://github.com/rafaosunaa/study-planner/issues) con datos ficticios.
+**Estado del proyecto** · `1.0.0-beta.1` es la primera versión etiquetada para pruebas públicas. Encontrarás el número de versión en Configuración. Consulta el [historial de cambios](docs/releases.md) y [comunica incidencias](https://github.com/rafaosunaa/Cumbre-Study-Planner/issues) con datos ficticios.
 
 [Vista de escritorio](docs/desktop.png) · [Vista móvil](docs/mobile.png) · [Organización del código](docs/architecture.md)
 
@@ -51,7 +51,7 @@ PDF propone el número de páginas si la primera contiene texto. DOCX propone p�
 
 ## Desarrollo
 
-Node 24.12 o posterior y npm. Ejecuta `npm ci`, `npm run dev` y abre la dirección indicada con la ruta `/study-planner/`. Para producción, `npm run check` ejecuta reglas de calidad y accesibilidad, TypeScript, pruebas de Node y Vite. Instala Chromium con `npx playwright install --with-deps chromium --only-shell` y ejecuta `npm run e2e`. El puerto 4174 sirve la aplicación de producción y el 4173 sirve una compilación aislada para pruebas con datos ficticios.
+Node 24.12 o posterior y npm. Ejecuta `npm ci`, `npm run dev` y abre la dirección indicada con la ruta `/Cumbre-Study-Planner/`. Para producción, `npm run check` ejecuta reglas de calidad y accesibilidad, TypeScript, pruebas de Node y Vite. Instala Chromium con `npx playwright install --with-deps chromium --only-shell` y ejecuta `npm run e2e`. El puerto 4174 sirve la aplicación de producción y el 4173 sirve una compilación aislada para pruebas con datos ficticios.
 
 En un repositorio público, selecciona GitHub Actions en Settings → Pages. El flujo de main verifica Chromium, Firefox, WebKit y los emuladores de Firebase con Java 25. Publica únicamente dist. Para otro nombre ajusta BASE_PATH y la ruta de pruebas. El service worker almacena recursos estáticos. A partir de esta versión, pulsa Actualizar ahora cuando la nueva versión esté lista.
 
@@ -71,7 +71,7 @@ Desde **Hoy**, abre el PDF de la sesión en su primera página prevista. El cron
 
 ### Recuperar el inicio
 
-Si una instalación antigua se queda en la portada, abre [la ruta de recuperación](https://rafaelosuna.dev/study-planner/?recuperar=1) en el mismo perfil. Con conexión, esta ruta evita la portada antigua y solicita activar la actualización disponible. No borres los datos del sitio. Si la agenda local no responde tras 12 segundos, cierra las demás pestañas y comprueba los permisos de almacenamiento y JavaScript del sitio.
+Si una instalación antigua se queda en la portada, abre [la ruta de recuperación](https://rafaelosuna.dev/Cumbre-Study-Planner/?recuperar=1) en el mismo perfil. Con conexión, esta ruta evita la portada antigua y solicita activar la actualización disponible. No borres los datos del sitio. Si la agenda local no responde tras 12 segundos, cierra las demás pestañas y comprueba los permisos de almacenamiento y JavaScript del sitio.
 
 ## Planificar por temas y ajustar el estudio
 
@@ -86,7 +86,7 @@ Todo este procesamiento es local y usa reglas explícitas. Tu cuenta sincroniza 
 
 ## Guía integrada
 
-Abre **Guía** desde el menú lateral o desde la barra inferior del móvil. También puedes acceder mediante [el enlace directo](https://rafaelosuna.dev/study-planner/#guia). Los cuatro primeros pasos se calculan a partir del horario semanal, las asignaturas, los objetivos activos y las sesiones registradas. El buscador admite palabras sin tilde. Leer los tutoriales no modifica los datos de estudio.
+Abre **Guía** desde el menú lateral o desde la barra inferior del móvil. También puedes acceder mediante [el enlace directo](https://rafaelosuna.dev/Cumbre-Study-Planner/#guia). Los cuatro primeros pasos se calculan a partir del horario semanal, las asignaturas, los objetivos activos y las sesiones registradas. El buscador admite palabras sin tilde. Leer los tutoriales no modifica los datos de estudio.
 
 ## Mi travesía
 

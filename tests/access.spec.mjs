@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 test.use({
   baseURL:
     process.env.SITE ||
-    "http://127.0.0.1:4174" + (process.env.BASE_PATH || "/study-planner/"),
+    "http://127.0.0.1:4174" + (process.env.BASE_PATH || "/Cumbre-Study-Planner/"),
 });
 test("Acceso obligatorio incluso con una preferencia de invitado antigua", async ({
   page,

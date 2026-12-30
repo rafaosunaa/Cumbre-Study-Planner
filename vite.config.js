@@ -7,7 +7,7 @@ export default defineConfig({
       JSON.parse(readFileSync("package.json", "utf8")).version,
     ),
   },
-  base: process.env.BASE_PATH || "/study-planner/",
+  base: process.env.BASE_PATH || "/Cumbre-Study-Planner/",
   plugins: [
     {
       name: "offline",

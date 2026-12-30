@@ -159,7 +159,7 @@ export function Preferences({
         </p>
         <a
           href={
-            "https://github.com/rafaosunaa/study-planner/releases/tag/v" +
+            "https://github.com/rafaosunaa/Cumbre-Study-Planner/releases/tag/v" +
             import.meta.env.CUMBRE_VERSION
           }
           target="_blank"

@@ -52,12 +52,12 @@
     "node": ">=24.12.0"
   },
   "private": true,
-  "homepage": "https://rafaelosuna.dev/study-planner/",
+  "homepage": "https://rafaelosuna.dev/Cumbre-Study-Planner/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rafaosunaa/study-planner.git"
+    "url": "git+https://github.com/rafaosunaa/Cumbre-Study-Planner.git"
   },
   "bugs": {
-    "url": "https://github.com/rafaosunaa/study-planner/issues"
+    "url": "https://github.com/rafaosunaa/Cumbre-Study-Planner/issues"
   }
 }

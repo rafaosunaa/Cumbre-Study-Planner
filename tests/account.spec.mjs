@@ -74,7 +74,7 @@ test("la versión y el enlace de novedades coinciden con el paquete", async ({
   await expect(panel.locator("strong")).toHaveText(version);
   await expect(panel.getByRole("link")).toHaveAttribute(
     "href",
-    "https://github.com/rafaosunaa/study-planner/releases/tag/v" + version,
+    "https://github.com/rafaosunaa/Cumbre-Study-Planner/releases/tag/v" + version,
   );
   expect(errors).toEqual([]);
 });
