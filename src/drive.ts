@@ -20,7 +20,32 @@ export type DriveRow = {
 const fields =
   "id,name,parents,mimeType,size,sha256Checksum,appProperties,trashed,ownedByMe";
 const folderMime = "application/vnd.google-apps.folder";
-const safeName = (raw: string) => raw.replace(/[\\/]/g, "-").slice(0, 160);
+export const safeName = (raw: string) =>
+  raw.replace(/[\\/]/g, "-").slice(0, 160);
+export function fileType(name: string) {
+  const types: Record<string, string> = {
+    pdf: "application/pdf",
+    txt: "text/plain",
+    csv: "text/csv",
+    md: "text/markdown",
+    png: "image/png",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    webp: "image/webp",
+    gif: "image/gif",
+    json: "application/json",
+    ics: "text/calendar",
+    doc: "application/msword",
+    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    zip: "application/zip",
+    mp3: "audio/mpeg",
+    mp4: "video/mp4",
+  };
+  const ext = name.split(".").pop()!.toLowerCase();
+  return Object.hasOwn(types, ext) ? types[ext]! : "application/octet-stream";
+}
 export function library(token: () => string) {
   const folders = new Map<string, string>();
   async function request(url: string, options: RequestInit = {}) {
@@ -31,12 +56,14 @@ export function library(token: () => string) {
       );
     const headers = new Headers(options.headers);
     headers.set("Authorization", "Bearer " + key);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 90000);
     const r = await fetch(url, {
       ...options,
       headers,
       cache: "no-store",
-      signal: AbortSignal.timeout(90000),
-    });
+      signal: controller.signal,
+    }).finally(() => clearTimeout(timeout));
     if (!r.ok)
       throw new SyncIssue(
         r.status === 401
@@ -76,7 +103,7 @@ export function library(token: () => string) {
   ) {
     let parent = "root";
     for (const [level, raw] of ["Cumbre", ...path].entries()) {
-      const name = raw.replace(/[\\/]/g, "-").slice(0, 160);
+      const name = safeName(raw);
       const tag = keys[level - 1];
       const cache = JSON.stringify([parent, name, tag]);
       if (previous?.[level - 1] && previous[level - 1] !== raw)
@@ -169,7 +196,9 @@ export function library(token: () => string) {
     body: Blob,
     digest?: string,
     keys?: string[],
+    dailySlot?: string,
   ) {
+    name = safeName(name);
     const parent = await folder(path, keys);
     if (digest) {
       const existing = await find(
@@ -195,18 +224,33 @@ export function library(token: () => string) {
         if (sha256Checksum === digest) return match;
       }
     }
+    const previous = dailySlot
+      ? await find(
+          "'" +
+            parent +
+            "' in parents and 'me' in owners and appProperties has { key='cumbreDaily' and value='" +
+            dailySlot +
+            "' }",
+        )
+      : undefined;
     const r = await request(
-      "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,sha256Checksum",
+      "https://www.googleapis.com/upload/drive/v3/files" +
+        (previous ? "/" + encodeURIComponent(previous) : "") +
+        "?uploadType=resumable&fields=id,sha256Checksum",
       {
-        method: "POST",
+        method: previous ? "PATCH" : "POST",
         headers: {
           "Content-Type": "application/json",
           "X-Upload-Content-Type": body.type,
         },
         body: JSON.stringify({
-          parents: [parent],
+          parents: previous ? undefined : [parent],
           name,
-          appProperties: digest ? { cumbre: digest } : undefined,
+          appProperties: digest
+            ? { cumbre: digest }
+            : dailySlot
+              ? { cumbreDaily: dailySlot }
+              : undefined,
         }),
       },
     );
@@ -243,7 +287,8 @@ export function library(token: () => string) {
       chain.length !== 3 ||
       chain.some(
         (n, i) =>
-          n !== safeName(old.path?.[i] ?? "") && n !== safeName(item.path[i]),
+          n !== safeName(old.path?.[i] ?? "") &&
+          n !== safeName(item.path[i] ?? ""),
       )
     )
       throw new SyncIssue(
@@ -347,9 +392,7 @@ export function library(token: () => string) {
         path,
         name,
         new Blob([decodeBytes(data)], {
-          type: name.toLowerCase().endsWith(".pdf")
-            ? "application/pdf"
-            : "application/octet-stream",
+          type: fileType(name),
         }),
         digest,
         folderKeys,
@@ -370,11 +413,18 @@ export function library(token: () => string) {
     download,
     catalog,
     quota,
-    backup: (data: string) =>
+    backup: (data: string | Blob, day?: string) =>
       upload(
         ["Copias de seguridad"],
-        "Cumbre-" + new Date().toISOString().replaceAll(":", "-") + ".json",
-        new Blob([data], { type: "application/json" }),
+        day
+          ? "Cumbre-diaria-" + day + ".json"
+          : "Cumbre-" + new Date().toISOString().replaceAll(":", "-") + ".json",
+        data instanceof Blob
+          ? data
+          : new Blob([data], { type: "application/json" }),
+        undefined,
+        undefined,
+        day ? String(Math.floor(Date.parse(day) / 86400000) % 7) : undefined,
       ),
   };
 }

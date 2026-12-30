@@ -43,10 +43,15 @@ export const wallet = (h: Explorer, t: { coins: number }) =>
   );
 export function equip(
   h: Explorer,
-  id: Item,
+  id: Item | "beanie" | "leather" | "gold" | "none",
   t: { coins: number; level: number },
 ): Explorer {
-  const item = shop.find((x) => x.id === id)!;
+  if (id === "beanie") return { ...h, hat: id };
+  if (id === "leather") return { ...h, bag: id };
+  if (id === "gold") return { ...h, jacket: id };
+  if (id === "none") return { ...h, pet: id };
+  const item = shop.find((x) => x.id === id);
+  if (!item) throw Error("Artículo desconocido");
   const owned = h.owned.includes(id);
   if (!owned && (t.level < item.level || wallet(h, t) < item.price))
     throw Error("Faltan monedas o nivel");

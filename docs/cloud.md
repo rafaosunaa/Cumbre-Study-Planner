@@ -21,7 +21,7 @@ Para importar desde Drive, activa Google Picker API en el mismo proyecto. Crea u
 
 ## Qué se guarda
 
-En Configuración, el invitado conserva su agenda original en el navegador. Iniciar sesión no la sube automáticamente. Al crear una cuenta puedes comenzar de cero o copiar los datos. Si ya hay una agenda remota se impide reemplazarla al entrar. La cuenta conserva una copia local separada por UID incluso después de salir. No utilices equipos compartidos. Al borrar los datos del sitio se pierden los cambios pendientes y las copias locales. Exporta antes un JSON y guárdalo en privado.
+En Configuración, el invitado conserva su agenda original en el navegador. Iniciar sesión no la sube automáticamente. Al crear una cuenta puedes comenzar de cero o copiar los datos. Si ya hay una agenda remota se impide reemplazarla al entrar. Cerrar sesión conserva la copia local por defecto. En equipos compartidos elige «Cerrar sesión y borrar copia local» tras sincronizar y descargar cualquier copia de conflicto que necesites. La agenda de invitado se conserva. El token temporal de Drive se descarta al salir. Puedes retirar el permiso de Cumbre desde tu cuenta de Google. Al borrar los datos del sitio se pierden los cambios pendientes y las copias locales. Exporta antes un JSON y guárdalo en privado.
 
 Firestore almacena la agenda como un documento por usuario, con un límite preventivo de 950 000 bytes antes de los metadatos. Incluye notas, historial y referencias. El navegador calcula la progresión. Los archivos se guardan en la carpeta Cumbre de Drive con permiso por archivo. El acceso de Drive es temporal y se solicita aparte. Si falta un adjunto o un permiso, la agenda queda pendiente de sincronización hasta que se recupere. Los originales de Drive no se borran al quitar un recurso en la app.
 
@@ -39,3 +39,9 @@ IndexedDB conserva la agenda de invitado, cada perfil y su copia de conflicto ba
 La escritura de la agenda, los adjuntos modificados y la eliminación de los adjuntos retirados forman una sola transacción. Si falla, se mantiene la versión anterior. Al abrir la agenda se verifica la huella SHA-256 de cada archivo y se reconstruye su contenido en memoria. Consultar el estado de sincronización no requiere leer los registros binarios. Esta separación local no cambia el límite de tamaño del documento de Firestore.
 
 La prueba `tests/local-files.spec.mjs` comprueba la migración, la sustitución, el borrado y la recuperación tras un fallo de espacio simulado. Para probar dos navegadores con los emuladores, `tests/devices.mjs` admite una ruta opcional al ejecutable de un segundo navegador Chromium en `CUMBRE_SECOND_BROWSER`. Se usan perfiles temporales.
+
+## Copias y conflictos
+
+Las copias automáticas usan siete posiciones semanales. Cada día de la semana sustituye únicamente la copia automática que Cumbre etiquetó para ese día en la carpeta de seguridad. Las copias anteriores sin etiqueta y las copias manuales se conservan. Se mantiene el formato JSON completo, que incluye los adjuntos.
+
+Antes de enviar una actualización, Cumbre guarda la huella del envío y la versión local. Si el navegador se interrumpe, la siguiente sincronización compara la versión y el contenido remoto antes de confirmar el envío y sustituir la copia de conflicto. Las reglas requieren correo verificado y limitan la carga a 950 000 bytes UTF-8. El despliegue de Pages no publica las reglas de Firestore.

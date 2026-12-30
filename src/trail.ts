@@ -21,7 +21,7 @@ export function trail(s: State, day: string) {
   const xp = dates.reduce((total, d) => total + earned(d), 0);
   const level = 1 + Math.floor(xp / 100);
   const scheduled = s.week.some(
-    ([a, b], i) => b > a || s.extra[i].some(([a, b]) => b > a),
+    ([a, b], i) => b > a || s.extra[i]?.some(([a, b]) => b > a),
   );
   const required = (d: string) =>
     (!scheduled && !s.exceptions[d]) || ranges(s, d).length > 0;
@@ -65,7 +65,14 @@ export function trail(s: State, day: string) {
     minutes: days.get(day)?.minutes ?? 0,
     rest: !required(day),
     total: dates.length,
-    reviews: [...days.values()].reduce((n, d) => n + Math.min(5, d.reviews), 0),
+    reviews: s.log.reduce(
+      (n, l) => n + (l.card?.history.filter((h) => h.date <= day).length ?? 0),
+      0,
+    ),
+    scoredReviews: [...days.values()].reduce(
+      (n, d) => n + Math.min(5, d.reviews),
+      0,
+    ),
     longest: [...days.values()].reduce((max, d) => Math.max(max, d.minutes), 0),
   };
 }
@@ -90,7 +97,7 @@ export function award(before: State, after: State, day: string) {
       ? " · ¡Nivel " +
         b.level +
         "! " +
-        (to.done ? "Cima" : landmarks[to.route][to.index])
+        (to.done ? "Cima" : landmarks[to.route]?.[to.index])
       : b.active >= after.target && a.active < after.target
         ? " · ¡Meta semanal conseguida!"
         : "")

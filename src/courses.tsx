@@ -1,3 +1,4 @@
+import { parseHttpUrl } from "./model.ts";
 import { TopicPlan } from "./coach.tsx";
 import { ExamProgress } from "./review.tsx";
 import { Reader, countPages } from "./reader.tsx";
@@ -56,18 +57,22 @@ export function CourseForm({
     <Form
       label={c ? "Guardar cambios" : "Crear asignatura"}
       submit={async (v) => {
-        const name = v.name.trim();
+        const name = v.name?.trim();
         if (
           !name ||
           s.courses.some(
             (x) =>
-              x.area === (c?.area || v.area) &&
+              x.area === (c?.area || v.area || area) &&
               x.id !== c?.id &&
               x.name.toLowerCase() === name.toLowerCase(),
           )
         )
           throw Error("Escribe un nombre nuevo para esta área.");
-        const course = { id: c?.id ?? id(), area: c?.area || v.area, name };
+        const course = {
+          id: c?.id ?? id(),
+          area: c?.area || v.area || area,
+          name,
+        };
         if (
           (await commit(
             {
@@ -222,15 +227,9 @@ export function MaterialForm({
         try {
           if (edit || kind !== "Archivos") {
             if (!v.name?.trim()) throw Error("Indica un título.");
-            if (
-              kind === "Enlace" &&
-              (!/^https?:\/\//i.test(v.url) ||
-                !URL.canParse(v.url) ||
-                new URL(v.url).username ||
-                new URL(v.url).password)
-            )
+            if (kind === "Enlace" && !parseHttpUrl(v.url ?? ""))
               throw Error("Usa un enlace http o https sin credenciales.");
-            if (kind === "Texto" && !v.text.trim())
+            if (kind === "Texto" && !v.text?.trim())
               throw Error("Añade el contenido del temario.");
             rows = [
               {
@@ -284,7 +283,7 @@ export function MaterialForm({
             {
               ...s,
               materials: edit
-                ? s.materials.map((m) => (m === edit ? rows[0] : m))
+                ? s.materials.map((m) => (m === edit ? (rows[0] ?? m) : m))
                 : [...s.materials, ...fresh],
               exams: updated,
             },
@@ -436,14 +435,14 @@ function ExamForm({ s, commit, c, exam }: Inside & { exam?: Exam }) {
     <Form
       label={exam ? "Guardar cambios" : "Guardar examen"}
       submit={async (v) => {
-        if (!v.name.trim()) throw Error("Indica el nombre del examen.");
+        if (!v.name?.trim()) throw Error("Indica el nombre del examen.");
         const row = {
           id: exam?.id ?? id(),
           course: c.id,
           name: v.name.trim(),
-          date: v.date,
+          date: v.date ?? "",
           time: v.time || "",
-          place: v.place,
+          place: v.place ?? "",
           materials: chosen,
         };
         if (
@@ -641,10 +640,14 @@ function Prepare({ c, s, commit, exam }: Inside & { exam: Exam }) {
               (m) => {
                 const key = m?.id ?? "minutes";
                 const unit = v["unit" + key];
+                if (!unit) throw Error("Elige la unidad");
                 const firstPage =
-                  unit === "páginas" ? +v["from" + key] : undefined;
-                const total = +v[key] - (firstPage ?? 1) + 1;
-                if (total < 1 || (firstPage && m?.pages && +v[key] > m.pages))
+                  unit === "páginas" ? Number(v["from" + key]) : undefined;
+                const total = Number(v[key]) - (firstPage ?? 1) + 1;
+                if (
+                  total < 1 ||
+                  (firstPage && m?.pages && Number(v[key]) > m.pages)
+                )
                   throw Error("El rango de páginas no es válido.");
                 return {
                   ...blank(c.area),
@@ -655,12 +658,12 @@ function Prepare({ c, s, commit, exam }: Inside & { exam: Exam }) {
                   group: c.name,
                   kind: "Examen" as const,
                   due: exam.date,
-                  name: m?.name ?? v.topic.trim(),
+                  name: m?.name ?? v.topic?.trim() ?? "",
                   total,
                   firstPage,
                   unit,
                   auto: !!v["auto" + key],
-                  rate: unit === "minutos" ? 60 : +v["rate" + key],
+                  rate: unit === "minutos" ? 60 : Number(v["rate" + key]),
                 };
               },
             );

@@ -1,22 +1,25 @@
 export function warn(message: string) {
-  const host =
-    document.querySelector("dialog[open]") ?? document.querySelector("main")!;
-  host.querySelector(".feedback")?.remove();
-  const el = document.createElement("p");
-  el.className = "feedback warning";
-  el.setAttribute("role", "alert");
-  el.textContent = message;
-  host.prepend(el);
-  el.scrollIntoView({ block: "nearest" });
+  const dialogs = document.querySelectorAll("dialog[open]");
+  const host = (
+    dialogs[dialogs.length - 1] ?? document.querySelector("main")
+  )?.querySelector<HTMLElement>("[data-feedback]");
+  if (!host) return;
+  host.classList.add("feedback");
+  host.textContent = message;
+  host.hidden = false;
+  host.scrollIntoView({ block: "nearest" });
 }
 export function ask(text: string) {
   return new Promise<boolean>((resolve) => {
     const dialog = document.createElement("dialog");
+    const previous = document.activeElement;
     const p = document.createElement("p");
     p.textContent = text;
     dialog.append(p);
     for (const name of ["Cancelar", "Confirmar"]) {
       const b = document.createElement("button");
+      b.type = "button";
+      b.autofocus = name === "Cancelar";
       b.textContent = name;
       b.onclick = () => dialog.close(name);
       dialog.append(b);
@@ -24,8 +27,15 @@ export function ask(text: string) {
     dialog.onclose = () => {
       resolve(dialog.returnValue === "Confirmar");
       dialog.remove();
+      if (previous instanceof HTMLElement && previous.isConnected)
+        previous.focus();
     };
-    document.querySelector(".app")!.append(dialog);
+    document.body.append(dialog);
+    dialog.className = document
+      .querySelector(".app")
+      ?.classList.contains("dark")
+      ? "confirmation dark"
+      : "confirmation";
     dialog.showModal();
   });
 }

@@ -1,2 +1,2 @@
 # Decisiones
-React y CSS con controles nativos. IndexedDB guarda una instantánea versionada en una transacción de lectura y escritura. Un conflicto de versión requiere recargar. Vite genera rutas relativas. Las vistas filtran la misma colección sin mutarla. Sin backend.
+React y CSS con controles nativos. IndexedDB guarda una instantánea versionada en una transacción de lectura y escritura. Un conflicto de versión requiere recargar. Vite genera rutas relativas. Las vistas filtran la misma colección sin mutarla. La agenda funciona sin conexión. Una cuenta opcional usa Firebase Authentication y Firestore. Google Drive almacena archivos con permiso del usuario. Consulta [sincronización y recuperación](cloud.md).

@@ -380,14 +380,9 @@
   }
 }
 @media (max-width: 620px) {
-  .app .camp-menu button,
-  .app .camp-menu button:first-child:after {
+  .app .camp-menu button {
     font-size: clamp(13px, 4vw, 18px);
     letter-spacing: 0;
-  }
-  .app .camp-menu button:first-child {
-    font-size: 0;
-    gap: 0;
   }
   .app .camp-menu .relic {
     width: 20px;
@@ -403,4 +398,38 @@
     width: 14px;
     height: 14px;
   }
+}
+
+@media (max-width: 760px) {
+  .camp-menu .create-verb {
+    display: none;
+  }
+  .camp-menu .character-label {
+    text-transform: capitalize;
+  }
+}
+.app .camp-menu button:hover:not(.primary, .journey, .checked) {
+  color: #fff8e4;
+  background: #75402a;
+}
+.app.dark button.primary {
+  background: linear-gradient(#286c54, #174838);
+  color: #fffbe8;
+}
+.confirmation {
+  max-width: min(90vw, 30rem);
+  padding: 1.5rem;
+  color: #193e34;
+  background: #ffefcd;
+  border: 3px solid #795533;
+}
+.confirmation.dark {
+  background: #163b34;
+  color: #fff4d1;
+}
+.confirmation button {
+  margin: 0.5rem 0.5rem 0 0;
+}
+.confirmation::backdrop {
+  background: #061a18aa;
 }

@@ -35,6 +35,15 @@ const exam = z.object({
   place: z.string(),
   materials: z.array(key),
 });
+export function parseHttpUrl(value: string) {
+  if (!/^https?:\/\//i.test(value)) return false;
+  try {
+    const u = new URL(value);
+    return !u.username && !u.password;
+  } catch {
+    return false;
+  }
+}
 const material = z
   .object({
     id: key,
@@ -56,10 +65,7 @@ const material = z
   .refine(
     (m) =>
       m.url
-        ? /^https?:\/\//i.test(m.url) &&
-          URL.canParse(m.url) &&
-          !new URL(m.url).username &&
-          !new URL(m.url).password
+        ? parseHttpUrl(m.url)
         : !!((m.data && m.filename) || m.text?.trim()),
     "Revisa el enlace o el archivo.",
   );
@@ -82,16 +88,7 @@ export const goal = z.object({
   hour: num.max(1439),
   dep: key.or(z.literal("")),
   notes: z.string(),
-  url: z
-    .string()
-    .refine(
-      (s) =>
-        !s ||
-        (/^https?:\/\//i.test(s) &&
-          URL.canParse(s) &&
-          !new URL(s).username &&
-          !new URL(s).password),
-    ),
+  url: z.string().refine((s) => !s || parseHttpUrl(s)),
   file: z.string().optional(),
   filename: z.string().optional(),
   external: z.string().optional(),
@@ -291,9 +288,21 @@ export const done = (s: State, g: string) =>
     s.log.filter((l) => l.g === g),
     (l) => l.q,
   );
+// Snap only floating point noise near an integer. Long estimates are not single slots.
+export function nearInteger(value: number) {
+  const rounded = Math.round(value);
+  return Math.abs(value - rounded) <= 4 * Number.EPSILON * Math.abs(value)
+    ? rounded
+    : value;
+}
 export const minutes = (g: Goal, q: number) =>
-  Math.ceil((q * 60 * g.factor) / g.rate);
-export function validate(data: unknown) {
+  Math.ceil(nearInteger((q * 60 * g.factor) / g.rate));
+export function progressByGoal(s: State) {
+  const counts = new Map<string, number>();
+  for (const x of s.log) counts.set(x.g, (counts.get(x.g) ?? 0) + x.q);
+  return counts;
+}
+export function validate(data: unknown, legacy = false) {
   const s = schema.parse(data);
   for (const rows of [
     s.areas,
@@ -307,34 +316,42 @@ export function validate(data: unknown) {
   ])
     if (new Set(rows.map((r) => r.id)).size !== rows.length)
       throw Error("Identificador repetido");
+  const areas = new Set(s.areas.map((a) => a.id));
+  const courses = new Map(s.courses.map((c) => [c.id, c.area]));
+  const materials = new Map(s.materials.map((m) => [m.id, m.course]));
+  const exams = new Map(s.exams.map((e) => [e.id, e.course]));
+  const goals = new Map(s.goals.map((g) => [g.id, g]));
+  const counts = progressByGoal(s);
+  const checked = new Set<string>();
   for (const c of s.courses)
-    if (!s.areas.some((a) => a.id === c.area))
-      throw Error("Área de la asignatura inexistente");
+    if (!areas.has(c.area)) throw Error("Área de la asignatura inexistente");
   for (const x of [...s.materials, ...s.exams])
-    if (!s.courses.some((c) => c.id === x.course))
-      throw Error("Asignatura inexistente");
-  for (const x of s.exams)
-    if (
-      x.materials.some(
-        (k) => !s.materials.some((m) => m.course === x.course && m.id === k),
-      )
-    )
+    if (!courses.has(x.course)) throw Error("Asignatura inexistente");
+  for (const e of s.exams)
+    if (e.materials.some((k) => materials.get(k) !== e.course))
       throw Error("Material ajeno al examen");
   for (const g of s.goals) {
     if (
-      (g.courseId &&
-        !s.courses.some((c) => c.id === g.courseId && c.area === g.area)) ||
-      (g.examId &&
-        !s.exams.some((e) => e.id === g.examId && e.course === g.courseId)) ||
+      (g.courseId && courses.get(g.courseId) !== g.area) ||
+      (g.examId && (!g.courseId || exams.get(g.examId) !== g.courseId)) ||
       (g.materialId &&
-        !s.materials.some(
-          (m) => m.id === g.materialId && m.course === g.courseId,
-        ))
+        (!g.courseId || materials.get(g.materialId) !== g.courseId))
     )
       throw Error("Revisa la asignatura del objetivo.");
+    if (legacy) {
+      if (g.file && !g.filename?.trim()) g.filename = g.name + ".bin";
+      if (g.related && (!goals.has(g.related) || g.related === g.id))
+        g.related = undefined;
+    }
+    if (!legacy && g.rehearsal > 500)
+      throw Error("El repaso no puede exceder el 500 %.");
+    if (g.related && (!goals.has(g.related) || g.related === g.id))
+      throw Error("Objetivo relacionado inexistente");
+    if (g.file && !g.filename?.trim())
+      throw Error("Adjunto sin nombre en " + g.name);
     if (
-      !s.areas.some((a) => a.id === g.area) ||
-      done(s, g.id) > g.total ||
+      !areas.has(g.area) ||
+      (counts.get(g.id) ?? 0) > g.total ||
       (g.due && g.start > g.due) ||
       (g.fixed &&
         (g.fixed < g.start ||
@@ -344,17 +361,23 @@ export function validate(data: unknown) {
       throw Error("Revisa área, fechas, duración y progreso de " + g.name);
     const visited = new Set([g.id]);
     let dep = g.dep;
-    while (dep) {
-      const p = s.goals.find((x) => x.id === dep);
+    while (dep && !checked.has(dep)) {
+      const p = goals.get(dep);
       if (!p || visited.has(dep))
         throw Error("Dependencia circular o inexistente");
       visited.add(dep);
       dep = p.dep;
     }
+    for (const id of visited) checked.add(id);
   }
   for (const row of [...s.log, ...s.slots, ...s.history.flat()])
-    if (!s.goals.some((g) => g.id === row.g))
-      throw Error("Objetivo inexistente");
+    if (!goals.has(row.g)) throw Error("Objetivo inexistente");
+  if (!legacy)
+    for (const slot of [...s.slots, ...s.history.flat()])
+      if (slot.h + slot.m > 1440)
+        throw Error(
+          "Horario o cantidad incompatible en " + goals.get(slot.g)!.name,
+        );
   return s;
 }
 export const clock = (n: number) =>
@@ -368,8 +391,9 @@ export const parseTime = (s: string) =>
 export function validateBackup(input: unknown, day: string) {
   const s = validate(input);
   const goals = new Map(s.goals.map((g) => [g.id, g]));
+  const counts = progressByGoal(s);
   const remaining = new Map(
-    s.goals.map((g) => [g.id, g.total - done(s, g.id)]),
+    s.goals.map((g) => [g.id, g.total - (counts.get(g.id) ?? 0)]),
   );
   for (const slot of s.slots) {
     const g = goals.get(slot.g)!;

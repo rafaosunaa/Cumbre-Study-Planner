@@ -3,11 +3,28 @@ import { openDB } from "idb";
 import { initial, validate, type State } from "./model.ts";
 import type { Links } from "./transfer.ts";
 function connect() {
-  return openDB("study-planner", 1, {
+  const opening = openDB("study-planner", 1, {
     upgrade: (d) => d.createObjectStore("state"),
+    blocked() {
+      window.dispatchEvent(new Event("cumbre:blocked"));
+    },
+    blocking() {
+      if (db === opening) db = undefined;
+      void opening.then((d) => d.close());
+    },
+    terminated() {
+      if (db === opening) db = undefined;
+    },
+  }).catch((error) => {
+    if (db === opening) db = undefined;
+    throw error;
   });
+  return opening;
 }
-let db: ReturnType<typeof connect>;
+let db: ReturnType<typeof connect> | undefined;
+function getDB() {
+  return (db ??= connect());
+}
 let current = "current";
 export const timerKey = (id: string) =>
   (current === "current" ? "" : current + ":") + "focus-" + id;
@@ -18,14 +35,14 @@ export type SyncMark = {
   when: number;
 };
 export const profileKey = (uid: string) => "profile:" + uid;
-type Database = Awaited<typeof db>;
+type Database = Awaited<ReturnType<typeof connect>>;
 type WriteStore = ReturnType<typeof beginWrite>["store"];
 function beginWrite(database: Database) {
   return database.transaction("state", "readwrite");
 }
 // An exception thrown by JS between successful puts must also roll back the whole write.
 async function write<T>(task: (store: WriteStore) => Promise<T>) {
-  const tx = beginWrite(await db);
+  const tx = beginWrite(await getDB());
   try {
     const result = await task(tx.store);
     await tx.done;
@@ -41,8 +58,7 @@ async function write<T>(task: (store: WriteStore) => Promise<T>) {
   }
 }
 export async function read() {
-  db = connect();
-  const database = await db;
+  const database = await getDB();
   const tx = database.transaction("state");
   const raw = await tx.store.get("current");
   if (!raw) return initial();
@@ -55,7 +71,7 @@ export async function read() {
 }
 async function accountRecord(uid: string, hydrate = false) {
   const key = profileKey(uid);
-  const tx = (await db).transaction("state");
+  const tx = (await getDB()).transaction("state");
   const [data, mark] = await Promise.all([
     tx.store
       .get(key)
@@ -113,6 +129,7 @@ export async function checkpoint(
         recovery,
       );
     if (data) await persist(store, key, before, data);
+    await store.delete(staged(key, mark.base));
     await store.put({ ...mark, ack: next?.rev ?? rev }, key + ":sync");
     return next;
   });
@@ -123,7 +140,7 @@ export async function save(s: State, rev: number) {
   const data = await prepare(next);
   return write(async (store) => {
     const before = await store.get(key);
-    if ((before?.rev ?? 0) !== rev)
+    if ((!before && key !== "current") || (before?.rev ?? 0) !== rev)
       throw Error(
         "Otra pestaña ha cambiado los datos. Recarga antes de continuar.",
       );
@@ -131,16 +148,90 @@ export async function save(s: State, rev: number) {
     return next;
   });
 }
-export async function saveRecovery(uid: string, s: State) {
-  const key = profileKey(uid) + ":recovery";
-  const data = await prepare(s);
-  return write(async (store) =>
-    persist(store, key, await store.get(key), data),
-  );
+// Keep the last confirmed rescue copy until the server confirms the exact write.
+type Pending = { digest: string; mark: SyncMark; backup?: State };
+export async function stage(uid: string, pending: Pending) {
+  const key = profileKey(uid);
+  return write(async (store) => {
+    const current = await store.get(key);
+    const mark = await store.get(key + ":sync");
+    if (
+      current?.rev !== pending.mark.ack ||
+      !mark ||
+      mark.base >= pending.mark.base
+    )
+      throw Error("La agenda cambió en otra pestaña.");
+    await store.put(pending, [
+      "pending",
+      key,
+      pending.mark.base,
+      pending.digest,
+    ]);
+  });
+}
+const staged = (key: string, version = Number.MAX_SAFE_INTEGER) =>
+  IDBKeyRange.bound(["pending", key], ["pending", key, version, []]);
+export async function acknowledge(
+  uid: string,
+  version: number,
+  digest: () => Promise<string>,
+) {
+  const key = profileKey(uid);
+  const database = await getDB();
+  if (!(await database.count("state", staged(key, version)))) return;
+  const address = ["pending", key, version, await digest()];
+  const pending: Pending | undefined = await database.get("state", address);
+  const recovery = pending?.backup && (await prepare(pending.backup));
+  return write(async (store) => {
+    const current = await store.get(key + ":sync");
+    if (
+      pending &&
+      current &&
+      current.base < version &&
+      (await store.getKey(address))
+    ) {
+      if (recovery)
+        await persist(
+          store,
+          key + ":recovery",
+          await store.get(key + ":recovery"),
+          recovery,
+        );
+      await store.put(pending.mark, key + ":sync");
+    }
+    await store.delete(staged(key, version));
+  });
+}
+export async function clearProfile(uid: string) {
+  const key = profileKey(uid);
+  await write(async (store) => {
+    const mark = await store.get(key + ":sync");
+    const row = await store.get(key);
+    if (
+      row &&
+      (!mark || row.rev !== mark.ack || (await store.count(staged(key))))
+    )
+      throw Error("Sincroniza los cambios antes de borrar la copia local.");
+    for (const owner of [key, key + ":recovery"]) {
+      await store.delete(
+        IDBKeyRange.bound(["binary", owner], ["binary", owner, []]),
+      );
+      await store.delete(owner);
+    }
+    await store.delete(key + ":sync");
+  });
+  try {
+    for (const storage of [localStorage, sessionStorage])
+      for (const name of Object.keys(storage))
+        if (name.startsWith(key + ":focus-") || name === "cumbre-backup-" + uid)
+          storage.removeItem(name);
+  } catch {
+    /* Browser storage may be blocked. Continue signing out. */
+  }
 }
 export async function previous() {
   const key = current === "current" ? "before-v2" : current + ":recovery";
-  const tx = (await db).transaction("state");
+  const tx = (await getDB()).transaction("state");
   const value = await tx.store.get(key);
   if (value) return restore(tx.store, key, value);
 }

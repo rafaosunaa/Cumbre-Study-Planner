@@ -15,7 +15,7 @@ export function skyAt(now: Date) {
   const offset = hour - noon;
   const night = Math.abs(offset) > halfDay;
   const fraction = night
-    ? ((offset + 24 - halfDay) % 24) / (24 - halfDay)
+    ? ((offset + 24 - halfDay) % 24) / (24 - 2 * halfDay)
     : (offset + halfDay) / (2 * halfDay);
   const phase = night
     ? "noche"

@@ -31,6 +31,11 @@ export function schedule(text: string, base: Interval[][]) {
   const week = structuredClone(base);
   const clauses = plain(text)
     .replace(
+      /(\d(?:\s*h)?|descanso|libre)\s+(?:y\s+)?(?=(?:el\s+|los\s+|de\s+)?(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b)/g,
+      "$1;",
+    )
+    .replace(/\.(?=\s+|$)/g, ";")
+    .replace(
       /(lunes|martes|miercoles|jueves|viernes|sabados?|domingos?),\s*(?=lunes|martes|miercoles|jueves|viernes|sabados?|domingos?)/g,
       "$1 y ",
     )
@@ -50,26 +55,34 @@ export function schedule(text: string, base: Interval[][]) {
       ),
     ].map((m) => names.indexOf(m[0].replace(/^(sabado|domingo)s$/, "$1")));
     let selected = days;
-    if (/todos|cada dia/.test(line)) selected = [0, 1, 2, 3, 4, 5, 6];
+    if (/todos (?:los )?dias|cada dia/.test(line))
+      selected = [0, 1, 2, 3, 4, 5, 6];
     else if (/fin de semana|fin semana/.test(line)) selected = [5, 6];
     else if (/entre semana|laborables/.test(line)) selected = [0, 1, 2, 3, 4];
     else if (
       days.length === 2 &&
-      /(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\s*(a|hasta|-)\s*[a-z]/.test(
+      /\b(?:lunes|martes|miercoles|jueves|viernes|sabados?|domingos?)\s*(?:a|hasta|-)\s*(?:lunes|martes|miercoles|jueves|viernes|sabados?|domingos?)\b/.test(
         line,
       )
     ) {
       selected = Array.from(
-        { length: 1 + ((days[1] - days[0] + 7) % 7) },
-        (_, i) => (days[0] + i) % 7,
+        { length: 1 + ((days[1]! - days[0]! + 7) % 7) },
+        (_, i) => (days[0]! + i) % 7,
       );
     }
     const ranges: Interval[] = [];
-    const rest = /descans|libre|no estudio/.test(line);
+    if (
+      /\bno\b(?! estudio\b)/.test(line) ||
+      (/\btiempo libre\b/.test(line) && !/\btiempo libre\b.*\d/.test(line))
+    )
+      throw Error("Indica descanso o un horario explícito.");
+    const rest = /\b(?:descanso|descansar|libres?|no estudio)\b/.test(
+      line.replace(/tiempo libre/g, ""),
+    );
     const extra = line.replace(
       /(\d{1,2})(?:[:.](\d{2}))?\s*h?\s*(?:a|hasta|[-–])\s*(\d{1,2})(?:[:.](\d{2}))?\s*h?\b/g,
       (_, a, b = 0, c, d = 0) => {
-        if (+a > 23 || +c > 23 || +b > 59 || +d > 59)
+        if (+a > 23 || +c > 24 || (+c === 24 && +d !== 0) || +b > 59 || +d > 59)
           throw Error("Hora inválida en " + row);
         ranges.push([+a * 60 + +b, +c * 60 + +d]);
         return " ";
@@ -80,7 +93,7 @@ export function schedule(text: string, base: Interval[][]) {
       !selected.length ||
       /\d|excepto|menos|salvo/.test(extra) ||
       rest === !!ranges.length ||
-      ranges.some(([a, b], i) => a >= b || (i > 0 && a < ranges[i - 1][1]))
+      ranges.some(([a, b], i) => a >= b || (i > 0 && a < ranges[i - 1]![1]))
     )
       throw Error(
         "Revisa esta línea: " +
@@ -159,6 +172,13 @@ export function topics(
   base: number,
   review = 0,
 ) {
+  if (
+    !Number.isInteger(review) ||
+    review < 0 ||
+    review > 1440 ||
+    ![base, level, mastery].every((v) => Number.isFinite(v) && v > 0)
+  )
+    throw Error("Revisa la duración, el nivel y los minutos de repaso.");
   const lines = text
     .split(/\r?\n/)
     .map((t) => t.trim())
@@ -190,6 +210,8 @@ export function topics(
     const total = value
       ? +value
       : 5 * Math.ceil((base * level * mastery * (difficult ? 1.25 : 1)) / 5);
+    if (!Number.isSafeInteger(total) || total < 1 || total > 10000000)
+      throw Error("Estimación fuera de rango");
     goals.push({
       ...blank(c.area),
       courseId: c.id,

@@ -35,6 +35,7 @@ export function Modal({
           <X />
         </button>
       </div>
+      <p hidden data-feedback="" className="warning" role="alert" />
       <PanelBoundary>{children}</PanelBoundary>
     </dialog>
   );

@@ -769,3 +769,182 @@ test("una sesión ICS exportada conserva hora, duración y referencia", async ()
     "A,30,minutos,60,," + date + ",12:00,sesion@study-planner",
   );
 });
+
+import { skyAt } from "../src/daylight.ts";
+import { csv } from "../src/imports.ts";
+import { learned } from "../src/planner.ts";
+import { parseHttpUrl } from "../src/model.ts";
+import { fileType, safeName } from "../src/drive.ts";
+test("el redondeo conserva el último minuto sin ocupar el siguiente", () => {
+  for (const [cap, rate, total] of [
+    [225, 5.6, 21],
+    [450, 2.8, 21],
+    [450, 9.2, 69],
+    [500, 10.2, 85],
+    [225, 11.2, 42],
+  ]) {
+    const s = setup(total, cap);
+    s.goals[0].rate = rate;
+    const { proposed } = simulate(s, date, 1);
+    assert.equal(proposed[0].q, total);
+    assert.equal(proposed[0].m, cap);
+    assert.equal(proposed[0].h + proposed[0].m, 540 + cap);
+  }
+  const s = setup(556);
+  Object.assign(s.goals[0], { rate: 0.01, factor: 3 });
+  assert.equal(simulate(s, date, 1).proposed.length, 0);
+  assert.equal(minutes(s.goals[0], 556), 10008000);
+});
+test("el registro de hoy desbloquea las dependencias mañana", () => {
+  const s = setup(1);
+  const g = s.goals[0];
+  s.goals.push({ ...blank(g.area), name: "B", dep: g.id, total: 1 });
+  s.log.push({ id: "registro", g: g.id, q: 1, m: 1, date });
+  assert.equal(simulate(s, date, 2).proposed[0].date, add(date, 1));
+  s.log = [];
+  g.cancel = true;
+  assert.match(simulate(s, date, 2).warnings.join(" "), /Primero completa/);
+});
+test("el ritmo usa los cinco registros por fecha aunque se importen desordenados", () => {
+  const s = setup();
+  const g = s.goals[0];
+  s.log = [1, 2, 3, 4, 5, 0].map((i) => ({
+    date: add(date, i),
+    q: i + 1,
+    m: 60,
+    id: "r" + i,
+    g: g.id,
+  }));
+  assert.equal(learned(s, g), 4);
+});
+test("la luna completa el recorrido antes de amanecer", () => {
+  for (const month of [2, 5, 11]) {
+    const x = [];
+    for (let m = 0; m < 720; m++) {
+      const sky = skyAt(new Date(Date.UTC(2027, month, 21, 0, m)));
+      if (sky["data-sky"] === "noche") x.push(parseFloat(sky.style["--orb-x"]));
+    }
+    assert.ok(x.at(-1) > 67.8 && x.at(-1) <= 68);
+  }
+});
+test("franjas distintas, medianoche y rechazo de instrucciones ambiguas", () => {
+  const base = initial().week.map((w) => [w]);
+  const w = schedule(
+    "lunes 9-10 y martes 19-24:00. Miércoles y viernes 10-11",
+    base,
+  );
+  assert.deepEqual(w[0], [[540, 600]]);
+  assert.deepEqual(w[1], [[1140, 1440]]);
+  assert.deepEqual(w[3], base[3]);
+  for (const x of [
+    "lunes no descanso",
+    "martes tiempo libre",
+    "lunes 21-24:01",
+  ])
+    assert.throws(() => schedule(x, base));
+  for (const review of [-1, 0.5, NaN])
+    assert.throws(
+      () =>
+        topics(
+          initial(),
+          { name: "A" },
+          {},
+          undefined,
+          "Tema",
+          1,
+          1,
+          false,
+          false,
+          20,
+          review,
+        ),
+      /duración/,
+    );
+});
+test("CSV español, JSON nulo y calendario con texto escapado", async () => {
+  const area = initial().areas[0].id;
+  const [g] = csv("A;;;2,5;;;;", area);
+  assert.equal(g.rate, 2.5);
+  assert.equal(g.unit, "temas");
+  assert.equal(g.total, 1);
+  await assert.rejects(inspect(new File(["null"], "x.json")), /schema/);
+  const event =
+    "BEGIN:VEVENT\nSUMMARY:A\\, B\\; C\nDTSTART:20270101T120000\nDTEND:20270101T130000\nEND:VEVENT";
+  assert.equal(
+    csv(await inspect(new File([event], "x.ics")), area)[0].name,
+    "A, B; C",
+  );
+  await assert.rejects(
+    inspect(new File([event.replace("130000", "110000")], "x.ics")),
+  );
+});
+test("la agenda se valida antes de contactar con Drive", async () => {
+  const s = setup();
+  Object.assign(s.goals[0], { filename: "a.txt", file: btoa("contenido") });
+  const { payload } = await pack(s, {}, { put: async () => "file" });
+  const packet = JSON.parse(payload);
+  packet.agenda.goals[0].area = "invalid";
+  let calls = 0;
+  await assert.rejects(
+    unpack(JSON.stringify(packet), initial(), {
+      get: async () => {
+        calls++;
+        return "";
+      },
+    }),
+  );
+  assert.equal(calls, 0);
+  assert.equal(
+    fileType("Ejemplo.DOCX"),
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  );
+  assert.equal(safeName("a/b"), "a-b");
+  assert.equal(parseHttpUrl("https://usuario@example.org"), false);
+  assert.equal(parseHttpUrl("https://example.org"), true);
+});
+test("artículos iniciales sin coste y repaso real separado de los puntos", () => {
+  assert.throws(
+    () => equip(starter, "inventado", { coins: 100, level: 10 }),
+    /desconocido/,
+  );
+  const t = { coins: 50, level: 5 };
+  const h = equip(starter, "mint", t);
+  assert.equal(equip(h, "gold", t).jacket, "gold");
+  const s = setup();
+  s.log = Array.from({ length: 7 }, (_, i) => ({
+    id: "r" + i,
+    date,
+    m: 1,
+    q: 1,
+    g: s.goals[0].id,
+    card: { history: [{ date, grade: "Bien" }] },
+  }));
+  assert.equal(trail(s, date).reviews, 7);
+  assert.equal(trail(s, date).scoredReviews, 5);
+});
+
+import { backupBlob } from "../src/transfer.ts";
+test("la copia por partes conserva todos los datos y el formato JSON", async () => {
+  const s = setup();
+  s.goals[0].file = btoa("a".repeat(200000));
+  s.goals[0].filename = "test.txt";
+  const blob = backupBlob(s);
+  assert.equal(blob.type, "application/json");
+  assert.deepEqual(
+    JSON.parse(await blob.text()),
+    JSON.parse(JSON.stringify(s)),
+  );
+});
+test("la validación distingue los datos antiguos de las altas nuevas", () => {
+  const s = setup();
+  const g = s.goals[0];
+  g.file = btoa("antiguo");
+  assert.throws(() => validate(s), /Adjunto/);
+  assert.equal(validate(s, true).goals[0].file, g.file);
+  g.filename = "a.txt";
+  g.related = "missing";
+  assert.throws(() => validate(s), /relacionado/);
+  delete g.related;
+  g.rehearsal = 501;
+  assert.throws(() => validate(s), /500/);
+});

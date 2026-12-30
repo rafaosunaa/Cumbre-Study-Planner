@@ -1,6 +1,6 @@
 import type { IDBPObjectStore } from "idb";
 import { validate, type State } from "./model.ts";
-import { files, fingerprint } from "./transfer.ts";
+import { files, fingerprint, SyncIssue } from "./transfer.ts";
 import { decodeBytes, encodeBytes, checksum } from "./binary.ts";
 
 type Store<Mode extends "readonly" | "readwrite"> = IDBPObjectStore<
@@ -29,11 +29,7 @@ export async function prepare(s: State) {
       attachments[file.key] = await fingerprint(file.data);
     } catch (error) {
       // Preserve unreadable legacy bytes inline until their owner replaces them.
-      if (
-        error instanceof DOMException &&
-        error.name === "InvalidCharacterError"
-      )
-        continue;
+      if (error instanceof SyncIssue) continue;
       throw error;
     }
     contents.set(file.key, file.data);
@@ -75,7 +71,7 @@ export async function restore(
   key: string,
   value: Local,
 ): Promise<State> {
-  if (!separate(value)) return validate(value);
+  if (!separate(value)) return validate(value, true);
   const { agenda, attachments } = value;
   const refs = new Map<string, (data: string) => void>();
   for (const m of agenda.materials)
@@ -101,5 +97,5 @@ export async function restore(
       throw Error("El adjunto local está dañado.");
     set(encodeBytes(bytes));
   }
-  return validate(agenda);
+  return validate(agenda, true);
 }

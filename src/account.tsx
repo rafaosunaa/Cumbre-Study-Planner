@@ -53,6 +53,7 @@ export function useAccount(
   const [stamp, dated] = useState(0);
   const [tick, retry] = useState(0);
   const running = useRef(false);
+  const pendingNotice = useRef(false);
   const allowUpdate = useRef(false);
   allowUpdate.current = idle;
   const latest = useRef(s);
@@ -90,7 +91,10 @@ export function useAccount(
   const person = cloud?.user();
   const online = () => navigator.onLine;
   async function run(task: () => Promise<unknown>, sync = false) {
-    if (running.current) return;
+    if (running.current) {
+      if (sync) pendingNotice.current = true;
+      return;
+    }
     running.current = true;
     working(true);
     describe("");
@@ -109,7 +113,10 @@ export function useAccount(
     } finally {
       running.current = false;
       working(false);
-      if (latest.current.rev !== s.rev) retry((x) => x + 1);
+      if (latest.current.rev !== s.rev || pendingNotice.current) {
+        pendingNotice.current = false;
+        retry((x) => x + 1);
+      }
     }
   }
   function update(choice?: Choice) {
@@ -139,8 +146,15 @@ export function useAccount(
     const off = () => setStatus("Sin conexión · guardado local");
     const stop = cloud.watch(
       async (v) => {
-        const here = await profileInfo(person.uid);
-        if (here && here.mark.base !== v && !running.current) focus();
+        try {
+          const here = await profileInfo(person.uid);
+          if (here && here.mark.base !== v) {
+            if (running.current) pendingNotice.current = true;
+            else focus();
+          }
+        } catch {
+          setStatus("No se pudo leer el perfil local.");
+        }
       },
       () => setStatus("Revisar conexión"),
     );
@@ -236,21 +250,40 @@ export function useAccount(
       </div>
     ) : null;
   const logout = person && cloud && (
-    <button
-      disabled={busy}
-      onClick={() =>
-        run(async () => {
-          if (
-            await ask(
-              "¿Cerrar sesión y volver a la página de acceso? Los cambios pendientes se conservan en este navegador hasta que vuelvas a entrar.",
+    <>
+      <button
+        disabled={busy}
+        onClick={() =>
+          run(async () => {
+            if (
+              await ask(
+                "¿Cerrar sesión y volver a la página de acceso? Los cambios pendientes se conservan en este navegador hasta que vuelvas a entrar.",
+              )
             )
-          )
-            await cloud.logout();
-        })
-      }
-    >
-      Cerrar sesión
-    </button>
+              await cloud.logout();
+          })
+        }
+      >
+        Cerrar sesión
+      </button>
+      {active && (
+        <button
+          disabled={busy}
+          onClick={() =>
+            run(async () => {
+              if (
+                await ask(
+                  "¿Cerrar sesión y borrar de este navegador la agenda de tu cuenta, sus adjuntos y la copia del último conflicto? Tu agenda en la nube y la de invitado se conservan.",
+                )
+              )
+                await cloud.logout(true);
+            })
+          }
+        >
+          Cerrar sesión y borrar copia local
+        </button>
+      )}
+    </>
   );
   const agendaChoices = person && !active && cloud && !unavailable && (
     <div className="actions">
@@ -401,8 +434,9 @@ export function useAccount(
                   </label>
                   <small>
                     Se guarda una copia JSON completa al día con Cumbre abierta,
-                    la agenda sincronizada y Drive conectado. Las copias ocupan
-                    espacio hasta que las borres.
+                    la agenda sincronizada y Drive conectado. Se reutilizan
+                    siete archivos automáticos, uno por día de la semana. Las
+                    copias manuales y anteriores se conservan.
                   </small>
                   {backupMessage && <p>{backupMessage}</p>}
                 </>

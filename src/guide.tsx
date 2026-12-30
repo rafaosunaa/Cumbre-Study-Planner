@@ -333,12 +333,12 @@ export function Guide({ s, actions }: { s: State; actions: Actions }) {
     [group, filter] = useState("Todo");
   const hasCards = reviewCards(s).length > 0;
   const done = [
-    s.week.some(([a, b], i) => b > a || s.extra[i].some(([a, b]) => b > a)),
+    s.week.some(([a, b], i) => b > a || s.extra[i]?.some(([a, b]) => b > a)),
     s.courses.length > 0,
     s.goals.some((g) => !g.cancel),
     !!s.log.length,
   ];
-  const path = [lessons[0], lessons[1], lessons[6], lessons[9]];
+  const path = [lessons[0]!, lessons[1]!, lessons[6]!, lessons[9]!];
   const next = done.indexOf(false);
   const filtered = lessons.filter(
     (l) =>

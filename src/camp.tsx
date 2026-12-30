@@ -46,7 +46,14 @@ export function CampMenu({
         return (
           <button key={key} onClick={() => show(key)}>
             <Relic index={i + 6} />
-            {key === "Personaje" && newPlayer ? "Crear personaje" : key}
+            {key === "Personaje" && newPlayer ? (
+              <span>
+                <span className="create-verb">Crear </span>
+                <span className="character-label">personaje</span>
+              </span>
+            ) : (
+              key
+            )}
           </button>
         );
       })}
@@ -83,7 +90,7 @@ export function Adventure({ s, show }: { s: State; show: (v: Panel) => void }) {
   const locked = route > way.route;
   const name = mountains[route];
   const status = here
-    ? (way.done ? "Cima" : landmarks[route][way.index]) +
+    ? (way.done ? "Cima" : (landmarks[route] ?? [])[way.index]) +
       " · " +
       way.altitude +
       " m"
@@ -207,7 +214,7 @@ export function Adventure({ s, show }: { s: State; show: (v: Panel) => void }) {
                     {live.route + 1}/10 · {live.name}
                   </strong>
                   <span className="milestone">
-                    {live.done ? "Cima" : landmarks[live.route][live.index]} ·{" "}
+                    {live.done ? "Cima" : landmarks[live.route]?.[live.index]} ·{" "}
                     {live.altitude} m
                   </span>
                   <span className="gauge">
@@ -439,6 +446,23 @@ export function Inventory({ s, commit }: Props) {
           </small>
         </div>
       </div>
+      <details>
+        <summary>Equipo inicial</summary>
+        <div className="actions">
+          {(
+            [
+              ["beanie", "Gorro"],
+              ["leather", "Mochila"],
+              ["gold", "Chaqueta"],
+              ["none", "Sin mascota"],
+            ] as const
+          ).map(([id, label]) => (
+            <button type="button" key={id} onClick={() => set(equip(h, id, t))}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </details>
       <div className="shelf">
         {shop.map((item) => {
           const owned = h.owned.includes(item.id),
@@ -535,12 +559,12 @@ export function Expedition({ s }: { s: State }) {
       </div>
       <p role="status">
         {marker !== undefined
-          ? "Vista previa · " + landmarks[route][marker]
+          ? "Vista previa · " + (landmarks[route] ?? [])[marker]
           : here
             ? current.done
               ? "¡Cima conquistada!"
               : "Estás en " +
-                landmarks[route][current.index] +
+                (landmarks[route] ?? [])[current.index] +
                 " · " +
                 current.altitude +
                 " m"
@@ -554,7 +578,7 @@ export function Expedition({ s }: { s: State }) {
             : ""}
       </p>
       <div className="route-map">
-        {landmarks[route].map((name, i) => {
+        {(landmarks[route] ?? []).map((name, i) => {
           const goal = route * span + i * 100;
           return (
             <button

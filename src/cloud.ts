@@ -1,3 +1,4 @@
+import { checksum } from "./binary.ts";
 import { initializeApp } from "firebase/app";
 import {
   getAuth,
@@ -26,9 +27,18 @@ import {
   profile,
   activate,
   checkpoint,
-  saveRecovery,
+  acknowledge,
+  stage,
+  clearProfile,
 } from "./storage.ts";
-import { direction, pack, unpack, SyncIssue, priorPaths } from "./transfer.ts";
+import {
+  backupBlob,
+  direction,
+  pack,
+  unpack,
+  SyncIssue,
+  priorPaths,
+} from "./transfer.ts";
 import { library } from "./drive.ts";
 import { ask } from "./messages.ts";
 
@@ -58,11 +68,30 @@ export const drive = library(() => (connected() ? token : ""));
 export async function pickFiles() {
   if (!connected()) throw new SyncIssue("Vuelve a conectar Drive.");
   const { chooseFiles } = await import("./picker.ts");
-  return chooseFiles(token, app.options.appId!.split(":")[1]);
+  const project = app.options.appId?.split(":")[1];
+  if (!project) throw new SyncIssue("Falta la configuración de Drive.");
+  return chooseFiles(token, project);
 }
 export const links = async () =>
   (await profileInfo(identity().uid))?.mark.links ?? {};
+const inFlight = new Map<string, Promise<void>>();
 export async function daily(s: State) {
+  if (!connected()) return;
+  const uid = identity().uid;
+  const running = inFlight.get(uid);
+  if (running) return running;
+  const work = async () => {
+    if (connected() && user()?.uid === uid) await dailyBackup(s);
+  };
+  const task = Promise.resolve(
+    navigator.locks
+      ? navigator.locks.request("cumbre-backup-" + uid, work)
+      : work(),
+  ).finally(() => inFlight.delete(uid));
+  inFlight.set(uid, task);
+  return task;
+}
+async function dailyBackup(s: State) {
   const key = "cumbre-backup-" + identity().uid;
   if (
     !connected() ||
@@ -72,8 +101,8 @@ export async function daily(s: State) {
   )
     return;
   const day = today();
-  await drive.backup(JSON.stringify(s));
-  localStorage.setItem(key, day);
+  await drive.backup(backupBlob(s), day);
+  if (localStorage.getItem(key) !== "off") localStorage.setItem(key, day);
 }
 export function automatic(value?: boolean) {
   const key = "cumbre-backup-" + identity().uid;
@@ -95,12 +124,25 @@ export async function resume() {
   const uid = user()?.uid;
   if (!uid) return;
   const existing = await profile(uid);
-  if (!existing) return;
+  if (!existing) {
+    // A reload between Google login and choosing a guest import must keep that choice explicit.
+    const remote = (await getDocFromServer(ref(uid))).data();
+    if (!remote) return;
+    const packet = JSON.parse(remote.payload);
+    if (Object.keys(packet.links ?? {}).length) return;
+    const { state, links } = await unpack(remote.payload, initial(), drive);
+    await checkpoint(
+      uid,
+      -1,
+      { base: remote.version, ack: 0, links, when: Date.now() },
+      state,
+    );
+  }
   activate(uid);
   onAuthStateChanged(auth, (u) => {
     if (u?.uid !== uid) location.reload();
   });
-  return existing.state;
+  return existing?.state ?? (await profile(uid))?.state;
 }
 export async function login(remember: boolean, hasGuestData: boolean) {
   await setPersistence(
@@ -121,7 +163,19 @@ export async function login(remember: boolean, hasGuestData: boolean) {
   }
   await join(undefined, hasGuestData);
 }
-export async function logout() {
+export async function logout(erase = false) {
+  if (erase) {
+    try {
+      await clearProfile(identity().uid);
+    } catch {
+      throw new SyncIssue(
+        "No se pudo borrar la copia. Sincroniza antes todos los cambios.",
+      );
+    }
+  }
+  drive.clear();
+  expires = 0;
+  owner = "";
   token = "";
   history.replaceState(
     null,
@@ -145,7 +199,7 @@ export async function authorize() {
 }
 export function backup(s: State) {
   identity();
-  return drive.backup(JSON.stringify(s));
+  return drive.backup(backupBlob(s));
 }
 export function watch(change: (version: number) => void, error: () => void) {
   return onSnapshot(
@@ -203,7 +257,7 @@ export async function join(guest?: State, offerImport = false) {
 export type Choice = "local" | "remote" | "refresh";
 export async function exchange(s: State, choice?: Choice, safe = () => false) {
   const { uid } = identity();
-  const here = await profileInfo(uid);
+  let here = await profileInfo(uid);
   if (!here || here.rev !== s.rev)
     throw new SyncIssue(
       "Otra pestaña ha cambiado la agenda. Recarga para continuar.",
@@ -213,6 +267,14 @@ export async function exchange(s: State, choice?: Choice, safe = () => false) {
     throw new SyncIssue(
       "La agenda de la nube no está disponible. Conserva tu copia local.",
     );
+  if (remote.version > here.mark.base) {
+    await acknowledge(uid, remote.version, () =>
+      checksum(new TextEncoder().encode(remote.payload)),
+    );
+    here = await profileInfo(uid);
+    if (!here || here.rev !== s.rev)
+      throw new SyncIssue("Recarga la agenda antes de sincronizar.");
+  }
   const action = direction(here.mark, s.rev, remote.version);
   if (action === "equal") return { version: remote.version };
   if (action === "conflict" && choice !== "local" && choice !== "remote")
@@ -221,9 +283,11 @@ export async function exchange(s: State, choice?: Choice, safe = () => false) {
     throw new SyncIssue(
       "Hay una versión nueva. Pulsa Actualizar desde la nube.",
     );
+  let incoming: Awaited<ReturnType<typeof unpack>> | undefined;
   let safeguard: State | undefined;
   if (action === "conflict") {
-    const other = (await unpack(remote.payload, s, drive)).state;
+    incoming = await unpack(remote.payload, s, drive);
+    const other = incoming.state;
     const summary = (v: State) =>
       v.goals.length + " objetivos y " + v.log.length + " registros";
     if (
@@ -241,7 +305,8 @@ export async function exchange(s: State, choice?: Choice, safe = () => false) {
     safeguard = choice === "local" ? other : s;
   }
   if (action === "receive" || (action === "conflict" && choice === "remote")) {
-    const { state, links } = await unpack(remote.payload, s, drive);
+    const { state, links } =
+      incoming ?? (await unpack(remote.payload, s, drive));
     if (!choice && !safe())
       throw new SyncIssue(
         "Hay una versión nueva. Actualiza la agenda al terminar de editar.",
@@ -260,13 +325,13 @@ export async function exchange(s: State, choice?: Choice, safe = () => false) {
     priorPaths(remote.payload, here.mark.links),
     drive,
   );
-  if (safeguard) await saveRecovery(uid, safeguard);
-  await push(uid, remote.version, payload);
-  await checkpoint(uid, s.rev, {
-    base: remote.version + 1,
-    ack: s.rev,
-    links,
-    when: Date.now(),
+  const digest = await checksum(new TextEncoder().encode(payload));
+  await stage(uid, {
+    digest,
+    mark: { base: remote.version + 1, ack: s.rev, links, when: Date.now() },
+    backup: safeguard,
   });
+  await push(uid, remote.version, payload);
+  await acknowledge(uid, remote.version + 1, async () => digest);
   return { version: remote.version + 1 };
 }

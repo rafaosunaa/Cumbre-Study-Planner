@@ -174,7 +174,20 @@ function Move({
                 : undefined;
             }
             await commit(
-              relocate(s, updated, to, category),
+              relocate(
+                s,
+                m,
+                to,
+                category,
+                row
+                  ? {
+                      name: updated.name,
+                      filename: updated.filename,
+                      data: updated.data,
+                      pages: updated.pages,
+                    }
+                  : {},
+              ),
               row ? "Cambios de Drive aplicados" : "Material movido",
             );
           } catch (e) {
@@ -267,7 +280,7 @@ export function Library({
         s={s}
         commit={commit}
         files={files}
-        course={to || (courses.length === 1 ? courses[0].id : "")}
+        course={to || (courses.length === 1 ? courses[0]!.id : "")}
         category={kind}
       />,
     );
@@ -338,8 +351,8 @@ export function Library({
   const missing = inventory
     ? Object.entries(refs).filter(
         ([key, ref]) =>
-          key.startsWith("m-") &&
-          items.some((m) => "m-" + m.id === key) &&
+          (items.some((m) => "m-" + m.id === key) ||
+            s.goals.some((g) => "g-" + g.id === key && g.file)) &&
           !inventory.entries.some((e) => e.id === ref.id),
       )
     : [];
@@ -541,8 +554,10 @@ export function Library({
           ))}
           {missing.map(([key]) => (
             <p key={key}>
-              {items.find((m) => "m-" + m.id === key)?.name} · Se conserva la
-              copia local. Comprueba los permisos y la papelera.
+              {items.find((m) => "m-" + m.id === key)?.name ??
+                s.goals.find((g) => "g-" + g.id === key)?.name}{" "}
+              · Se conserva la copia local. Comprueba los permisos y la
+              papelera.
             </p>
           ))}
         </details>
@@ -676,7 +691,7 @@ export function Library({
                   <a
                     href={
                       "https://drive.google.com/open?id=" +
-                      encodeURIComponent(refs["m-" + m.id].id)
+                      encodeURIComponent(refs["m-" + m.id]!.id)
                     }
                     target="_blank"
                     rel="noreferrer"

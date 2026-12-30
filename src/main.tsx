@@ -612,7 +612,7 @@ function App({ data }: { data: State }) {
     );
   const groups = Array.from(new Set(goals.map((g) => g.bundle || g.id)))
     .map((k) => goals.filter((g) => (g.bundle || g.id) === k))
-    .sort((a, b) => (a[0].due || "9999").localeCompare(b[0].due || "9999"));
+    .sort((a, b) => (a[0]!.due || "9999").localeCompare(b[0]!.due || "9999"));
   const complete = (list: Goal[]) =>
     list.every((g) => g.cancel || done(s, g.id) >= g.total);
   function badge(g: Goal) {
@@ -635,6 +635,7 @@ function App({ data }: { data: State }) {
     );
   }
   function card(list: Goal[]) {
+    if (!list[0]) return null;
     const g = list[0],
       total = sum(
         list.filter((x) => !x.cancel),
@@ -768,7 +769,7 @@ function App({ data }: { data: State }) {
       </div>
     );
   const switchingAgenda = Boolean(account.agendaChoices && account.busy);
-  const navigation = [0, 1, 2, 5, 3].map((i) => navButton(nav[i], i));
+  const navigation = [0, 1, 2, 5, 3].map((i) => navButton(nav[i]!, i));
   return (
     <div {...sky} className={"app " + (dark ? "dark" : "")}>
       <aside inert={switchingAgenda}>
@@ -807,7 +808,7 @@ function App({ data }: { data: State }) {
           ))}
         <Pines />
         <footer>
-          {navButton(nav[4], 4)}
+          {navButton(nav[4]!, 4)}
           <small>{account.status}</small>
         </footer>
       </aside>
@@ -821,6 +822,13 @@ function App({ data }: { data: State }) {
         className={view === 0 ? "today" : undefined}
         inert={switchingAgenda}
       >
+        <p
+          key={view + "-" + s.rev}
+          hidden
+          data-feedback=""
+          className="warning"
+          role="alert"
+        />
         <header>
           <h1>{course ? "Asignatura" : nav[view]}</h1>
           {view === 0 && (
@@ -1231,10 +1239,10 @@ function App({ data }: { data: State }) {
                   <summary>Sesiones de hoy ({daily.length})</summary>
                   {daily.map((x, i) => (
                     <div key={x.id}>
-                      {i > 0 && x.h > daily[i - 1].h + daily[i - 1].m && (
+                      {i > 0 && x.h > daily[i - 1]!.h + daily[i - 1]!.m && (
                         <small>
                           Descanso ·{" "}
-                          {duration(x.h - daily[i - 1].h - daily[i - 1].m)}
+                          {duration(x.h - daily[i - 1]!.h - daily[i - 1]!.m)}
                         </small>
                       )}
                       {item(x)}

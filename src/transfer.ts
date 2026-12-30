@@ -39,19 +39,22 @@ export type Library = {
 };
 export function files(s: State) {
   const items: FileEntry[] = [];
+  const courses = new Map(s.courses.map((c) => [c.id, c]));
+  const areas = new Map(s.areas.map((a) => [a.id, a.name]));
   function path(area: string, course?: string) {
-    const a = s.areas.find((x) => x.id === area)?.name ?? "Otros";
-    const c = s.courses.find((x) => x.id === course)?.name ?? "Objetivos";
+    const a = areas.get(area) ?? "Otros";
+    const c = course ? (courses.get(course)?.name ?? "Objetivos") : "Objetivos";
     return [a, c];
   }
   for (const m of s.materials)
     if (m.data) {
-      const course = s.courses.find((c) => c.id === m.course)!;
+      const course = courses.get(m.course);
+      if (!course) throw new SyncIssue("Falta la asignatura del archivo.");
       items.push({
         key: "m-" + m.id,
         folderKeys: ["a-" + course.area, "c-" + course.id],
         path: [...path(course.area, m.course), m.category],
-        name: m.filename!,
+        name: m.filename || m.name,
         data: m.data,
       });
     }
@@ -72,7 +75,13 @@ let retained = 0;
 export async function fingerprint(data: string) {
   const match = digests.get(data);
   if (match) return match;
-  const digest = await checksum(decodeBytes(data));
+  let bytes;
+  try {
+    bytes = decodeBytes(data);
+  } catch {
+    throw new SyncIssue("El adjunto no tiene un formato válido.");
+  }
+  const digest = await checksum(bytes);
   if (data.length <= 28_000_000 && !digests.has(data)) {
     while (retained + data.length > 28_000_000 || digests.size >= 32) {
       const oldest = digests.keys().next().value!;
@@ -191,13 +200,20 @@ export async function unpack(payload: string, local: State, drive: Library) {
       }),
     );
   }
+  const rows = new Map([
+    ...agenda.materials.map((m) => ["m-" + m.id, m] as const),
+    ...agenda.goals.map((g) => ["g-" + g.id, g] as const),
+  ]);
+  for (const key of Object.keys(links)) {
+    const row = rows.get(key);
+    if (!row) throw new SyncIssue("Falta la referencia de un adjunto.");
+    row[key.startsWith("m-") ? "data" : "file"] = "AA==";
+  }
+  validate(agenda);
   const cached = new Map(files(local).map((x) => [x.key, x.data]));
   for (const [key, ref] of Object.entries(links)) {
     const material = key.startsWith("m-");
-    const row = (material ? agenda.materials : agenda.goals).find(
-      (x) => x.id === key.slice(2),
-    );
-    if (!row) throw new SyncIssue("Falta la referencia de un adjunto.");
+    const row = rows.get(key)!;
     let data = cached.get(key);
     if (!data || (await fingerprint(data)) !== ref.digest) {
       data = await drive.get(ref.id);
@@ -221,4 +237,23 @@ export function direction(
       "La versión remota ha retrocedido. Conserva tu copia local.",
     );
   return local.ack === rev ? "receive" : "conflict";
+}
+
+// Keep complete JSON compatibility without allocating one string for the entire library.
+export function backupBlob(s: State) {
+  const { materials, goals, ...rest } = s;
+  const parts: BlobPart[] = [JSON.stringify(rest).slice(0, -1)];
+  for (const [name, rows] of [
+    ["materials", materials],
+    ["goals", goals],
+  ] as const) {
+    parts.push(",", JSON.stringify(name), ":[");
+    rows.forEach((row, i) => {
+      if (i) parts.push(",");
+      parts.push(new Blob([JSON.stringify(row)]));
+    });
+    parts.push("]");
+  }
+  parts.push("}");
+  return new Blob(parts, { type: "application/json" });
 }

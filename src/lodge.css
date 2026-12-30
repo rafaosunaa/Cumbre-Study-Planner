@@ -1082,15 +1082,6 @@
       inset 0 -3px #673420,
       0 2px #321c14;
   }
-  .app .camp-menu button:first-child {
-    font-size: 0;
-    gap: 0;
-  }
-  .app .camp-menu button:first-child:after {
-    content: "Personaje";
-    font-size: clamp(10px, 2.7vw, 13px);
-    margin-top: 4px;
-  }
   .app .camp > .ivy {
     display: none;
   }

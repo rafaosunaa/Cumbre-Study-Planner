@@ -674,15 +674,6 @@
     font-size: 11px;
     padding: 8px 1px 6px;
   }
-  .camp-menu button:first-child {
-    font-size: 0;
-    gap: 0;
-  }
-  .camp-menu button:first-child:after {
-    content: "Personaje";
-    font-size: 11px;
-    margin-top: 5px;
-  }
   .camp .journey {
     aspect-ratio: auto;
     padding-top: 52px;
@@ -825,12 +816,8 @@
   }
 }
 @media (max-width: 360px) {
-  .camp-menu button,
-  .camp-menu button:first-child:after {
+  .camp-menu button {
     font-size: 10px;
-  }
-  .camp-menu button:first-child {
-    font-size: 0;
   }
   .hud.place {
     font-size: 9px;

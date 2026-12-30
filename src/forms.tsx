@@ -115,12 +115,12 @@ export function AreaForm({
     <Form
       submit={async (v) => {
         const areas = s.areas.filter((x) => x.id !== a.id);
-        areas.splice(+v.order - 1, 0, {
+        areas.splice(Number(v.order) - 1, 0, {
           ...a,
-          name: v.name,
-          color: v.color,
-          icon: v.icon,
-          priority: +v.priority,
+          name: v.name ?? "",
+          color: v.color ?? "",
+          icon: v.icon ?? "",
+          priority: Number(v.priority),
           status: v.status as Area["status"],
           hidden: !!v.hidden,
         });
@@ -139,7 +139,7 @@ export function AreaForm({
         if (
           (affected.length || examCourses.length) &&
           v.status !== a.status &&
-          ["Pausada", "Archivada"].includes(v.status)
+          ["Pausada", "Archivada"].includes(v.status ?? "")
         ) {
           if (!v.move)
             throw Error(
@@ -163,11 +163,11 @@ export function AreaForm({
             ...s,
             areas,
             courses: s.courses.map((c) =>
-              moving.has(c.id) ? { ...c, area: v.move } : c,
+              moving.has(c.id) ? { ...c, area: v.move! } : c,
             ),
             goals: s.goals.map((g) =>
               affected.includes(g) || (g.courseId && moving.has(g.courseId))
-                ? { ...g, area: v.move }
+                ? { ...g, area: v.move! }
                 : g,
             ),
           });
@@ -335,11 +335,11 @@ export function GoalForm({ s, g, commit }: { g: Goal } & Props) {
         const updated = {
           ...g,
           ...v,
-          total: +v.total,
-          rate: +v.rate,
+          total: Number(v.total),
+          rate: Number(v.rate),
           courseId: v.courseId || undefined,
           hour: v.hour ? parseTime(v.hour) : g.hour,
-          priority: +v.priority,
+          priority: Number(v.priority),
           provisional: !!v.provisional,
           cancel: !!v.cancel,
         };
@@ -560,7 +560,7 @@ export function ImportForm({
     <Form
       label="Revisar altas"
       submit={async (v) => {
-        const rows = csv(text, v.area).map((g) => ({
+        const rows = csv(text, v.area ?? "").map((g) => ({
           ...g,
           courseId: v.courseId || undefined,
         }));
@@ -584,8 +584,8 @@ export function ImportForm({
         if (!fresh.length) return warn(summary);
         if (!(await ask(summary + ". ¿Guardar?"))) return;
         if (file) {
-          fresh[0].file = await encode(file);
-          fresh[0].filename = file.name;
+          fresh[0]!.file = await encode(file);
+          fresh[0]!.filename = file.name;
         }
         await commit(
           {
@@ -709,9 +709,9 @@ export function demo(s: State) {
       ].map((name, i) => ({
         ...blank(a.id),
         name,
-        unit: ["páginas", "ejercicios", "preguntas"][i],
-        total: [18, 6, 30][i],
-        rate: [18, 6, 30][i],
+        unit: ["páginas", "ejercicios", "preguntas"][i]!,
+        total: [18, 6, 30][i]!,
+        rate: [18, 6, 30][i]!,
         fixed: today(),
         hour: 600 + 90 * i,
       })),

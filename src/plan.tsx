@@ -95,12 +95,12 @@ export function Proposal({
   const past = backlog(s);
   let next = { ...s };
   if (missed) {
-    for (const x of past.filter((x) => answers[x.id] > 0)) {
+    for (const x of past.filter((x) => (answers[x.id] ?? 0) > 0)) {
       const g = s.goals.find((g) => g.id === x.g)!;
       next = record(
         next,
         x,
-        Math.min(answers[x.id], g.total - done(next, g.id)),
+        Math.min(answers[x.id] ?? 0, g.total - done(next, g.id)),
         0,
         x.date,
       );
@@ -191,7 +191,11 @@ export function Proposal({
                 <small>
                   {answers[x.id] === undefined
                     ? "Por confirmar"
-                    : x.q - answers[x.id] + " " + g.unit + " por recuperar"}
+                    : x.q -
+                      (answers[x.id] ?? 0) +
+                      " " +
+                      g.unit +
+                      " por recuperar"}
                 </small>
               </div>
             );
@@ -380,7 +384,9 @@ export function Progress({
               : "Registrar progreso"
           }
           submit={(v) => {
-            const q = v.page ? +v.page - offset - done(s, g.id) : +v.q;
+            const q = v.page
+              ? Number(v.page) - offset - done(s, g.id)
+              : Number(v.q);
             if (
               q < 0 ||
               q + done(s, g.id) - (s.log.find((l) => l.id === x.id)?.q ?? 0) >
@@ -389,8 +395,9 @@ export function Progress({
               throw Error(
                 "Revisa la página alcanzada o las unidades realizadas",
               );
-            const next = record(s, x, q, +v.m, v.date);
-            const event = next.log[next.log.length - 1];
+            const next = record(s, x, q, Number(v.m), v.date ?? "");
+            const event = next.log.at(-1);
+            if (!event) throw Error("Registro no disponible");
             event.rating = v.rating;
             event.productivity = score || undefined;
             event.note = v.note?.trim();
@@ -404,7 +411,7 @@ export function Progress({
                 history: prior?.card?.history ?? [],
               };
             }
-            const reviewed = remember(next, g, v.rating, v.date);
+            const reviewed = remember(next, g, v.rating ?? "", v.date ?? "");
             if (score || prior?.productivity) {
               show(recovery(reviewed, x, score));
               return;
@@ -413,7 +420,7 @@ export function Progress({
               v.rating
                 ? applyPlan(reviewed, simulate(reviewed, today(), 7))
                 : reviewed,
-              q > x.q || (q === x.q && +v.m > 0 && +v.m < x.m)
+              q > x.q || (q === x.q && Number(v.m) > 0 && Number(v.m) < x.m)
                 ? "Has ganado tiempo"
                 : "Progreso registrado",
             );
@@ -534,12 +541,14 @@ export function Progress({
         <Form
           label="Actualizar sesión"
           submit={(v) => {
-            const hour = Number(v.h.slice(0, 2)) * 60 + Number(v.h.slice(3));
+            const hour =
+              Number((v.h ?? "").slice(0, 2)) * 60 +
+              Number((v.h ?? "").slice(3));
             if (
-              hour + +v.m > 1440 ||
-              v.date < g.start ||
-              (g.due && v.date > g.due) ||
-              +v.q > x.q
+              hour + Number(v.m) > 1440 ||
+              (v.date ?? "") < g.start ||
+              (g.due && (v.date ?? "") > g.due) ||
+              Number(v.q) > x.q
             )
               throw Error("Revisa el plazo, las horas y la cantidad.");
             return commit({
@@ -548,10 +557,10 @@ export function Progress({
                 y.id === x.id
                   ? {
                       ...x,
-                      date: v.date,
+                      date: v.date ?? "",
                       h: hour,
-                      m: +v.m,
-                      q: +v.q,
+                      m: Number(v.m),
+                      q: Number(v.q),
                       lock: !!v.lock,
                     }
                   : y,
@@ -597,7 +606,7 @@ export function undo(s: State) {
     history: s.history.slice(1),
     slots: [
       ...s.slots.filter((x) => x.date < today()),
-      ...s.history[0].filter(
+      ...(s.history[0] ?? []).filter(
         (x) => x.date >= today() && !s.log.some((l) => l.id === x.id),
       ),
     ],

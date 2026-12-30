@@ -28,7 +28,13 @@ type GoogleWindow = Window & {
   };
 };
 const w = window as GoogleWindow;
-async function load() {
+let loading: Promise<void> | undefined;
+function load() {
+  return (loading ??= initialize().finally(() => {
+    loading = undefined;
+  }));
+}
+async function initialize() {
   if (w.google?.picker) return;
   await new Promise<void>((resolve, reject) => {
     const script = document.createElement("script");

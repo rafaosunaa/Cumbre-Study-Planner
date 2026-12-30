@@ -1,4 +1,9 @@
 import { clock, type State } from "./model.ts";
+const escapeText = (s: string) =>
+  s
+    .replace(/\\/g, "\\\\")
+    .replace(/\r\n?|\n/g, "\\n")
+    .replace(/[,;]/g, "\\$&");
 export function calendarExport(
   s: State,
   exams: State["exams"],
@@ -18,10 +23,10 @@ export function calendarExport(
         e.date.replaceAll("-", "") +
         (e.time ? "T" + e.time.replace(":", "") + "00" : ""),
       "SUMMARY:" +
-        [s.courses.find((c) => c.id === e.course)?.name, e.name]
-          .join(" · ")
-          .replace(/[\r\n,;]/g, " "),
-      "LOCATION:" + e.place.replace(/[\r\n,;]/g, " "),
+        escapeText(
+          [s.courses.find((c) => c.id === e.course)?.name, e.name].join(" · "),
+        ),
+      "LOCATION:" + escapeText(e.place),
       "END:VEVENT",
     ]),
     ...slots.flatMap((x) => [
@@ -34,7 +39,7 @@ export function calendarExport(
         clock(x.h).replace(":", "") +
         "00",
       "DURATION:PT" + x.m + "M",
-      "SUMMARY:" + byId.get(x.g)!.name.replace(/[\r\n,;]/g, " "),
+      "SUMMARY:" + escapeText(byId.get(x.g)!.name),
       "END:VEVENT",
     ]),
     "END:VCALENDAR",

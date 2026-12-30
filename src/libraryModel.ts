@@ -1,3 +1,4 @@
+import { safeName } from "./drive.ts";
 import { type Material, type State } from "./model.ts";
 import type { Links } from "./transfer.ts";
 import type { library } from "./drive.ts";
@@ -44,12 +45,12 @@ export function changes(s: State, inventory: Inventory, refs: Links) {
         ? []
         : [{ row, m: undefined as Material | undefined, changed: true }];
     const changed =
-      !!row.sha256Checksum && row.sha256Checksum !== refs[key!].digest;
+      !!row.sha256Checksum && row.sha256Checksum !== refs[key!]?.digest;
     const path = [...place(s, m.course), m.category].map((n) =>
       n.replace(/[\\/]/g, "-").slice(0, 160),
     );
     return changed ||
-      row.name !== m.filename ||
+      row.name !== safeName(m.filename ?? m.name) ||
       JSON.stringify(row.path) !== JSON.stringify(path)
       ? [{ row, m: m as Material | undefined, changed }]
       : [];
@@ -60,6 +61,7 @@ export function relocate(
   m: Material,
   target: string,
   category: Material["category"],
+  updates: Partial<Pick<Material, "name" | "filename" | "data" | "pages">> = {},
 ) {
   const course = s.courses.find((c) => c.id === target);
   if (!course) throw Error("Elige la asignatura de destino.");
@@ -72,7 +74,7 @@ export function relocate(
   return {
     ...s,
     materials: s.materials.map((x) =>
-      x.id === m.id ? { ...m, course: target, category } : x,
+      x.id === m.id ? { ...x, ...updates, course: target, category } : x,
     ),
     exams: moving
       ? s.exams.map((e) => ({

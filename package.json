@@ -6,11 +6,12 @@
     "test": "node --experimental-strip-types --test tests/planner.mjs",
     "dev": "vite",
     "build": "vite build",
-    "lint": "biome lint src --only=correctness/noUnusedImports --only=correctness/noUnusedVariables --only=suspicious/noDoubleEquals",
+    "lint": "biome lint src tests --only=correctness/noUnusedImports --only=correctness/noUnusedVariables --only=suspicious/noDoubleEquals --only=correctness/useHookAtTopLevel --only=a11y/useAltText --only=a11y/useValidAnchor --only=a11y/useValidAriaProps --only=a11y/useValidAriaValues --only=a11y/noAriaHiddenOnFocusable",
     "typecheck": "tsc",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "e2e": "playwright test",
-    "preview": "vite preview --host 127.0.0.1"
+    "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "format": "prettier --write src tests"
   },
   "keywords": [],
   "license": "UNLICENSED",
@@ -38,5 +39,8 @@
     "typescript": "^5.9.3",
     "vite": "^7.3.8"
   },
-  "type": "module"
+  "type": "module",
+  "engines": {
+    "node": ">=24.12.0"
+  }
 }

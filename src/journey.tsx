@@ -85,7 +85,7 @@ export function Passport({ s }: { s: State }) {
   const day = today(),
     t = trail(s, day);
   const { route } = locationAt(t.xp),
-    stops = landmarks[route];
+    stops = landmarks[route] ?? [];
   const medals = [
     {
       Icon: Tent,

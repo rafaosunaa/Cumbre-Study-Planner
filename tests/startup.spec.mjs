@@ -66,3 +66,27 @@ test.describe("Fallos de inicio", () => {
     await expect(page.getByRole("alert")).toContainText("agenda local");
   });
 });
+
+test("un script secundario no dispara el modo de rescate", async ({ page }) => {
+  let release;
+  const wait = new Promise((resolve) => (release = resolve));
+  await page.route("**/assets/index-*.js", async (route) => {
+    await wait;
+    await route.continue();
+  });
+  await page.goto("./", { waitUntil: "commit" });
+  try {
+    await expect(page.locator("#startup")).toBeVisible();
+    await page.evaluate(() => {
+      const script = document.createElement("script");
+      document.head.append(script);
+      script.dispatchEvent(new Event("error"));
+      script.remove();
+      document.dispatchEvent(new Event("DOMContentLoaded"));
+    });
+    await expect(page.locator("#startup")).toHaveAttribute("role", "status");
+  } finally {
+    release();
+  }
+  await expect(page.locator(".today")).toBeVisible();
+});

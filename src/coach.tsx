@@ -132,12 +132,12 @@ export function TopicPlan({
                 e,
                 m,
                 input,
-                +v.level,
-                +v.mastery,
+                Number(v.level),
+                Number(v.mastery),
                 !!v.tech,
                 !!v.order,
-                +v.base,
-                +v.review,
+                Number(v.base),
+                Number(v.review),
               ),
             )
           }
@@ -424,19 +424,22 @@ export function Calculator({
       <Form
         label="Comprobar carga"
         submit={(v) => {
-          const count = +v.count,
-            n = +v.subjects;
-          if (n > +v.total)
+          const count = Number(v.count),
+            n = Number(v.subjects);
+          if (n > Number(v.total))
             throw Error("Indica al menos un tema por asignatura.");
-          if (+v.hours > 24 || +v.pause > 90)
+          if (Number(v.hours) > 24 || Number(v.pause) > 90)
             throw Error("Revisa las horas o el margen.");
-          const need = Math.ceil(+v.total * +v.base * +v.level) + n * +v.review;
+          const need =
+            Math.ceil(Number(v.total) * Number(v.base) * Number(v.level)) +
+            n * Number(v.review);
           show({
             count,
             need,
             available:
-              Math.floor((+v.hours * 60 * (100 - Number(v.pause))) / 100) *
-              count,
+              Math.floor(
+                (Number(v.hours) * 60 * (100 - Number(v.pause))) / 100,
+              ) * count,
             per: Math.ceil(need / count),
           });
         }}

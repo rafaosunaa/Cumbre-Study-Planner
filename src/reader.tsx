@@ -104,6 +104,7 @@ function Pages({
       }}
       aria-label="Lector PDF"
     >
+      <p hidden data-feedback="" className="warning" role="alert" />
       <div className="row">
         <b>{m.name}</b>
         <button type="button" onClick={close}>

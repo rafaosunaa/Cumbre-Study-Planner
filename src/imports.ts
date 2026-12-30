@@ -11,9 +11,15 @@ export function download(name: string, data: string) {
 export function csv(text: string, area: string) {
   const parsed = Papa.parse<string[]>(text.trim(), {
     skipEmptyLines: "greedy",
-    delimiter: ",",
+    delimiter: "",
+    delimitersToGuess: [",", ";", "\t"],
   });
-  if (parsed.errors.length) throw Error("CSV no válido");
+  if (
+    parsed.errors.some(
+      (e) => e.code !== "UndetectableDelimiter" || /[;,\t]/.test(text),
+    )
+  )
+    throw Error("CSV no válido");
   return parsed.data.map((row) => {
     if (row.length > 8) throw Error("Demasiadas columnas");
     const [
@@ -25,14 +31,14 @@ export function csv(text: string, area: string) {
       fixed = "",
       time = "09:00",
       external,
-    ] = row;
+    ] = row.map((v) => v.trim() || undefined);
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw Error("Hora inválida");
     return goal.parse({
       ...blank(area),
       name,
       total: Number(total),
       unit,
-      rate: Number(rate),
+      rate: Number(rate.replace(",", ".")),
       due,
       fixed,
       hour: Number(time.slice(0, 2)) * 60 + Number(time.slice(3)),
@@ -58,7 +64,7 @@ export async function inspect(file: File) {
   if (ext === "csv" || ext === "txt") return text();
   if (ext === "json") {
     const data = JSON.parse(text());
-    if (data.schema !== 1 || !Array.isArray(data.rows))
+    if (!data || data.schema !== 1 || !Array.isArray(data.rows))
       throw Error("Se esperaba schema 1 y rows");
     return Papa.unparse(data.rows);
   }
@@ -85,7 +91,7 @@ export async function inspect(file: File) {
           ? minute(end) - minute(start)
           : Number(duration?.[1]);
         if (
-          !/^\d{8}T\d{6}$/.test(start) ||
+          !/^\d{8}T(?:[01]\d|2[0-3])[0-5]\d00$/.test(start) ||
           (end &&
             (!/^\d{8}T(?:[01]\d|2[0-3])[0-5]\d00$/.test(end) ||
               end.slice(0, 8) !== start.slice(0, 8))) ||
@@ -99,7 +105,9 @@ export async function inspect(file: File) {
             "Solo eventos locales simples con inicio y fin el mismo día. Añade manualmente las fechas ambiguas.",
           );
         return [
-          field("SUMMARY"),
+          field("SUMMARY").replace(/\\([\\,;nN])/g, (_, v) =>
+            v.toLowerCase() === "n" ? "\n" : v,
+          ),
           length,
           "minutos",
           60,
@@ -117,16 +125,19 @@ export async function inspect(file: File) {
       await import("pdfjs-dist/build/pdf.worker.min.mjs?url")
     ).default;
     const task = pdf.getDocument({ data: bytes });
-    const doc = await task.promise;
-    const page = await doc.getPage(1);
-    const content = await page.getTextContent();
-    if (!content.items.length)
-      throw Error(
-        "Primera página sin texto. Revisa el documento y añade las páginas manualmente.",
-      );
-    const row = Papa.unparse([[file.name, doc.numPages, "páginas", 12]]);
-    await task.destroy();
-    return row;
+    try {
+      const doc = await task.promise;
+      const page = await doc.getPage(1);
+      const content = await page.getTextContent();
+      if (!content.items.length)
+        throw Error(
+          "Primera página sin texto. Revisa el documento y añade las páginas manualmente.",
+        );
+      const row = Papa.unparse([[file.name, doc.numPages, "páginas", 12]]);
+      return row;
+    } finally {
+      await task.destroy();
+    }
   }
   if (ext === "docx") {
     const xml = unzipSync(bytes, {
@@ -138,6 +149,7 @@ export async function inspect(file: File) {
       strFromU8(xml),
       "application/xml",
     );
+    if (doc.querySelector("parsererror")) throw Error("Documento XML inválido");
     return Papa.unparse(
       Array.from(doc.getElementsByTagName("w:p"))
         .map((p) => [p.textContent?.trim()])
@@ -149,7 +161,7 @@ export async function inspect(file: File) {
 export const encode = (file: File) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(",")[1]);
+    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });

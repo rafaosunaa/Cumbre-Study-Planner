@@ -1,3 +1,4 @@
+import { timerKey } from "./storage.ts";
 import { useRef, useState } from "react";
 import {
   add,
@@ -37,8 +38,35 @@ export function Queue({
   const all = reviewCards(s, course);
   const [practice, setPractice] = useState(false),
     [shown, reveal] = useState(false);
-  const [seen, mark] = useState<string[]>([]),
-    [history, setHistory] = useState<{ id: string; grade: Grade }[]>([]);
+  type Rating = { id: string; grade: Grade };
+  const key = timerKey(
+    "review:" + today() + ":" + s.rev + ":" + (course ?? "all"),
+  );
+  const [history, setHistory] = useState<Rating[]>(() => {
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(key) ?? "[]");
+      if (Array.isArray(cached))
+        return cached.filter(
+          (r) =>
+            r &&
+            all.some((l) => l.id === r.id) &&
+            ["Otra vez", "Difícil", "Bien"].includes(r.grade),
+        );
+    } catch {
+      /* Session storage is optional. */
+    }
+    return [];
+  });
+  const seen = history.map((r) => r.id);
+  function saveRound(rows: Rating[]) {
+    setHistory(rows);
+    try {
+      if (rows.length) sessionStorage.setItem(key, JSON.stringify(rows));
+      else sessionStorage.removeItem(key);
+    } catch {
+      /* Keep the round in memory. */
+    }
+  }
   const due = all.filter((l) => l.card!.next <= today());
   const queue = (practice ? all : due).filter((l) => !seen.includes(l.id));
   const current = queue[0],
@@ -65,7 +93,7 @@ export function Queue({
             ? 1
             : grade === "Difícil"
               ? 2
-              : [3, 7, 15, 30][Math.min(3, streak)];
+              : ([3, 7, 15, 30][Math.min(3, streak)] ?? 30);
         return {
           ...l,
           card: {
@@ -82,8 +110,7 @@ export function Queue({
           : history.length + " fichas repasadas. Próximas fechas actualizadas.",
       );
       if (result !== false) {
-        setHistory([]);
-        mark([]);
+        saveRound([]);
         reveal(false);
         setPractice(false);
       }
@@ -93,8 +120,8 @@ export function Queue({
     }
   };
   function grade(grade: Grade) {
-    mark([...seen, current.id]);
-    setHistory([...history, { id: current.id, grade }]);
+    if (!current) return;
+    saveRound([...history, { id: current.id, grade }]);
     reveal(false);
   }
   return (
@@ -175,7 +202,7 @@ export function RecallButton({
             ? due === 1
               ? "1 pendiente para hoy"
               : due + " pendientes para hoy"
-            : "Al día · Próxima " + list[0].card!.next}
+            : "Al día · Próxima " + list[0]!.card!.next}
         </small>
       </span>
       <ChevronRight />
@@ -269,7 +296,10 @@ export function Journal({ s, course }: { s: State; course?: string }) {
             <small>{totals[i]} min</small>
             <div
               style={{
-                height: Math.max(2, (totals[i] * 65) / Math.max(1, ...totals)),
+                height: Math.max(
+                  2,
+                  ((totals[i] ?? 0) * 65) / Math.max(1, ...totals),
+                ),
               }}
             />
             <small>

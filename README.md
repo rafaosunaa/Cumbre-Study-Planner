@@ -53,9 +53,9 @@ En un repositorio público, selecciona GitHub Actions en Settings → Pages. El 
 
 React, TypeScript, Vite e IndexedDB. [Motor](docs/planner.md) · [Esquema](docs/data-schema.md) · [Pruebas](docs/requirements.md) · [Pendientes](docs/backlog.md) · [Vista móvil](docs/mobile.png).
 
-Versión 2. Horas orientativas dentro de la jornada civil completa, sin descontar automáticamente el reloj actual. Ajusta la excepción del día cuando empieces tarde. Los bloqueos manuales pueden causar conflictos. Las dependencias se programan a partir del día siguiente. La sincronización requiere configurar Firebase. No hay OCR, corrección de test ni predicción de notas.
+Horas orientativas dentro de la jornada civil completa, sin descontar automáticamente el reloj actual. Ajusta la excepción del día cuando empieces tarde. Los bloqueos manuales pueden causar conflictos. Las dependencias se programan a partir del día siguiente. La sincronización requiere configurar Firebase. No hay OCR, corrección de test ni predicción de notas.
 
-El proyecto no concede por ahora licencia de reutilización. Dependencias directas según sus paquetes: React, React DOM, Zod, Papa Parse y fflate (MIT), idb y lucide-react (ISC), PDF.js (Apache-2.0).
+El proyecto no concede por ahora licencia de reutilización. Dependencias directas según sus paquetes: React, React DOM, Zod, Papa Parse y fflate (MIT), idb y lucide-react (ISC), PDF.js y Firebase (Apache-2.0). [Jersey 10](public/jersey-license.txt) se distribuye bajo SIL Open Font License 1.1.
 
 ## Preparar y repasar un examen
 
@@ -65,7 +65,7 @@ Desde **Hoy**, abre el PDF de la sesión en su primera página prevista. El cron
 
 ### Recuperar el inicio
 
-Si una instalación antigua se queda en la portada, abre [la ruta de recuperación](https://rafaosunaa.github.io/study-planner/?recuperar=1) en el mismo perfil. Con conexión, esta ruta evita la portada antigua y solicita activar la actualización disponible. No borres los datos del sitio. Si la agenda local no responde tras 12 segundos, cierra las demás pestañas y comprueba los permisos de almacenamiento y JavaScript del sitio.
+Si una instalación antigua se queda en la portada, abre [la ruta de recuperación](https://rafaelosuna.dev/study-planner/?recuperar=1) en el mismo perfil. Con conexión, esta ruta evita la portada antigua y solicita activar la actualización disponible. No borres los datos del sitio. Si la agenda local no responde tras 12 segundos, cierra las demás pestañas y comprueba los permisos de almacenamiento y JavaScript del sitio.
 
 ## Planificar por temas y ajustar el estudio
 
@@ -76,7 +76,7 @@ Si una instalación antigua se queda en la portada, abre [la ruta de recuperaci�
 - **Registrar → Productividad** permite proponer un refuerzo del 100, 75, 50, 25 o 0 % del tiempo estimado para las unidades realizadas. El refuerzo es independiente de las unidades pendientes. Se muestra una vista previa antes de confirmar. La valoración de recuerdo sigue siendo independiente.
 - **Hoy → Revisar** permite confirmar el avance parcial de sesiones de días anteriores. No se asignan minutos reales desconocidos. **Progreso y carga** compara los registros y la previsión de la semana de lunes a domingo. La barra por asignatura pondera por tiempo estimado.
 
-Todo este procesamiento es local y usa reglas explícitas. No incluye cuentas, sincronización entre equipos ni envío de materiales a terceros.
+Todo este procesamiento es local y usa reglas explícitas. La cuenta opcional sincroniza la agenda con Firebase. Los archivos solo se transfieren al conectar Drive y utilizar las funciones correspondientes.
 
 ## Guía integrada
 
@@ -89,4 +89,4 @@ El primer registro positivo o repaso del día da 10 XP. Cada minuto registrado a
 
 Los días civiles siguen la hora de Madrid. La racha se interrumpe al terminar un día de estudio sin actividad. Los descansos se determinan con el horario vigente y sus excepciones, así que cambiar el horario puede recalcular también la racha histórica. Sin horario semanal se consideran todos los días salvo descansos explícitos. Descansar nunca quita puntos.
 
-La ilustración de la sierra es vectorial. Las tipografías [Fraunces](public/fraunces-license.txt) y [DM Sans](public/dm-sans-license.txt) se incluyen localmente bajo SIL Open Font License 1.1.
+La sierra usa una imagen PNG. Los mapas se sirven en WebP. Las tipografías [Fraunces](public/fraunces-license.txt) y [DM Sans](public/dm-sans-license.txt) se incluyen localmente bajo SIL Open Font License 1.1.

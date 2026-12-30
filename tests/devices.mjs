@@ -116,12 +116,28 @@ try {
   await a.locator("dialog [name=name]").fill("Tema compartido");
   await a.locator("dialog textarea").fill("Texto ficticio");
   await button(a, "Guardar material");
+  await expect(a.locator("main")).toContainText("Tema compartido");
+  await expect(a.locator("dialog")).toHaveCount(0);
   await expect(a.locator("footer")).toContainText("Sincronizado", {
     timeout: 15000,
   });
   await expect(b.locator(".notice")).toContainText("actualizada", {
     timeout: 15000,
   });
+  // An earlier notification can refer to the course alone. Stay idle until both writes arrive.
+  await expect
+    .poll(
+      () =>
+        b.evaluate(async () => {
+          const storage = await import("/study-planner/src/storage.ts");
+          const cloud = await import("/study-planner/src/cloud.ts");
+          return (
+            await storage.profile(cloud.user().uid)
+          )?.state.materials.some((m) => m.name === "Tema compartido");
+        }),
+      { timeout: 30000 },
+    )
+    .toBe(true);
   await button(b, "Biblioteca");
   await expect(b.locator(".lib-list")).toContainText("Tema compartido", {
     timeout: 15000,
@@ -155,14 +171,72 @@ try {
   await a.locator(".account-link").click();
   await button(a, "Cerrar sesión");
   await button(a, "Cancelar");
-  await button(a, "Cerrar sesión");
+  await button(a, "Cerrar sesión y borrar copia local");
+  await expect(
+    a.locator("dialog[open]").last().getByRole("button", { name: "Cancelar" }),
+  ).toBeFocused();
   await button(a, "Confirmar");
   await expect(a.locator(".access-page h1")).toHaveText("Iniciar sesión", {
     timeout: 15000,
   });
+  expect(
+    await a.evaluate(async () => {
+      const db = await new Promise((resolve) => {
+        const req = indexedDB.open("study-planner");
+        req.onsuccess = () => resolve(req.result);
+      });
+      const keys = await new Promise((resolve) => {
+        const req = db.transaction("state").objectStore("state").getAllKeys();
+        req.onsuccess = () => resolve(req.result);
+      });
+      db.close();
+      return keys.some((k) => JSON.stringify(k).includes("profile:"));
+    }),
+  ).toBe(false);
   await a.reload();
   await button(a, "Seguir como invitado");
   await expect(a.locator(".player b")).toHaveText("Invitado");
+  const result = await a.evaluate(async () => {
+    const store = await import("/study-planner/src/storage.ts");
+    const { initial } = await import("/study-planner/src/model.ts");
+    const uid = "offline-test";
+    const s = initial();
+    const mark = { base: 1, ack: 0, links: {}, when: 1 };
+    await store.checkpoint(uid, -1, mark, s, { ...s, target: 1 });
+    store.activate(uid);
+    const edited = await store.save({ ...s, target: 2 }, 0);
+    const pending = {
+      mark: { ...mark, base: 2, ack: 1 },
+      digest: "sent",
+      backup: { ...s, target: 3 },
+    };
+    await store.stage(uid, pending);
+    const before = (await store.previous()).target;
+    const newer = await store.save({ ...edited, target: 4 }, 1);
+    await store.acknowledge(uid, 2, async () => "sent");
+    const here = await store.profile(uid);
+    const backup = (await store.previous()).target;
+    const refused = await store.clearProfile(uid).then(
+      () => false,
+      () => true,
+    );
+    await store.stage(uid, {
+      ...pending,
+      mark: { ...mark, base: 3, ack: newer.rev },
+      backup: { ...s, target: 5 },
+    });
+    await store.acknowledge(uid, 3, async () => "different");
+    return [
+      before,
+      backup,
+      here.mark.base,
+      here.mark.ack,
+      here.state.target,
+      refused,
+      (await store.previous()).target,
+    ];
+  });
+  expect(result).toEqual([1, 3, 2, 1, 4, true, 3]);
   console.log(
     "OK migración, dos equipos, cambios offline, conflicto, cierre y recuperación del invitado",
   );

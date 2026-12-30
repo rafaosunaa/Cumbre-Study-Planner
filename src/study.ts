@@ -34,6 +34,7 @@ export function workload(
   mock: number,
   old: Goal[] = [],
 ) {
+  if (!parts[0]) throw Error("Añade al menos una parte.");
   const base = parts[0],
     study = sum(parts, (g) => minutes(g, g.total));
   const rows = [...parts];
@@ -123,22 +124,22 @@ export function academyRows(
         throw Error("Revisa la fila " + (i + 1) + " y usa títulos distintos.");
       seen.add(name);
       if (match[3]) year = +match[3];
-      else if (month === 12 && +match[2] === 1) year++;
-      month = +match[2];
+      else if (month === 12 && +match[2]! === 1) year++;
+      month = +match[2]!;
       const due =
         year +
         "-" +
-        match[2].padStart(2, "0") +
+        match[2]!.padStart(2, "0") +
         "-" +
-        match[1].padStart(2, "0");
+        match[1]!.padStart(2, "0");
       const old = s.goals.find(
         (g) =>
           g.academy &&
           g.area === area &&
           g.name.toLowerCase() === name.toLowerCase(),
       );
-      const total = units ? +units[1] : 180,
-        unit = units ? units[2] : "minutos";
+      const total = units ? +units[1]! : 180,
+        unit = units ? units[2]! : "minutos";
       if (old && (old.total !== total || old.unit !== unit))
         throw Error(
           name +

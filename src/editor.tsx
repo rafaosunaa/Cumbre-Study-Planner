@@ -22,7 +22,7 @@ type Range = [number, number];
 import { WrittenWeek } from "./coach.tsx";
 export function Availability({ s, commit }: Props) {
   const [week, set] = useState<Range[][]>(
-    s.week.map((w, i) => [w, ...s.extra[i]]),
+    s.week.map((w, i) => [w, ...(s.extra[i] ?? [])]),
   );
   const [date, pick] = useState(""),
     [special, change] = useState<Range[]>([[0, 0]]);
@@ -31,6 +31,9 @@ export function Availability({ s, commit }: Props) {
       <div className="wide intervals" key={label}>
         <b>{label}</b>
         <div>
+          {list.some((pair) => pair[1] === 1440) && (
+            <small>Fin a las 00:00 del día siguiente</small>
+          )}
           {list.map((pair, i) => (
             <div className="row" key={i}>
               {pair.map((n, j) => (
@@ -41,11 +44,15 @@ export function Availability({ s, commit }: Props) {
                     label + " " + (j ? "fin" : "inicio") + " " + (i + 1)
                   }
                   key={j}
-                  value={clock(n)}
+                  value={clock(n === 1440 ? 0 : n)}
                   onChange={(e) => {
                     if (e.target.value) {
                       const next = structuredClone(list);
-                      next[i][j] = parseTime(e.target.value);
+                      const minutes = parseTime(e.target.value);
+                      next[i]![j] =
+                        j === 1 && minutes === 0 && pair[0] > 0
+                          ? 1440
+                          : minutes;
                       update(next);
                     }
                   }}
@@ -81,7 +88,7 @@ export function Availability({ s, commit }: Props) {
             delete exceptions[date];
             delete extra[date];
           } else {
-            exceptions[date] = special[0];
+            exceptions[date] = special[0] ?? [0, 0];
             extra[date] = special.slice(1);
           }
         }
@@ -90,9 +97,9 @@ export function Availability({ s, commit }: Props) {
         return commit(
           {
             ...s,
-            week: week.map((w) => w[0]),
+            week: week.map((w): Range => w[0] ?? [0, 0]),
             extra: week.map((w) => w.slice(1)),
-            reserve: +v.reserve,
+            reserve: Number(v.reserve),
             exceptions,
             special: extra,
           },
@@ -106,7 +113,9 @@ export function Availability({ s, commit }: Props) {
       </p>
       <WrittenWeek week={week} set={set} />
       {days.map((d, i) =>
-        row(d, week[i], (w) => set(week.map((old, j) => (j === i ? w : old)))),
+        row(d, week[i] ?? [[0, 0]], (w) =>
+          set(week.map((old, j) => (j === i ? w : old))),
+        ),
       )}
       <Field
         name="reserve"
@@ -156,7 +165,12 @@ export function Academy({ s, commit, area }: Props & { area: string }) {
       <Form
         label="Revisar calendario"
         submit={(v) => {
-          const rows = academyRows(v.text, v.area, +v.year, s);
+          const rows = academyRows(
+            v.text ?? "",
+            v.area ?? "",
+            Number(v.year),
+            s,
+          );
           preview(
             validate({
               ...s,
@@ -308,20 +322,20 @@ export function Wizard({
         <Form
           label="Continuar"
           submit={(v) => {
-            if (v.due && v.start > v.due)
+            if (v.due && (v.start ?? "") > v.due)
               throw Error("La fecha límite debe ser posterior al inicio");
             set({
               ...base,
-              area: v.area,
+              area: v.area ?? "",
               courseId: v.courseId || undefined,
-              subject: v.subject,
-              due: v.due,
-              start: v.start,
-              priority: +v.priority,
-              dep: v.dep,
-              url: v.url,
-              notes: v.notes,
-              margin: +v.margin,
+              subject: v.subject ?? "",
+              due: v.due ?? "",
+              start: v.start ?? "",
+              priority: Number(v.priority),
+              dep: v.dep ?? "",
+              url: v.url ?? "",
+              notes: v.notes ?? "",
+              margin: Number(v.margin),
             });
             jump(2);
           }}
@@ -503,8 +517,8 @@ export function Wizard({
                 ...parts,
                 {
                   ...blank(area),
-                  unit: parts[0].unit,
-                  rate: parts[0].rate,
+                  unit: parts[0]!.unit,
+                  rate: parts[0]!.rate,
                   total: 0,
                 },
               ]);

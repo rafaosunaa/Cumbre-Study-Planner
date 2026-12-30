@@ -59,7 +59,7 @@ export function Landscape({
   const route = view ?? way.route,
     locked = route > way.route;
   const { x, y, climbing, index } = way;
-  const path = tracks[route];
+  const path = tracks[route] ?? [];
   const walked =
     route < way.route
       ? path

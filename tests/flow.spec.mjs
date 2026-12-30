@@ -73,6 +73,8 @@ test("agenda, persistencia, copia y móvil", async ({ page: p, context }) => {
   await button("Ver respuesta");
   await expect(p.locator("dialog")).toContainText("ADN");
   await button("Bien");
+  await p.reload();
+  await p.locator(".recall-link").click();
   await button("Guardar ronda (1)");
   await expect(p.locator(".recall-link")).toContainText("Al día");
   await expect(p.locator(".journey")).toContainText("35 / 100 XP");

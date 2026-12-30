@@ -1,6 +1,7 @@
 import {
   add,
-  done,
+  nearInteger,
+  progressByGoal,
   minutes,
   validate,
   weekday,
@@ -9,11 +10,11 @@ import {
   type Goal,
 } from "./model.ts";
 export const hours = (s: State, d: string) =>
-  s.exceptions[d] ?? s.week[weekday(d)];
+  s.exceptions[d] ?? s.week[weekday(d)] ?? ([0, 0] as [number, number]);
 export function ranges(s: State, d: string) {
   const windows = [
     hours(s, d),
-    ...(s.exceptions[d] ? (s.special[d] ?? []) : s.extra[weekday(d)]),
+    ...(s.exceptions[d] ? (s.special[d] ?? []) : (s.extra[weekday(d)] ?? [])),
   ]
     .filter(([a, b]) => b > a)
     .sort(([a], [b]) => a - b);
@@ -33,9 +34,10 @@ export function deadline(g: Goal) {
   return add(g.due, -margin - (g.kind === "Examen" ? 1 : 0));
 }
 export function learned(s: State, g: Goal) {
+  const index = new Map(s.goals.map((p) => [p.id, p]));
   const recent = s.log
     .filter((l) => {
-      const part = s.goals.find((p) => p.id === l.g);
+      const part = index.get(l.g);
       return (
         l.q &&
         l.m &&
@@ -45,19 +47,17 @@ export function learned(s: State, g: Goal) {
           (g.subject && part.subject === g.subject && part.area === g.area))
       );
     })
+    .sort((a, b) => a.date.localeCompare(b.date))
     .slice(-5)
-    .map(
-      (l) =>
-        (60 * l.q * (s.goals.find((p) => p.id === l.g)?.factor ?? 1)) / l.m,
-    )
+    .map((l) => (60 * l.q * (index.get(l.g)?.factor ?? 1)) / l.m)
     .sort((a, b) => a - b);
   return recent.length
     ? Math.max(
         0.01,
         Math.min(
           6000,
-          (recent[Math.floor(recent.length / 2)] +
-            recent[Math.floor((recent.length - 1) / 2)]) /
+          (recent[Math.floor(recent.length / 2)]! +
+            recent[Math.floor((recent.length - 1) / 2)]!) /
             2,
         ),
       )
@@ -70,8 +70,10 @@ export function active(s: State, g: Goal) {
     (a.status === "Activa" || (a.status === "Pausada" && !!g.fixed))
   );
 }
-export function normalize(s: State, from: string) {
-  const left = new Map(s.goals.map((g) => [g.id, g.total - done(s, g.id)]));
+export function normalize(s: State, from: string, counts = progressByGoal(s)) {
+  const left = new Map(
+    s.goals.map((g) => [g.id, g.total - (counts.get(g.id) ?? 0)]),
+  );
   return [...s.slots]
     .sort(
       (a, b) =>
@@ -97,11 +99,17 @@ export function simulate(
   const s = validate(input);
   if (!Number.isInteger(n) || n < 1 || n > 366 || add(from, 0) !== from)
     throw Error("Horizonte inválido");
+  const counts = progressByGoal(s);
   const excluded = new Set<string>();
   const warnings: string[] = [];
   for (const g of s.goals) {
     if (g.auto) g.rate = learned(s, g);
-    if (g.due && active(s, g) && !g.fixed && done(s, g.id) < g.total) {
+    if (
+      g.due &&
+      active(s, g) &&
+      !g.fixed &&
+      (counts.get(g.id) ?? 0) < g.total
+    ) {
       const horizon = 1 + (Date.parse(g.due) - Date.parse(from)) / 86400000;
       if (horizon > 3660) {
         excluded.add(g.id);
@@ -118,35 +126,46 @@ export function simulate(
   const area = (g: Goal) => s.areas.find((a) => a.id === g.area)!;
   const selected = (g: Goal) =>
     !excluded.has(g.id) && (!scope || g.area === scope || g.id === scope);
-  const kept = normalize(s, from).filter(
+  const horizon = new Set(dates);
+  const kept = normalize(s, from, counts).filter(
     (x) =>
       x.lock ||
       !active(s, goals.get(x.g)!) ||
-      !dates.includes(x.date) ||
+      !horizon.has(x.date) ||
       !selected(goals.get(x.g)!),
   );
-  const left = new Map(s.goals.map((g) => [g.id, g.total - done(s, g.id)]));
+  const left = new Map(
+    s.goals.map((g) => [g.id, g.total - (counts.get(g.id) ?? 0)]),
+  );
   const finish = new Map<string, string>();
+  const logIds = new Set(s.log.map((l) => l.id));
+  const spent = new Map<string, number>();
+  for (const l of s.log) {
+    if (l.q && (finish.get(l.g) ?? "") < l.date) finish.set(l.g, l.date);
+    spent.set(l.date, (spent.get(l.date) ?? 0) + l.m);
+  }
+  const locked = new Map<string, Slot[]>();
   for (const x of kept)
     if (x.date >= from) {
+      if (active(s, goals.get(x.g)!)) {
+        const list = locked.get(x.date) ?? [];
+        list.push(x);
+        locked.set(x.date, list);
+      }
       left.set(x.g, left.get(x.g)! - x.q);
       if ((finish.get(x.g) ?? "") < x.date) finish.set(x.g, x.date);
     }
 
   const days = dates.map((date) => {
-    const occupied = kept
-      .filter((x) => x.date === date && active(s, goals.get(x.g)!))
-      .sort((a, b) => a.h - b.h);
+    const occupied = (locked.get(date) ?? []).sort((a, b) => a.h - b.h);
     let last = 0;
     for (const x of occupied) {
       if (x.h < last)
         warnings.push(date + " · Solapamiento de sesiones conservadas");
       last = Math.max(last, x.h + x.m);
     }
-    let used = s.log
-      .filter((l) => l.date === date)
-      .reduce((n, l) => n + l.m, 0);
-    const gaps: number[][] = [];
+    let used = spent.get(date) ?? 0;
+    const gaps: [number, number][] = [];
     function gap(start: number, end: number) {
       const skip = Math.min(end - start, used);
       used -= skip;
@@ -177,7 +196,8 @@ export function simulate(
   // Future days are unchanged until visited. Subtract each day's capacity once.
   const available = (g: Goal, day: (typeof days)[number]) => {
     if (!can(g, day.date)) return 0;
-    const units = (m: number) => Math.floor((m * g.rate) / (60 * g.factor));
+    const units = (m: number) =>
+      Math.floor(nearInteger((m * g.rate) / (60 * g.factor)));
     return Math.min(
       units(day.free),
       day.gaps.reduce((sum, [a, b]) => sum + units(b - a), 0),
@@ -216,11 +236,12 @@ export function simulate(
     const slack = (g: Goal) =>
       totals.get(g)!.free -
       (g.bundle ? groups.get(group(g))! : minutes(g, remaining(g)));
+    const slackByGoal = new Map(eligible.map((g) => [g.id, slack(g)]));
     eligible.sort(
       (a, b) =>
         (priorityFirst ? b.priority - a.priority : 0) ||
         Number(!!b.due) - Number(!!a.due) ||
-        slack(a) - slack(b) ||
+        slackByGoal.get(a.id)! - slackByGoal.get(b.id)! ||
         b.priority - a.priority ||
         area(b).priority - area(a).priority ||
         a.id.localeCompare(b.id),
@@ -243,12 +264,12 @@ export function simulate(
       if (!day.free) break;
       let target = targets.get(g)!;
       for (const gap of day.gaps) {
-        const q = Math.min(
+        const avail = Math.min(day.free, gap[1] - gap[0]);
+        let q = Math.min(
           target,
-          Math.floor(
-            (Math.min(day.free, gap[1] - gap[0]) * g.rate) / (60 * g.factor),
-          ),
+          Math.floor(nearInteger((avail * g.rate) / (60 * g.factor))),
         );
+        while (q > 0 && minutes(g, q) > avail) q--;
         if (q < 1) continue;
         const m = minutes(g, q);
         let slotId =
@@ -260,7 +281,7 @@ export function simulate(
           gap[0] +
           "-" +
           (g.total - remaining(g));
-        while (s.log.some((l) => l.id === slotId)) slotId += "-r";
+        while (logIds.has(slotId)) slotId += "-r";
         proposed.push({
           id: slotId,
           date,
@@ -281,5 +302,16 @@ export function simulate(
   const missing = work
     .filter((g) => remaining(g) > 0)
     .map((g) => ({ g, q: remaining(g), m: minutes(g, remaining(g)) }));
+  for (const { g } of missing)
+    if (g.dep && left.get(g.dep)) {
+      const dep = goals.get(g.dep)!;
+      if (!selected(dep) || !active(s, dep))
+        warnings.push(
+          g.name +
+            " · Primero completa " +
+            dep.name +
+            " (inactivo o fuera de la selección).",
+        );
+    }
   return { slots: [...kept, ...proposed], proposed, missing, warnings };
 }

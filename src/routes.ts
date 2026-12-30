@@ -26,7 +26,7 @@ export const landmarks = [
 export const span = 600;
 export const summit = mountains.length * span;
 // Pixel coordinates in the 1000 × 320 art. One section per level.
-export const tracks = [
+export const tracks: [number, number][][] = [
   [
     [100, 238],
     [232, 229],
@@ -119,13 +119,15 @@ export const tracks = [
   ],
 ];
 export function locationAt(total: number) {
-  const xp = Math.min(summit, Math.max(0, total));
+  const xp = Math.min(summit, Math.max(0, Number.isFinite(total) ? total : 0));
   const route = Math.min(mountains.length - 1, Math.floor(xp / span));
   const local = xp - route * span;
   const index = Math.min(5, Math.floor(local / 100));
   const f = local / 100 - index;
-  const a = tracks[route][index],
-    b = tracks[route][index + 1];
+  const track = tracks[route];
+  const a = track?.[index],
+    b = track?.[index + 1];
+  if (!a || !b) throw Error("Tramo de montaña inexistente");
   return {
     route,
     index,

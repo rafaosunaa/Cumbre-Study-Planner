@@ -14,7 +14,7 @@ function drawValley(ctx: CanvasRenderingContext2D) {
       Math.ceil(width),
       Math.ceil(height),
     );
-  function ridge(points: number[][], rough: number) {
+  function ridge(points: [number, number][], rough: number) {
     const heights: number[] = [];
     function split(a: number, b: number, y: number, z: number) {
       if (b - a < 2) {
@@ -27,8 +27,8 @@ function drawValley(ctx: CanvasRenderingContext2D) {
       split(m, b, mid, z);
     }
     for (let i = 1; i < points.length; i++) {
-      const [x, y] = points[i - 1],
-        [xx, yy] = points[i];
+      const [x, y] = points[i - 1]!,
+        [xx, yy] = points[i]!;
       split(x, xx, y, yy);
     }
     return heights;
@@ -78,7 +78,7 @@ function drawValley(ctx: CanvasRenderingContext2D) {
     [570, 188, -1],
     [50, 217, 1],
     [607, 210, -1],
-  ]) {
+  ] as const) {
     for (let j = 0; j < 52; j++) {
       const start = x + dir * (rand() * 35 - 5);
       const length = rand() * 37 + 3;
@@ -86,7 +86,7 @@ function drawValley(ctx: CanvasRenderingContext2D) {
       for (let k = 0; k < length; k++) {
         dx += dir * (rand() * 2.2 - 0.35);
         const top = (peaks[Math.round(start)] ?? y) + k;
-        if (top > peaks[Math.round(dx)]) {
+        if (top > (peaks[Math.round(dx)] ?? Infinity)) {
           ctx.fillStyle = j % 4 ? "#b5c8bf" : "#a5bdb9";
           rect(dx, top, rand() * 3, 1);
         }
@@ -113,7 +113,7 @@ function drawValley(ctx: CanvasRenderingContext2D) {
       }
     }
   }
-  function forest(points: number[][], color: string, size: number) {
+  function forest(points: [number, number][], color: string, size: number) {
     const line = ridge(points, 0.47);
     layer(line, color);
     for (
@@ -121,7 +121,7 @@ function drawValley(ctx: CanvasRenderingContext2D) {
       x < w;
       x += 1 + Math.floor(rand() * Math.max(2, size * 0.14))
     )
-      pine(x, line[x] + 1, 3 + rand() * size);
+      pine(x, (line[x] ?? 0) + 1, 3 + rand() * size);
   }
   forest(
     [
@@ -206,7 +206,7 @@ function drawValley(ctx: CanvasRenderingContext2D) {
     [616, 351, 78],
     [572, 365, 54],
     [536, 369, 32],
-  ])
+  ] as const)
     pine(x, y, size);
 }
 export function Valley() {
