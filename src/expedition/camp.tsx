@@ -25,7 +25,7 @@ import { Avatar, Coin, Pet } from "./sprite.tsx";
 import { Landscape, thumbnail, useAscent } from "./landscape.tsx";
 import type { Commit } from "../study/forms.tsx";
 type Props = { s: State; commit: Commit };
-export const sections = [
+const sections = [
   "Personaje",
   "Mapa",
   "Inventario",
@@ -33,7 +33,7 @@ export const sections = [
   "Logros",
 ] as const;
 export type Panel = (typeof sections)[number];
-export function CampMenu({
+function CampMenu({
   show,
   newPlayer,
 }: {

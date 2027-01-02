@@ -19,10 +19,11 @@ import {
   rangeLabel,
   rangeStart,
   backlog,
+  undo,
   riskIndex,
 } from "./domain/study.ts";
 import { StudySession } from "./study/study-session.tsx";
-import { Focus, timerValue, studyKey, readTimer } from "./study/focus.tsx";
+import { Focus, studyKey, readTimer } from "./study/focus.tsx";
 import { warn } from "./ui/messages.ts";
 import {
   useMemo,
@@ -78,7 +79,7 @@ import {
   type Commit,
   days,
 } from "./study/forms.tsx";
-import { Progress, Proposal, record, undo } from "./study/plan.tsx";
+import { Progress, Proposal, record } from "./study/plan.tsx";
 
 import "./styles/style.css";
 import "./styles/summit.css";
@@ -662,13 +663,17 @@ function App({ data }: { data: State }) {
       </section>
     );
   }
-  const pending = backlog(s);
+  const pending = useMemo(
+    () => backlog(s, civilDay, counts),
+    [s, civilDay, counts],
+  );
   const spent = sum(actual, (x) => x.m || minutes(gBy(x.g), x.q)),
     planned = sum(daily, (x) => x.m);
-  const tomorrow = slots.filter((x) => x.date === add(today(), 1));
+  const nextDay = add(civilDay, 1);
+  const tomorrow = slots.filter((x) => x.date === nextDay);
   const weekCount = view === 0 ? trail(s, today()).active : 0;
-  const conflict = daily.some((x, i) =>
-    daily.slice(0, i).some((y) => y.h + y.m > x.h),
+  const conflict = daily.some(
+    (x, i) => i > 0 && daily[i - 1]!.h + daily[i - 1]!.m > x.h,
   );
   const scheduled = new Map<string, number>();
   for (const x of slots)
@@ -873,6 +878,7 @@ function App({ data }: { data: State }) {
           <button
             className="gear"
             aria-label="Ajustes"
+            aria-current={view === 4 ? "page" : undefined}
             onClick={() => navigate(4)}
           >
             <Settings />
@@ -1047,7 +1053,7 @@ function App({ data }: { data: State }) {
                       onClick={() => focus(first)}
                     >
                       <Play fill="currentColor" />
-                      {timerValue(timerKey(first.id)) ? "Retomar" : "Empezar"}
+                      {readTimer(timerKey(first.id)) ? "Retomar" : "Empezar"}
                     </button>
                     <div className="actions">
                       <button onClick={() => progress(first)}>Registrar</button>
@@ -1189,7 +1195,7 @@ function App({ data }: { data: State }) {
                   {!!s.history.length && (
                     <button
                       onClick={() =>
-                        commit(undo(s), "Plan anterior recuperado")
+                        commit(undo(s, today()), "Plan anterior recuperado")
                       }
                     >
                       Deshacer último plan
@@ -1225,7 +1231,7 @@ function App({ data }: { data: State }) {
                       {item(x)}
                       {i > 0 && !daily.slice(0, i).some((y) => y.g === x.g) && (
                         <button onClick={() => focus(x)}>
-                          {timerValue(timerKey(x.id))
+                          {readTimer(timerKey(x.id))
                             ? "Retomar"
                             : "Estudiar ahora"}
                         </button>

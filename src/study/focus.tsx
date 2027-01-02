@@ -4,12 +4,11 @@ import { span } from "../expedition/routes.ts";
 import { starter } from "../expedition/expedition.ts";
 import { trail } from "../expedition/trail.ts";
 import { today } from "../domain/model.ts";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useEffect, useState, type ReactNode } from "react";
 import { FileLink } from "../library/courses.tsx";
-import { useEffect, useState } from "react";
 import type { State, Slot } from "../domain/model.ts";
 import { rangeStart, rangeLabel } from "../domain/study.ts";
-export function timerValue(key: string) {
+function timerValue(key: string) {
   try {
     return localStorage.getItem(key);
   } catch {
@@ -40,8 +39,12 @@ export function readTimer(key: string): Timer | undefined {
     if (
       saved?.key === key &&
       [-1, 10, 25, 50].includes(saved.minutes) &&
+      typeof saved.rest === "boolean" &&
+      (!saved.rest ||
+        (saved.round > 0 && (saved.minutes === 25 || saved.minutes === 50))) &&
+      (saved.choice === undefined || typeof saved.choice === "string") &&
       [saved.start, saved.studied, saved.round, saved.elapsed].every(
-        (v) => Number.isFinite(v) && v >= 0,
+        (v) => Number.isSafeInteger(v) && v >= 0,
       )
     )
       return saved;
@@ -77,23 +80,20 @@ export function Focus({
   );
   const [now, refresh] = useState(Date.now);
   useEffect(() => {
-    const handle = setInterval(() => refresh(Date.now()), 500);
-    return () => clearInterval(handle);
-  }, []);
-  useEffect(() => {
     if (!timer.minutes) return;
-    storeTimer(key, JSON.stringify(timer));
-    const pauseOnExit = () => {
-      if (timer.start && timerValue(key) === JSON.stringify(timer)) {
-        storeTimer(
-          key,
-          JSON.stringify({
-            ...timer,
-            start: 0,
-            elapsed: timer.elapsed + Math.max(0, Date.now() - timer.start),
-          }),
-        );
-      }
+    const snapshot = JSON.stringify(timer);
+    storeTimer(key, snapshot);
+    if (!timer.start) return;
+    const pauseOnExit = (event?: PageTransitionEvent) => {
+      const paused = {
+        ...timer,
+        start: 0,
+        elapsed: timer.elapsed + Math.max(0, Date.now() - timer.start),
+      };
+      // The browser can restore this same React tree from its back/forward cache.
+      if (timerValue(key) !== snapshot) return;
+      storeTimer(key, JSON.stringify(paused));
+      if (event?.persisted) set(paused);
     };
     window.addEventListener("pagehide", pauseOnExit);
     return () => {
@@ -116,6 +116,12 @@ export function Focus({
   const left = free ? Infinity : Math.ceil((limit - elapsed) / 1000),
     display = free ? Math.floor(elapsed / 1000) : left,
     total = timer.studied + (timer.rest ? 0 : elapsed);
+  const ticking = !!timer.start && left > 0;
+  useEffect(() => {
+    if (!ticking) return;
+    const handle = setInterval(() => refresh(Date.now()), 500);
+    return () => clearInterval(handle);
+  }, [ticking]);
   const day = today();
   const stats = useMemo(() => trail(s, day), [s, day]);
   const projected =
@@ -130,10 +136,19 @@ export function Focus({
   const paused = !!timer.minutes && !timer.rest && (!timer.start || !left);
   const goal = s.goals.find((g) => g.id === x?.g);
   const material = s.materials.find((m) => m.id === goal?.materialId);
-  const prior = s.log
-    .filter((l) => l.g === goal?.id && l.note)
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .at(-1);
+  const prior = useMemo(() => {
+    if (!goal) return;
+    let latest: State["log"][number] | undefined;
+    for (const entry of s.log) {
+      if (
+        entry.g === goal.id &&
+        entry.note &&
+        (!latest || entry.date >= latest.date)
+      )
+        latest = entry;
+    }
+    return latest;
+  }, [s.log, goal]);
   function start(minutes: number) {
     const time = Date.now();
     refresh(time);
@@ -156,7 +171,7 @@ export function Focus({
               h={s.explorer ?? starter}
               xp={preview}
               paused={paused}
-              walking={!!timer.start && !!left && !timer.rest}
+              walking={ticking && !timer.rest}
               rest={timer.rest}
             />
           </div>

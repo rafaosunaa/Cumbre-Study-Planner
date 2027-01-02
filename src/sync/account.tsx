@@ -326,7 +326,7 @@ export function useAccount(
           <b>{s.materials.length}</b>Recursos
         </span>
       </div>
-      {!active && !loginForm && (
+      {!active && (
         <p>
           Tu agenda de invitado se conserva en este navegador. Exporta una copia
           antes de cambiar de equipo.
@@ -352,110 +352,82 @@ export function useAccount(
             Descargar mi agenda
           </button>
         </p>
-      ) : unavailable ? (
-        <p>No se pudo abrir la cuenta. Recarga para volver a intentarlo.</p>
-      ) : !cloud ? (
-        <p>Preparando el acceso a Google…</p>
+      ) : !cloud || !person ? (
+        <p>La sesión ha caducado. Recarga para volver a iniciar sesión.</p>
       ) : (
         <>
-          {!person ? (
-            loginForm
-          ) : (
-            <>
-              <p>{person.email}</p>
-              {!active ? (
-                <>
-                  <p>
-                    La agenda de la cuenta se guarda en Firebase y en este
-                    navegador. Conecta Drive para transferir los adjuntos. Usa
-                    solo dispositivos de confianza.
-                  </p>
-                  {agendaChoices}
-                </>
-              ) : (
-                <>
-                  <p>
-                    Tu progreso se envía al guardar. Si hay una versión más
-                    reciente, actualiza la agenda antes de editar. El último
-                    respaldo de un conflicto está en Datos locales.
-                  </p>
-                  <div className="actions">
-                    {notice === cloud.collision ? (
-                      <>
-                        <button disabled={busy} onClick={() => update("local")}>
-                          Conservar este equipo
-                        </button>
-                        <button
-                          disabled={busy}
-                          onClick={() => update("remote")}
-                        >
-                          Conservar la nube
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        className="primary"
-                        disabled={busy}
-                        onClick={() => update("refresh")}
-                      >
-                        Actualizar desde la nube
-                      </button>
-                    )}
-                  </div>
-                </>
-              )}
-              <h3>Google Drive</h3>
-              {active && (
-                <>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={auto}
-                      onChange={(e) => {
-                        try {
-                          enable(cloud.automatic(e.target.checked));
-                        } catch {
-                          describe("No se pudo guardar la preferencia.");
-                        }
-                      }}
-                    />
-                    Copia diaria en este dispositivo
-                  </label>
-                  <small>
-                    Se guarda una copia JSON completa al día con Cumbre abierta,
-                    la agenda sincronizada y Drive conectado. Se reutilizan
-                    siete archivos automáticos, uno por día de la semana. Las
-                    copias manuales y anteriores se conservan.
-                  </small>
-                  {backupMessage && <p>{backupMessage}</p>}
-                </>
-              )}
-              <p>
-                Los documentos se organizan en tu carpeta Cumbre. El permiso
-                permite acceder a los archivos que creas o compartes con la
-                aplicación. Puede ser necesario renovarlo.
-              </p>
-              <div className="actions">
-                {driveButton}
-                {active && cloud.connected() && (
-                  <button
-                    disabled={busy}
-                    onClick={() =>
-                      run(async () => {
-                        await cloud.backup(s);
-                        describe(
-                          "Copia JSON guardada en Cumbre / Copias de seguridad.",
-                        );
-                      })
-                    }
-                  >
-                    Guardar copia en Drive
-                  </button>
-                )}
-                {logout}
-              </div>
-            </>
-          )}
+          <p>{person.email}</p>
+          <p>
+            Tu progreso se envía al guardar. Si hay una versión más reciente,
+            actualiza la agenda antes de editar. El último respaldo de un
+            conflicto está en Datos locales.
+          </p>
+          <div className="actions">
+            {notice === cloud.collision ? (
+              <>
+                <button disabled={busy} onClick={() => update("local")}>
+                  Conservar este equipo
+                </button>
+                <button disabled={busy} onClick={() => update("remote")}>
+                  Conservar la nube
+                </button>
+              </>
+            ) : (
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() => update("refresh")}
+              >
+                Actualizar desde la nube
+              </button>
+            )}
+          </div>
+          <h3>Google Drive</h3>
+          <label>
+            <input
+              type="checkbox"
+              checked={auto}
+              onChange={(e) => {
+                try {
+                  enable(cloud.automatic(e.target.checked));
+                } catch {
+                  describe("No se pudo guardar la preferencia.");
+                }
+              }}
+            />
+            Copia diaria en este dispositivo
+          </label>
+          <small>
+            Se guarda una copia JSON completa al día con Cumbre abierta, la
+            agenda sincronizada y Drive conectado. Se reutilizan siete archivos
+            automáticos, uno por día de la semana. Las copias manuales y
+            anteriores se conservan.
+          </small>
+          {backupMessage && <p>{backupMessage}</p>}
+          <p>
+            Los documentos se organizan en tu carpeta Cumbre. El permiso permite
+            acceder a los archivos que creas o compartes con la aplicación.
+            Puede ser necesario renovarlo.
+          </p>
+          <div className="actions">
+            {driveButton}
+            {cloud.connected() && (
+              <button
+                disabled={busy}
+                onClick={() =>
+                  run(async () => {
+                    await cloud.backup(s);
+                    describe(
+                      "Copia JSON guardada en Cumbre / Copias de seguridad.",
+                    );
+                  })
+                }
+              >
+                Guardar copia en Drive
+              </button>
+            )}
+            {logout}
+          </div>
         </>
       )}
       {notice && <p role="alert">{notice}</p>}

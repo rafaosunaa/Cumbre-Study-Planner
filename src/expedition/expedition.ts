@@ -12,7 +12,7 @@ export const starter: Explorer = {
   pet: "none",
   owned: [],
 };
-export type Item = Explorer["owned"][number];
+type Item = Explorer["owned"][number];
 export const shop = [
   {
     id: "mint",

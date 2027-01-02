@@ -3,7 +3,7 @@ import type { Explorer } from "../domain/model.ts";
 
 export const skin = ["#ffdfb4", "#f6b77f", "#d78957", "#a85e3f", "#714334"];
 export const hair = ["#673322", "#301f29", "#e6a544", "#af4a27", "#ded5ca"];
-export const coats = {
+const coats = {
   gold: ["#ffc439", "#ba581d"],
   red: ["#f15939", "#9c2d29"],
   blue: ["#5cbceb", "#265d95"],

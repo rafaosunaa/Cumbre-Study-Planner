@@ -117,3 +117,51 @@ test("Cronómetro recupera una tarea pausada y registra solo el avance indicado"
   await expect(p.locator("dialog")).toHaveCount(0);
   await expect(p.locator(".now")).toContainText("páginas 5–18");
 });
+
+test("volver desde la caché del navegador no suma tiempo fuera de Cumbre", async ({
+  page: p,
+}) => {
+  await p.clock.install();
+  await p.goto("./");
+  await action(p, "Iniciar estudio");
+  await action(p, "Cronómetro");
+  await p.clock.fastForward(120000);
+  await p.evaluate(() =>
+    window.dispatchEvent(
+      new PageTransitionEvent("pagehide", { persisted: true }),
+    ),
+  );
+  await p.clock.fastForward(300000);
+  await p.evaluate(() =>
+    window.dispatchEvent(
+      new PageTransitionEvent("pageshow", { persisted: true }),
+    ),
+  );
+  await expect(p.getByRole("timer")).toHaveText(/^02:0[0-2]$/);
+  await action(p, "Reanudar");
+  await p.clock.fastForward(60000);
+  await expect(p.getByRole("timer")).toHaveText(/^03:0[0-2]$/);
+});
+test("un descanso inválido guardado no bloquea el inicio de estudio", async ({
+  page: p,
+}) => {
+  await p.addInitScript(() => {
+    const key = "focus-quick:study";
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        key,
+        minutes: -1,
+        rest: true,
+        start: 0,
+        round: 0,
+        studied: 0,
+        elapsed: 0,
+      }),
+    );
+  });
+  await p.goto("./");
+  await expect(p.locator(".begin-study")).toContainText("Iniciar estudio");
+  await action(p, "Iniciar estudio");
+  await expect(p.getByRole("button", { name: "Cronómetro" })).toBeVisible();
+});

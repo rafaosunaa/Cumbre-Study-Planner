@@ -12,7 +12,14 @@ import {
   type Goal,
   type Slot,
 } from "./model.ts";
-import { active, deadline, ranges, learned, simulate } from "./planner.ts";
+import {
+  active,
+  deadline,
+  ranges,
+  learned,
+  simulate,
+  normalize,
+} from "./planner.ts";
 export const duration = (m: number) =>
   m < 60
     ? m + " min"
@@ -60,10 +67,13 @@ export function workload(
   extra("Estimación", estimate, base.start);
   if (base.kind === "Examen") {
     extra("Repaso", Math.ceil(((study + estimate) * review) / 100), base.start);
+    const mockStart = base.due
+      ? add(base.due, -Math.max(1, base.margin))
+      : base.start;
     extra(
       "Simulacro",
       Math.round(mock * 60),
-      base.due ? add(base.due, -base.margin) : base.start,
+      mockStart < base.start ? base.start : mockStart,
     );
   }
   return rows;
@@ -146,15 +156,6 @@ export function riskIndex(s: State, from: string) {
   return (g: Goal) =>
     status.get(g.id) ??
     (g.fixed ? "Día fijo" : g.due ? "Sin estimación" : "Sin fecha");
-}
-export function risk(s: State, goals: Goal[], from = today()) {
-  const label = riskIndex(s, from);
-  const labels = goals.map(label);
-  return (
-    ["No llegas", "Vas justo", "Vas bien"].find((x) => labels.includes(x)) ??
-    labels[0] ??
-    "Sin fecha"
-  );
 }
 export function reduceReviews(s: State, scope: string) {
   const goals = new Map(s.goals.map((g) => [g.id, g]));
@@ -259,15 +260,30 @@ export function applyPlan(s: State, p: ReturnType<typeof simulate>) {
     history: [s.slots, ...s.history].slice(0, 10),
   });
 }
-export function backlog(s: State) {
-  return s.slots.filter(
-    (x) =>
-      x.date < today() &&
-      !s.closed.includes(x.id) &&
-      !s.log.some((l) => l.id === x.id) &&
-      s.goals.some(
-        (g) => g.id === x.g && active(s, g) && done(s, g.id) < g.total,
+export function undo(s: State, day: string) {
+  const past = s.slots.filter((x) => x.date < day);
+  const retained = new Set([...past, ...s.log].map((x) => x.id));
+  const next = {
+    ...s,
+    history: s.history.slice(1),
+    slots: [
+      ...past,
+      ...(s.history[0] ?? []).filter(
+        (x) => x.date >= day && !retained.has(x.id),
       ),
+    ],
+  };
+  return { ...next, slots: normalize(next, day) };
+}
+export function backlog(s: State, day = today(), counts = progressByGoal(s)) {
+  const resolved = new Set([...s.closed, ...s.log.map((l) => l.id)]);
+  const open = new Set(
+    s.goals
+      .filter((g) => active(s, g) && (counts.get(g.id) ?? 0) < g.total)
+      .map((g) => g.id),
+  );
+  return s.slots.filter(
+    (x) => x.date < day && !resolved.has(x.id) && open.has(x.g),
   );
 }
 export function remember(s: State, g: Goal, rating: string, date: string) {
@@ -306,6 +322,7 @@ export function remember(s: State, g: Goal, rating: string, date: string) {
 export const remaining = (s: State, g: Goal) =>
   Math.max(0, g.total - done(s, g.id));
 export function rangeStart(s: State, x: Slot) {
+  const day = today();
   const g = s.goals.find((g) => g.id === x.g)!;
   const start =
     done(s, g.id) +
@@ -313,7 +330,7 @@ export function rangeStart(s: State, x: Slot) {
       s.slots.filter(
         (y) =>
           y.g === x.g &&
-          y.date >= today() &&
+          y.date >= day &&
           (y.date < x.date || (y.date === x.date && y.h < x.h)),
       ),
       (y) => y.q,

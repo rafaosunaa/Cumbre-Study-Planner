@@ -5,6 +5,7 @@ import {
   blank,
   clock,
   done,
+  progressByGoal,
   id,
   today,
   type State,
@@ -15,14 +16,18 @@ import { record } from "./plan.tsx";
 import { ask } from "../ui/messages.ts";
 import { timerKey } from "../data/storage.ts";
 
-function options(s: State) {
-  const day = today();
-  const goals = s.goals.filter((g) => active(s, g) && done(s, g.id) < g.total);
+function options(s: State, day: string) {
+  const counts = progressByGoal(s);
+  const goals = s.goals.filter(
+    (g) => active(s, g) && (counts.get(g.id) ?? 0) < g.total,
+  );
+  const byId = new Map(goals.map((g) => [g.id, g]));
   const sessions = s.slots
-    .filter((x) => x.date === day && goals.some((g) => g.id === x.g))
+    .filter((x) => x.date === day && byId.has(x.g))
     .sort((a, b) => a.h - b.h);
+  const scheduled = new Set(sessions.map((x) => x.g));
   const name = (key: string) => {
-    const g = goals.find((g) => g.id === key)!;
+    const g = byId.get(key)!;
     return [g.subject, g.name].filter(Boolean).join(" · ");
   };
   return [
@@ -32,7 +37,7 @@ function options(s: State) {
       label: clock(x.h) + " · " + name(x.g),
     })),
     ...goals
-      .filter((g) => !sessions.some((x) => x.g === g.id))
+      .filter((g) => !scheduled.has(g.id))
       .map((g) => ({
         value: "goal:" + g.id,
         label: name(g.id),
@@ -41,7 +46,7 @@ function options(s: State) {
           date: day,
           h: 0,
           m: 0,
-          q: g.total - done(s, g.id),
+          q: g.total - (counts.get(g.id) ?? 0),
           g: g.id,
           lock: false,
         } as Slot,
@@ -50,7 +55,7 @@ function options(s: State) {
 }
 export function StudySession({ s, commit }: { s: State; commit: Commit }) {
   const day = today();
-  const items = useMemo(() => options(s), [s, day]);
+  const items = useMemo(() => options(s, day), [s, day]);
   const [choice, choose] = useState(() => readTimer(studyKey())?.choice ?? "");
   const [measured, finish] = useState<number>();
   const [generation, reset] = useState(0);
@@ -119,7 +124,9 @@ export function StudySession({ s, commit }: { s: State; commit: Commit }) {
           const day = today();
           let next: State;
           if (target && goal) {
-            const live = options(s).find((item) => item.value === choice)?.x;
+            const live = options(s, day).find(
+              (item) => item.value === choice,
+            )?.x;
             if (!live || live.g !== goal.id)
               throw Error("La sesión ha cambiado. Selecciona otra tarea.");
             const remaining = goal.total - done(s, live.g);
@@ -136,7 +143,7 @@ export function StudySession({ s, commit }: { s: State; commit: Commit }) {
               );
             if (
               s.slots.some((row) => row.id === live.id) &&
-              localTimer(live.id)
+              readTimer(timerKey(live.id))
             )
               throw Error(
                 "Esta tarea tiene un cronómetro pausado. Termina ese bloque primero o guarda este como estudio libre.",
@@ -243,7 +250,4 @@ export function StudySession({ s, commit }: { s: State; commit: Commit }) {
       </div>
     </div>
   );
-}
-function localTimer(id: string) {
-  return readTimer(timerKey(id));
 }

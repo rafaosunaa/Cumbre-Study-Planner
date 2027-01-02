@@ -96,4 +96,4 @@ El primer registro positivo o repaso del día da 10 XP. Cada minuto registrado a
 
 Los días civiles siguen la hora de Madrid. La racha se interrumpe al terminar un día de estudio sin actividad. Los descansos se determinan con el horario vigente y sus excepciones, así que cambiar el horario puede recalcular también la racha histórica. Sin horario semanal se consideran todos los días salvo descansos explícitos. Descansar nunca quita puntos.
 
-Cada montaña tiene una panorámica WebP y seis tramos de subida. El personaje sigue el relieve entre los hitos de cada nivel. Al cambiar de mapa, la cámara sube al siguiente tramo y se mantiene la altitud acumulada. Las tipografías [Fraunces](public/fraunces-license.txt) y [DM Sans](public/dm-sans-license.txt) se incluyen localmente bajo SIL Open Font License 1.1.
+Cada montaña tiene una panorámica WebP y seis tramos de subida. El personaje sigue el relieve entre los hitos de cada nivel. Al cambiar de mapa, la cámara sube al siguiente tramo y se mantiene la altitud acumulada. Las tipografías [Jersey 10](public/jersey-license.txt) y [DM Sans](public/dm-sans-license.txt) se incluyen localmente bajo SIL Open Font License 1.1.

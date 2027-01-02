@@ -400,8 +400,7 @@ export function validateBackup(input: unknown, day: string) {
     if (logged.has(slot.id))
       throw Error("La sesión ya aparece en el historial.");
     const g = goals.get(slot.g)!;
-    if (slot.h + slot.m > 1440 || slot.q > g.total)
-      throw Error("Horario o cantidad incompatible en " + g.name);
+    // A past plan may predate a reduction of the goal. Only upcoming work consumes the remaining units.
     if (slot.date >= day) {
       const left = remaining.get(slot.g)! - slot.q;
       if (left < 0)

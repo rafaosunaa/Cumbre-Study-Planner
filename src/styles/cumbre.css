@@ -173,35 +173,6 @@
   pointer-events: none;
   background: linear-gradient(#1b1b6377, #182e6033 70%, #1d103333);
 }
-.lamps,
-.embers {
-  position: absolute;
-  display: block;
-  z-index: 1;
-  pointer-events: none;
-}
-.lamps {
-  right: 4%;
-  top: 19%;
-  width: 7%;
-  height: 8%;
-  background: radial-gradient(ellipse, #ffbd4f66, transparent 70%);
-  mix-blend-mode: screen;
-}
-.embers {
-  left: 12.4%;
-  top: 78%;
-  width: 3.3%;
-  height: 9%;
-  background: radial-gradient(
-    ellipse,
-    #ffed93dd,
-    #ff921460 52%,
-    transparent 70%
-  );
-  animation: flicker 0.8s steps(3) infinite alternate;
-  transform-origin: bottom;
-}
 .hud {
   background: #112e26f5;
   box-shadow:
@@ -397,12 +368,6 @@
 @keyframes float-bird {
   to {
     transform: translateY(-17%);
-  }
-}
-@keyframes flicker {
-  to {
-    opacity: 0.52;
-    transform: scale(0.8, 1.3);
   }
 }
 .coin {

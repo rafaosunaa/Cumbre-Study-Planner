@@ -27,11 +27,33 @@ export function Diff({
   result: ReturnType<typeof simulate>;
 }) {
   const rows = result.proposed;
+  const day = today();
+  const before = new Map(s.slots.map((x) => [x.id, x]));
+  const after = new Map(result.slots.map((x) => [x.id, x]));
+  const names = new Map(s.goals.map((g) => [g.id, g.name]));
+  const same = (x: Slot, y?: Slot) =>
+    y &&
+    x.g === y.g &&
+    x.date === y.date &&
+    x.h === y.h &&
+    x.q === y.q &&
+    x.m === y.m &&
+    x.lock === y.lock;
   const removed = s.slots.filter(
-    (x) =>
-      x.date >= today() &&
-      !result.slots.some((y) => y.id === x.id && y.q === x.q && y.m === x.m),
+    (x) => x.date >= day && !same(x, after.get(x.id)),
   );
+  const minutes = new Map<string, number>();
+  for (const slot of result.slots)
+    minutes.set(slot.date, (minutes.get(slot.date) ?? 0) + slot.m);
+  const changes = new Map<string, { slot: Slot; status: string }[]>();
+  function append(slot: Slot, status: string) {
+    const group = changes.get(slot.date) ?? [];
+    group.push({ slot, status });
+    changes.set(slot.date, group);
+  }
+  for (const slot of removed) append(slot, "removed");
+  for (const slot of rows)
+    append(slot, same(slot, before.get(slot.id)) ? "" : "changed");
   const deficit = sum(result.missing, (r) => r.m);
   return (
     <section>
@@ -50,39 +72,19 @@ export function Diff({
         </p>
       ))}
       <div className="changes">
-        {[...new Set([...rows, ...removed].map((x) => x.date))]
-          .sort()
-          .map((d) => (
-            <details key={d}>
-              <summary>
-                {d} ·{" "}
-                {duration(
-                  sum(
-                    result.slots.filter((x) => x.date === d),
-                    (x) => x.m,
-                  ),
-                )}
-              </summary>
-              {[...removed, ...rows]
-                .filter((x) => x.date === d)
-                .map((x) => (
-                  <p
-                    key={(removed.includes(x) ? "old" : "new") + x.id}
-                    className={
-                      removed.includes(x)
-                        ? "removed"
-                        : s.slots.some((y) => y.id === x.id && y.q === x.q)
-                          ? ""
-                          : "changed"
-                    }
-                  >
-                    {removed.includes(x) ? "Antes · " : ""}
-                    {clock(x.h)} · {s.goals.find((g) => g.id === x.g)?.name} ·{" "}
-                    {x.q} uds. · {duration(x.m)}
-                  </p>
-                ))}
-            </details>
-          ))}
+        {[...changes.keys()].sort().map((d) => (
+          <details key={d}>
+            <summary>
+              {d} · {duration(minutes.get(d) ?? 0)}
+            </summary>
+            {changes.get(d)!.map(({ slot: x, status }) => (
+              <p key={status + x.id} className={status}>
+                {status === "removed" ? "Antes · " : ""}
+                {clock(x.h)} · {names.get(x.g)} · {x.q} uds. · {duration(x.m)}
+              </p>
+            ))}
+          </details>
+        ))}
       </div>
     </section>
   );
@@ -600,17 +602,4 @@ export function Progress({
       )}
     </>
   );
-}
-export function undo(s: State) {
-  const next = {
-    ...s,
-    history: s.history.slice(1),
-    slots: [
-      ...s.slots.filter((x) => x.date < today()),
-      ...(s.history[0] ?? []).filter(
-        (x) => x.date >= today() && !s.log.some((l) => l.id === x.id),
-      ),
-    ],
-  };
-  return { ...next, slots: normalize(next, today()) };
 }

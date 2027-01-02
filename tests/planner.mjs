@@ -414,6 +414,22 @@ test("franjas múltiples, descanso y sustitución completa", () => {
   s.special[date] = [[900, 930]];
   assert.equal(capacity(s, date), 30);
 });
+test("el simulacro sin margen cabe antes del examen y respeta el inicio", () => {
+  const s = setup(30);
+  const part = {
+    ...s.goals[0],
+    kind: "Examen",
+    start: date,
+    due: add(date, 2),
+    margin: 0,
+  };
+  s.goals = workload([part], 0, 0, 1);
+  const mock = s.goals.find((g) => g.phase === "Simulacro");
+  const plan = simulate(s, date, 2);
+  assert.equal(plan.missing.length, 0);
+  assert.equal(plan.slots.find((x) => x.g === mock.id)?.date, add(date, 1));
+  assert.equal(workload([{ ...part, margin: 4 }], 0, 0, 1)[1].start, date);
+});
 test("examen con dificultad, margen y estimación", () => {
   const s = setup();
   const parts = [40, 50, 30].map((total, i) => ({
@@ -973,19 +989,19 @@ test("la validación distingue los datos antiguos de las altas nuevas", () => {
   assert.throws(() => validate(s), /500/);
 });
 
-import { risk } from "../src/domain/study.ts";
+import { riskIndex, undo, backlog } from "../src/domain/study.ts";
 test("la carga no cuenta la jornada del examen ni los días de margen", () => {
   const s = setup(30, 90),
     g = s.goals[0];
   Object.assign(g, { due: date, kind: "Examen" });
-  assert.equal(risk(s, [g], date), "No llegas");
+  assert.equal(riskIndex(s, date)(g), "No llegas");
   g.due = add(date, 1);
   g.margin = 1;
-  assert.equal(risk(s, [g], date), "No llegas");
+  assert.equal(riskIndex(s, date)(g), "No llegas");
   g.margin = 0;
-  assert.equal(risk(s, [g], date), "Vas bien");
+  assert.equal(riskIndex(s, date)(g), "Vas bien");
   g.start = g.due;
-  assert.equal(risk(s, [g], date), "No llegas");
+  assert.equal(riskIndex(s, date)(g), "No llegas");
 });
 test("un bloque generado y luego movido y bloqueado no se duplica al replanificar", () => {
   const s = setup(120, 60);
@@ -1036,4 +1052,55 @@ test("la valoración solo reduce repasos vinculados y dentro del área elegida",
     [100, 100, 50],
   );
   assert.deepEqual(reduceReviews(s, "otra"), s);
+});
+
+test("al deshacer, las sesiones pasadas y realizadas no se vuelven a programar", () => {
+  const s = setup(100);
+  const slot = {
+    id: "pasada",
+    g: s.goals[0].id,
+    h: 540,
+    m: 10,
+    q: 10,
+    date: add(date, -1),
+    lock: false,
+  };
+  s.slots = [slot, { ...slot, id: "cerrada" }];
+  s.closed = ["cerrada"];
+  s.log = [{ id: "hecha", g: slot.g, date, q: 10, m: 10 }];
+  s.history = [
+    ["pasada", "hecha", "pendiente"].map((id) => ({ ...slot, id, date })),
+  ];
+  const next = undo(s, date);
+  assert.deepEqual(
+    next.slots.map((x) => x.id),
+    ["pasada", "cerrada", "pendiente"],
+  );
+  assert.deepEqual(backlog(next, date), [slot]);
+  assert.equal(next.history.length, 0);
+  assert.equal(s.history.length, 1);
+  validateBackup(next, date);
+});
+
+test("se puede restaurar una copia tras reducir un repaso con sesiones antiguas", () => {
+  const s = setup(100);
+  const g = s.goals[0];
+  g.phase = "Repaso";
+  s.log = [{ id: "hecha", g: g.id, date, q: 20, m: 20, rating: "Bien" }];
+  const old = {
+    id: "anterior",
+    g: g.id,
+    h: 540,
+    m: 80,
+    q: 80,
+    date: add(date, -1),
+    lock: false,
+  };
+  s.slots = [old];
+  const reduced = reduceReviews(s, "");
+  assert.equal(reduced.goals[0].total, 60);
+  assert.deepEqual(validateBackup(reduced, date).slots, [old]);
+  assert.throws(() =>
+    validateBackup({ ...reduced, slots: [{ ...old, date }] }, date),
+  );
 });

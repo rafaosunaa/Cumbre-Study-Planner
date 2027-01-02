@@ -28,13 +28,13 @@ function getDB() {
 let current = "current";
 export const timerKey = (id: string) =>
   (current === "current" ? "" : current + ":") + "focus-" + id;
-export type SyncMark = {
+type SyncMark = {
   base: number;
   ack: number;
   links: Links;
   when: number;
 };
-export const profileKey = (uid: string) => "profile:" + uid;
+const profileKey = (uid: string) => "profile:" + uid;
 type Database = Awaited<ReturnType<typeof connect>>;
 type WriteStore = ReturnType<typeof beginWrite>["store"];
 function beginWrite(database: Database) {

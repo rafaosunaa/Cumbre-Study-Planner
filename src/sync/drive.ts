@@ -6,7 +6,7 @@ import {
   type Links,
 } from "../data/transfer.ts";
 const api = "https://www.googleapis.com/drive/v3/files";
-export type DriveRow = {
+type DriveRow = {
   id: string;
   name: string;
   mimeType: string;

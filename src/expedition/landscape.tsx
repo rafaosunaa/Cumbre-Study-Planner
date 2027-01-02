@@ -3,7 +3,7 @@ import { Avatar, Pet } from "./sprite.tsx";
 import { locationAt, tracks, span } from "./routes.ts";
 import type { Explorer } from "../domain/model.ts";
 
-export const panorama = (i: number) =>
+const panorama = (i: number) =>
   import.meta.env.BASE_URL + "ascent-" + i + ".webp";
 export const thumbnail = (i: number) =>
   import.meta.env.BASE_URL + "ridge-" + i + ".webp";

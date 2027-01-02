@@ -7,7 +7,14 @@ Primera versión pública etiquetada para pruebas. [Abrir Cumbre](https://rafael
 - Crea una asignatura, añade el temario, fija la fecha de examen y revisa cómo encaja en tu horario.
 - Inicia una sesión libre o un Pomodoro, registra el avance y guarda una ficha para repasarla más tarde.
 - Recorre las montañas con tu personaje. El estudio y los repasos registrados cuentan para la expedición.
-- Trabaja como invitado o usa la cuenta opcional de Google y la biblioteca de Drive.
+- Inicia sesión con Google. Si usabas la agenda de invitado, puedes copiarla al crear tu cuenta. Conectar Drive es opcional.
+
+## Cambios posteriores a la etiqueta beta.1
+
+- Al volver con el botón Atrás, el cronómetro queda en pausa y conserva el tiempo de estudio. Si el temporizador guardado está dañado, puedes iniciar una sesión nueva.
+- El simulacro con cero días de margen se programa como máximo en la víspera del examen, si hay tiempo disponible.
+- Al deshacer un plan se evitan sesiones duplicadas. Las copias conservan las sesiones pasadas aunque después reduzcas el temario pendiente.
+- La vista previa del plan identifica cambios de día y hora, incluso cuando la duración es la misma.
 
 ## Correcciones de esta beta
 
