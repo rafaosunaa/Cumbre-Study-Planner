@@ -176,18 +176,6 @@
   background-size: 139px 111px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .atlas[data-direction] .terrain {
-    animation: map-arrive 0.32s ease-out;
-  }
-  .atlas[data-direction="-1"] {
-    --shift: -5%;
-  }
-  @keyframes map-arrive {
-    from {
-      transform: translateX(var(--shift, 5%));
-      opacity: 0.58;
-    }
-  }
   .mountain-1 .season-air:before {
     animation: autumn 13s linear infinite;
   }
@@ -231,14 +219,19 @@
   content: "";
   background: linear-gradient(165deg, #27254255, #aaa8ce0d 55%, #23203c59);
 }
-.old-pass {
-  background-size: 100% 100%;
-  image-rendering: pixelated;
-  z-index: 3;
-}
-.terrain.revealed:after,
-.old-pass {
+.terrain.revealed:after {
   display: none;
+}
+.terrain .old-pass {
+  background: center/100% 100% no-repeat;
+  filter: brightness(var(--lightness));
+  left: 0;
+}
+.terrain.waiting .slope {
+  visibility: hidden;
+}
+.terrain.arriving .old-pass {
+  opacity: 0;
 }
 .sprite .pickaxe,
 .climb .staff,
@@ -513,18 +506,41 @@
       opacity: 0;
     }
   }
-  .app .terrain.revealed:after {
+  .app .terrain.revealed.arriving:after {
     display: block;
     animation: reveal 1.65s both;
   }
-  .terrain.revealed .old-pass {
-    display: block;
-    animation: leave-ridge 1s ease-in both;
+  .terrain.arriving .old-pass {
+    animation: depart 520ms ease-in-out both;
   }
-  .terrain.revealed :is(.backdrop, .slope) {
-    animation: higher-pass 1.15s ease-out both;
+  .terrain.arriving .slope {
+    animation: arrive-route 520ms ease-out both;
   }
-  .terrain.revealed:before {
+  .terrain[data-way="back"] {
+    --drift: -1;
+  }
+  @keyframes depart {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      translate: calc(-7% * var(--drift, 1)) 0;
+    }
+  }
+  @keyframes arrive-route {
+    from {
+      opacity: 0;
+      translate: calc(6% * var(--drift, 1)) 0;
+    }
+  }
+  .terrain.revealed.arriving .old-pass {
+    animation: leave-ridge 0.95s ease-in both;
+  }
+  .terrain.revealed.arriving :is(.backdrop, .slope) {
+    animation: higher-pass 1s ease-out both;
+  }
+  .terrain.revealed.arriving:before {
     display: block !important;
     content: "";
     position: absolute;
@@ -608,37 +624,6 @@
   @keyframes step-up {
     to {
       transform: translate(2px, -6px);
-    }
-  }
-  .mountain-2 .season-air:before,
-  .mountain-4 .season-air:before {
-    background: repeating-linear-gradient(
-        90deg,
-        transparent 0 24px,
-        #fff9 24px 37px,
-        transparent 37px 54px
-      )
-      0 0/54px 2px;
-    mask-image: repeating-linear-gradient(
-      0deg,
-      #000 0 2px,
-      transparent 2px 17px
-    );
-    inset: 50% 31% 0 30%;
-    animation: ripple 3s linear infinite;
-  }
-  .mountain-4 .season-air:before {
-    inset: 24% 40% 53% 45%;
-    animation: fall 1s linear infinite;
-  }
-  @keyframes ripple {
-    to {
-      background-position: 54px 0;
-    }
-  }
-  @keyframes fall {
-    to {
-      mask-position: 0 17px;
     }
   }
   .mountain-8 .season-air:before,
@@ -746,7 +731,7 @@
   }
 }
 @media (min-width: 801px) {
-  .app .today .atlas :is(.backdrop, .slope) {
+  .app .today .atlas :is(.backdrop, .slope, .old-pass) {
     top: 54px;
     height: auto;
   }
@@ -880,5 +865,395 @@
   }
   .app .today .atlas .hud.forecast svg {
     display: none;
+  }
+}
+
+/* Trail signs stay upright even when the map changes aspect ratio. */
+.beacon {
+  position: absolute;
+  height: clamp(13px, 8%, 34px);
+  aspect-ratio: 19/24;
+  transform: translate(-14%, -98%);
+  color: #e7d5ac;
+  filter: drop-shadow(1px 1px 0 #30201780);
+}
+.beacon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.beacon.ahead {
+  height: clamp(10px, 6%, 22px);
+  color: #ede2bf;
+}
+.beacon.reached {
+  color: #259575;
+}
+.beacon.upcoming-stop,
+.beacon.selected {
+  color: #ff9932;
+  z-index: 1;
+}
+.beacon.selected {
+  color: #ffdb58;
+}
+.beacon:is(.upcoming-stop, .selected):after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  left: -4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid #fff6bd;
+  box-shadow: 0 0 6px #ffae00;
+}
+.beacon .pennant {
+  transform-origin: 3px 6px;
+}
+.app .forecast .next-flag {
+  color: #ffe899;
+  fill: #e99832;
+  flex: none;
+  width: 19px;
+}
+.terrain .walker.resting .sprite {
+  transform: none;
+}
+.terrain .resting :is(.pickaxe, .staff) {
+  display: none;
+}
+.resting .hiker-body {
+  transform: translateY(2px);
+}
+.resting .footprint {
+  width: 95%;
+}
+.walker .eyes {
+  transform-origin: 22px 15px;
+}
+.walker .hiker-body {
+  transform-origin: 15px 31px;
+}
+.walker .rest-hands {
+  transform-origin: 16px 27px;
+}
+.terrain .walker,
+.beacon,
+.flock,
+.motes {
+  pointer-events: none;
+}
+.terrain .walker {
+  z-index: 2;
+}
+.flock,
+.motes {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app:has(dialog[open]) .atlas .terrain *,
+  .app:has(dialog[open]) .atlas .terrain *:before,
+  .app:has(dialog[open]) .atlas .terrain *:after {
+    animation-play-state: paused;
+  }
+  .walker .eyes {
+    animation: hiker-blink 5.4s steps(1) infinite;
+  }
+  @keyframes hiker-blink {
+    0%,
+    92%,
+    96%,
+    100% {
+      scale: 1;
+    }
+    93%,
+    95% {
+      scale: 1 0.25;
+    }
+  }
+  .walker:not(.walking) .hiker-body {
+    animation: catch-breath 3.4s ease-in-out infinite;
+  }
+  @keyframes catch-breath {
+    50% {
+      scale: 1 0.966;
+    }
+  }
+  .walker.resting .hiker-body {
+    animation-duration: 4.5s;
+  }
+  .walker.resting:not(.paused) .rest-hands {
+    animation: sip 6.8s steps(5) infinite;
+  }
+  @keyframes sip {
+    0%,
+    58%,
+    90%,
+    100% {
+      translate: 0 0;
+    }
+    68%,
+    78% {
+      translate: -2px -4px;
+      rotate: -6deg;
+    }
+  }
+  .walker.paused .rest-hands {
+    animation: study-map 4s steps(4) infinite alternate;
+  }
+  @keyframes study-map {
+    to {
+      rotate: -9deg;
+    }
+  }
+  .walker .steam path {
+    animation: steam 1.8s ease-out infinite;
+  }
+  .walker .steam path + path {
+    animation-delay: -0.85s;
+  }
+  @keyframes steam {
+    from {
+      translate: 0 2px;
+      opacity: 0;
+    }
+    25% {
+      opacity: 1;
+    }
+    to {
+      translate: 2px -6px;
+      opacity: 0;
+    }
+  }
+  .walker.walking .pet:not(.bird) {
+    animation: trot 0.28s steps(3) infinite alternate;
+  }
+  @keyframes trot {
+    to {
+      translate: 0 -9%;
+    }
+  }
+  .foot-dust {
+    position: absolute;
+    bottom: 2%;
+    left: 25%;
+    width: 7%;
+    height: 5%;
+    background: #ffdfaa;
+    box-shadow: -4px -3px #ffe0ad;
+    animation: heel 0.48s steps(6) infinite;
+  }
+  .snow .foot-dust {
+    background: white;
+    box-shadow: -4px -3px #b1dbff;
+  }
+  @keyframes heel {
+    0% {
+      opacity: 0;
+    }
+    20% {
+      opacity: 0.95;
+    }
+    100% {
+      translate: -250% -180%;
+      opacity: 0;
+    }
+  }
+  .beacon.upcoming-stop .pennant,
+  .beacon.selected .pennant {
+    animation: signal 1.9s steps(5) infinite alternate;
+  }
+  @keyframes signal {
+    to {
+      transform: skewY(-13deg) scaleX(0.86);
+    }
+  }
+  .beacon:is(.upcoming-stop, .selected):after {
+    animation: guide-pulse 2.4s ease-out infinite;
+  }
+  @keyframes guide-pulse {
+    0% {
+      scale: 0.5;
+      opacity: 0;
+    }
+    20% {
+      opacity: 1;
+    }
+    80%,
+    100% {
+      scale: 2;
+      opacity: 0;
+    }
+  }
+  .beacon.reached .pennant {
+    animation: raise-flag 0.42s ease-out;
+  }
+  @keyframes raise-flag {
+    from {
+      translate: 0 6px;
+      opacity: 0.5;
+    }
+    65% {
+      translate: 0 -2px;
+    }
+  }
+  .flock {
+    display: flex;
+    position: absolute;
+    top: 31%;
+    left: 0;
+    gap: 8px;
+    align-items: center;
+    animation: cross-sky 39s -13s linear infinite;
+    opacity: 0;
+  }
+  .flock svg {
+    width: clamp(7px, 1vw, 17px);
+    fill: #35283c;
+    animation: wingbeat 0.85s steps(4) infinite alternate;
+  }
+  .flock svg:first-child {
+    margin-top: 9px;
+    width: 9px;
+    animation-delay: -0.4s;
+  }
+  .flock svg:last-child {
+    margin-top: 5px;
+    width: 11px;
+    animation-delay: -0.2s;
+  }
+  [data-sky="noche"] .flock {
+    display: none;
+  }
+  @keyframes wingbeat {
+    to {
+      transform: scaleY(-0.85);
+    }
+  }
+  @keyframes cross-sky {
+    0% {
+      left: -10%;
+      opacity: 0;
+    }
+    12%,
+    53% {
+      opacity: 0.72;
+    }
+    35% {
+      translate: 0 12px;
+    }
+    64%,
+    100% {
+      left: 77%;
+      translate: 0 -24px;
+      opacity: 0;
+    }
+  }
+  .motes {
+    position: absolute;
+    display: block;
+    inset: 0;
+    color: #ffefb6;
+  }
+  .motes i {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    box-shadow: 0 0 5px currentColor;
+    background: currentColor;
+    top: 73%;
+    left: 17%;
+    animation: updraft 9s -3s infinite ease-in-out;
+    opacity: 0;
+  }
+  .motes i:nth-child(2) {
+    top: 60%;
+    left: 28%;
+    animation-delay: -7s;
+  }
+  .motes i:nth-child(3) {
+    top: 66%;
+    left: 48%;
+    animation-delay: -1s;
+  }
+  .motes i:nth-child(4) {
+    top: 50%;
+    left: 57%;
+    animation-delay: -5s;
+  }
+  .motes i:nth-child(5) {
+    top: 44%;
+    left: 80%;
+    animation-delay: -8s;
+  }
+  .motes i:nth-child(6) {
+    top: 82%;
+    left: 72%;
+    animation-delay: -6s;
+  }
+  .mountain-4 .motes,
+  .mountain-1 .motes {
+    color: #fcff88;
+  }
+  .mountain-7 .motes,
+  .mountain-9 .motes {
+    color: #cafcff;
+  }
+  .mountain-8 .motes {
+    color: #ffc1f1;
+  }
+  @keyframes updraft {
+    0%,
+    80%,
+    100% {
+      opacity: 0;
+    }
+    30% {
+      opacity: 0.9;
+      translate: 9px -10px;
+    }
+    60% {
+      opacity: 0.4;
+    }
+    100% {
+      translate: 29px -48px;
+    }
+  }
+  .terrain.mountain-7 .season-air:after {
+    animation: aurora 12s ease-in-out infinite alternate;
+  }
+  @keyframes aurora {
+    to {
+      opacity: 0.32;
+      translate: -5% 0;
+    }
+  }
+  .mountain-2 .season-air:before,
+  .mountain-4 .season-air:before {
+    background: linear-gradient(transparent, #fff8, transparent);
+    inset: 30% auto auto 95%;
+    width: 1%;
+    height: 17%;
+    animation: cascade 2.3s linear infinite;
+    opacity: 0;
+  }
+  .mountain-4 .season-air:before {
+    left: 49%;
+    top: 70%;
+    height: 9%;
+  }
+  @keyframes cascade {
+    0% {
+      opacity: 0;
+    }
+    35% {
+      opacity: 0.8;
+    }
+    100% {
+      opacity: 0;
+      translate: -12px 120%;
+    }
   }
 }

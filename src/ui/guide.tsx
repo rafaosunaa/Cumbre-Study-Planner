@@ -304,6 +304,8 @@ const lessons: Lesson[] = [
     label: "Ver mi travesía",
     keywords: "experiencia xp sellos medallas puntos logros",
     steps: [
+      "La bandera naranja marca el siguiente destino. Cada 100 XP llegarás a otro hito. Los que dejas atrás tienen una bandera verde con una marca de verificación.",
+      "Durante el estudio verás una previsión de la subida. Al pausar, el personaje consulta el mapa. En los descansos toma una bebida caliente. Solo sumas XP al guardar lo que has estudiado.",
       "En Hoy, desliza el paisaje o usa las flechas para explorar los diez mapas. Pulsa Mapa para ver los hitos y Logros para consultar tus sellos. Cada 600 XP desbloqueas un tramo. Al llegar a 6.000 XP coronas la cima y puedes seguir subiendo de nivel.",
       "Suma 10 XP por un día con actividad, un punto por minuto registrado hasta 120 y 5 por ficha diferente repasada hasta cinco al día. Cada 100 XP subes de nivel.",
       "Los días libres de tu horario no rompen la racha. Puedes ocultar la travesía en Configuración → Preferencias.",

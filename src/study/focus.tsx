@@ -1,5 +1,6 @@
 import { timerKey } from "../data/storage.ts";
-import { Landscape } from "../expedition/landscape.tsx";
+import { Landscape, useAscent } from "../expedition/landscape.tsx";
+import { span } from "../expedition/routes.ts";
 import { starter } from "../expedition/expedition.ts";
 import { trail } from "../expedition/trail.ts";
 import { today } from "../domain/model.ts";
@@ -120,6 +121,13 @@ export function Focus({
   const projected =
     Math.min(Math.max(0, 120 - stats.minutes), total / 60000) +
     (total > 0 && !stats.earned ? 10 : 0);
+  // Preview movement without unlocking a map or committing unconfirmed minutes.
+  const ceiling = (Math.floor(stats.xp / span) + 1) * span - 0.01;
+  const preview = useAscent(
+    Math.min(ceiling, stats.xp + projected),
+    !timer.start || timer.rest || !left,
+  );
+  const paused = !!timer.minutes && !timer.rest && (!timer.start || !left);
   const goal = s.goals.find((g) => g.id === x?.g);
   const material = s.materials.find((m) => m.id === goal?.materialId);
   const prior = s.log
@@ -146,7 +154,8 @@ export function Focus({
           <div className="map-view">
             <Landscape
               h={s.explorer ?? starter}
-              xp={stats.xp}
+              xp={preview}
+              paused={paused}
               walking={!!timer.start && !!left && !timer.rest}
               rest={timer.rest}
             />
@@ -155,7 +164,11 @@ export function Focus({
             {timer.rest
               ? "Descanso en la ruta"
               : timer.minutes
-                ? "Avance previsto · +" +
+                ? (!left
+                    ? "Ronda completada · +"
+                    : paused
+                      ? "En pausa · +"
+                      : "Avance previsto · +") +
                   Math.floor(projected) +
                   " XP al registrar"
                 : (s.explorer?.name ?? starter.name) +

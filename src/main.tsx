@@ -231,6 +231,16 @@ function App({ data }: { data: State }) {
     }
   };
   const [courseId, chooseCourse] = useState("");
+  const page = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (!page.current || matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
+    const transition = page.current.animate(
+      [{ opacity: 0.55 }, { opacity: 1 }],
+      { duration: 230, easing: "cubic-bezier(.2,.65,.25,1)" },
+    );
+    return () => transition.cancel();
+  }, [view, courseId]);
   const course = s.courses.find(
     (c) =>
       c.id === courseId &&
@@ -804,7 +814,7 @@ function App({ data }: { data: State }) {
         </footer>
       </aside>
       <nav>{navigation}</nav>
-      <main className={view === 0 ? "today" : undefined}>
+      <main ref={page} className={view === 0 ? "today" : undefined}>
         <p
           key={view + "-" + s.rev}
           hidden

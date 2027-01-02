@@ -1,6 +1,6 @@
 import { Ivy } from "./valley.tsx";
 import { Relic } from "./world.tsx";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   LockKeyhole,
@@ -61,13 +61,13 @@ export function CampMenu({
   );
 }
 export function Adventure({ s, show }: { s: State; show: (v: Panel) => void }) {
+  const day = today();
   const h = s.explorer ?? starter,
-    t = trail(s, today()),
+    t = useMemo(() => trail(s, day), [s, day]),
     way = locationAt(t.xp);
   const [slide, setSlide] = useState<{
     route: number;
     origin: number;
-    direction: number;
   }>();
   const drag = useRef<{ id: number; x: number; y: number } | undefined>(
     undefined,
@@ -86,6 +86,8 @@ export function Adventure({ s, show }: { s: State; show: (v: Panel) => void }) {
     return () => window.clearTimeout(end);
   }, [t.xp]);
   const prior = locationAt(before);
+  const nextStop = landmarks[live.route]?.[live.index + 1];
+  const distanceToStop = 100 - (live.altitude % 100);
   const here = route === way.route;
   const locked = route > way.route;
   const name = mountains[route];
@@ -107,14 +109,13 @@ export function Adventure({ s, show }: { s: State; show: (v: Panel) => void }) {
     setSlide({
       route: next,
       origin: way.route,
-      direction: Math.sign(next - route),
     });
   }
   return (
     <div className="camp">
       <div
         className="atlas"
-        data-direction={slide?.direction}
+
         data-route={route}
         data-high={here && live.y < 60}
         role="region"
@@ -173,6 +174,7 @@ export function Adventure({ s, show }: { s: State; show: (v: Panel) => void }) {
             xp={frame}
             view={here ? undefined : route}
             walking={here && frame < t.xp}
+            rest={here && t.rest && !t.earned && frame === t.xp}
             sceneryOnly={!here}
             unlock={here && prior.route < live.route}
           />
@@ -197,7 +199,7 @@ export function Adventure({ s, show }: { s: State; show: (v: Panel) => void }) {
                     {wallet(h, t)}
                   </span>
                   <small>
-                    {frame} XP · Hoy +{t.earned}
+                    {live.altitude} XP · Hoy +{t.earned}
                     <span className="week-earnings"> · Semana +{t.weekXP}</span>
                   </small>
                 </span>
@@ -221,7 +223,9 @@ export function Adventure({ s, show }: { s: State; show: (v: Panel) => void }) {
                   </span>
                 </span>
                 <span className="hud forecast">
-                  {!live.done && live.route < last ? (
+                  {nextStop ? (
+                    <Flag className="next-flag" aria-hidden />
+                  ) : !live.done && live.route < last ? (
                     <img src={thumbnail(live.route + 1)} alt="" />
                   ) : (
                     <Trophy />
@@ -230,9 +234,9 @@ export function Adventure({ s, show }: { s: State; show: (v: Panel) => void }) {
                     <strong>
                       {live.done
                         ? "¡Cima conquistada!"
-                        : (mountains[live.route + 1] ?? "Cima")}
+                        : (nextStop ?? mountains[live.route + 1] ?? "Cima")}
                     </strong>
-                    {live.done ? "6.000 m" : "Faltan " + live.remaining + " XP"}
+                    {live.done ? "6.000 m" : "Faltan " + distanceToStop + " XP"}
                   </span>
                 </span>
               </span>
@@ -287,7 +291,16 @@ export function Adventure({ s, show }: { s: State; show: (v: Panel) => void }) {
           Mapa {route + 1} de {last + 1}. {name}. {here ? "Ruta actual. " : ""}
           {status} Nivel {t.level}. {t.xp} XP. Hoy {t.earned}, semana {t.weekXP}
           . Racha de {t.streak} días. Mapa {way.percent}%. Aventura {way.global}
-          %. {way.remaining} XP hasta el final del mapa.
+          %. {way.remaining} XP hasta el final del mapa.{" "}
+          {here &&
+            !way.done &&
+            "Próximo destino, " +
+              (landmarks[way.route]?.[way.index + 1] ??
+                mountains[way.route + 1] ??
+                "Cima") +
+              ". Faltan " +
+              (100 - (way.altitude % 100)) +
+              " XP."}
         </span>
         <button
           type="button"

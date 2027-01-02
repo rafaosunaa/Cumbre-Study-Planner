@@ -163,3 +163,58 @@ test("Las diez subidas tienen arte panorámico y una cima más alta que la salid
   }
   expect(scenes.size).toBe(10);
 });
+
+test("Los hitos siguen el avance y las vistas previas no cambian de destino", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await importWalk(page, 15);
+  const atlas = page.locator(".atlas");
+  await expect(atlas.locator(".beacon.reached")).toHaveCount(1);
+  await expect(atlas.locator(".beacon.upcoming-stop")).toHaveCount(1);
+  await expect(atlas.locator(".forecast")).toContainText("Primer cercado");
+  await expect(atlas.locator(".forecast")).toContainText("Faltan 75 XP");
+  await atlas.locator(".next").click();
+  await expect(atlas.locator(".beacon.upcoming-stop")).toHaveCount(0);
+  await atlas.locator(".previous").click();
+  await expect(atlas.locator(".forecast")).toContainText("Faltan 75 XP");
+  await expect(atlas.locator(".walker")).toBeVisible();
+  expect(
+    await atlas
+      .locator(".terrain")
+      .evaluate((el) => el.getAnimations({ subtree: true }).length),
+  ).toBe(0);
+});
+
+test("Al cambiar de montaña espera la imagen y descarta las peticiones antiguas", async ({
+  page,
+}) => {
+  let release;
+  const wait = new Promise((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/ascent-1.webp", async (route) => {
+    await wait;
+    await route.continue();
+  });
+  try {
+    await page.goto("./");
+    const atlas = page.locator(".atlas");
+    await atlas.locator(".next").click();
+    await expect(atlas.locator(".waiting .old-pass")).toBeVisible();
+    await atlas.locator(".next").click();
+    await expect(atlas.locator(".mountain-2:not(.waiting)")).toBeVisible();
+
+    release();
+    await page.evaluate(async () => {
+      const img = new Image();
+      img.src = "./ascent-1.webp";
+      await img.decode();
+    });
+    await expect(
+      atlas.locator(".mountain-2:not(.waiting) .backdrop"),
+    ).toHaveCSS("background-image", /ascent-2/);
+  } finally {
+    release();
+  }
+});

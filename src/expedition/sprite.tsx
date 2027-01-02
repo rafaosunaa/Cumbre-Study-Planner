@@ -26,9 +26,11 @@ const hats = {
 export const Avatar = memo(function Avatar({
   h,
   portrait = false,
+  pose = "stand",
 }: {
   h: Explorer;
   portrait?: boolean;
+  pose?: "stand" | "tea" | "map";
 }) {
   const [coat, shade] = coats[h.jacket] ?? coats.gold,
     [pack, shadow] = packs[h.bag] ?? packs.leather,
@@ -40,19 +42,33 @@ export const Avatar = memo(function Avatar({
       aria-hidden="true"
       viewBox={portrait ? "0 0 34 30" : "0 0 35 42"}
       className="sprite"
+      data-pose={pose}
       shapeRendering="crispEdges"
     >
       <g fill="#281e24">
-        <g className="foot-b">
-          <path d="M15 29h9v5h2v3h3v4H19v-4h-4z" />
-          <path fill="#57626a" d="M17 31h5v4h2v2h-4v-2h-3z" />
-          <path fill="#a76233" d="M21 37h4v1h2v1h-6z" />
-        </g>
-        <g className="foot-a">
-          <path d="M10 28h10v6h-3v4h3v3H9v-6h1z" />
-          <path fill="#364456" d="M12 30h5v3h-2v3h-4z" />
-          <path fill="#ae6632" d="M11 36h4v2h2v1h-6z" />
-        </g>
+        {pose !== "stand" ? (
+          <g>
+            <path d="M2 36h3v-4h14v2h3v7H2z" />
+            <path fill="#827478" d="M4 37h3v-4h10v2h3v4H4z" />
+            <path fill="#b9ada1" d="M7 34h10v2H7z" />
+            <path d="M12 30h15v6h4v5h-9v-5h-2v5h-7v-5h-1z" />
+            <path fill="#536176" d="M14 31h11v5h-2v-2h-5v3h-4z" />
+            <path fill="#b2673c" d="M23 37h5v2h-5zM14 38h4v1h-4z" />
+          </g>
+        ) : (
+          <>
+            <g className="foot-b">
+              <path d="M15 29h9v5h2v3h3v4H19v-4h-4z" />
+              <path fill="#57626a" d="M17 31h5v4h2v2h-4v-2h-3z" />
+              <path fill="#a76233" d="M21 37h4v1h2v1h-6z" />
+            </g>
+            <g className="foot-a">
+              <path d="M10 28h10v6h-3v4h3v3H9v-6h1z" />
+              <path fill="#364456" d="M12 30h5v3h-2v3h-4z" />
+              <path fill="#ae6632" d="M11 36h4v2h2v1h-6z" />
+            </g>
+          </>
+        )}
         <g className="hiker-body">
           <path d="M9 18h14v4h2v10H8V20h1Z" />
           <path fill={shade} d="M11 20h11v3h1v7H10v-8h1Z" />
@@ -90,8 +106,11 @@ export const Avatar = memo(function Avatar({
           <path d="M10 5h14v2h3v7h2v3h-3v3h-3v1H12v-2H9v-3H7V8h3z" />
           <path fill={locks} d="M11 6h12v2h2v7h-5v4h-7v-2h-3v-3H9V8h2z" />
           <path fill={face} d="M18 10h7v5h2v1h-3v3h-8v-2h-3v-3h3v1h2z" />
-          <path fill="#fff" d="M21 12h3v4h-3z" />
-          <path d="M22 12h2v4h-2zM20 17h3v1h-3z" />
+          <g className="eyes">
+            <path fill="#fff" d="M21 12h3v4h-3z" />
+            <path d="M22 12h2v4h-2z" />
+          </g>
+          <path d="M20 17h3v1h-3z" />
           <path fill="#cb6a46" d="M17 16h3v1h-3z" />
           <path fill={locks} d="M15 8h10v3h-5v2h-2v2h-2v-4h-1z" />
           {h.style === 2 && (
@@ -129,6 +148,33 @@ export const Avatar = memo(function Avatar({
                 <path fill={cap} stroke="#281e24" d="M4 9h28v3H4z" />
               )}
             </>
+          )}
+          {pose !== "stand" && (
+            <g className="rest-hands">
+              <path d="M15 22h6v3h8v5H17v-2h-2Z" />
+              <path fill={coat} d="M16 23h4v3h5v2h-7v-2h-2Z" />
+              {pose === "tea" ? (
+                <>
+                  <path d="M22 21h9v1h3v5h-3v2h-8z" />
+                  <path fill="#fff3cd" d="M23 22h7v6h-6zM31 23h2v3h-2z" />
+                  <path fill="#9e5534" d="M24 22h5v1h-5z" />
+                  <g fill="#fffbe4" className="steam">
+                    <path d="M27 20v-3h1v-3h1v4h-1v2z" />
+                    <path d="M30 19v-3h1v-3h1v4h-1v2z" />
+                  </g>
+                </>
+              ) : (
+                <>
+                  <path d="M20 22l6 1 4-2 5 1-2 9-5-1-4 2-6-2z" />
+                  <path
+                    fill="#ffde93"
+                    d="M21 23l5 1 4-2 4 1-2 7-4-1-4 2-5-2z"
+                  />
+                  <path stroke="#b65c39" fill="none" d="M21 28l3-2 3 2 4-4" />
+                </>
+              )}
+              <path fill={face} d="M22 26h3v3h-3z" />
+            </g>
           )}
         </g>
       </g>
