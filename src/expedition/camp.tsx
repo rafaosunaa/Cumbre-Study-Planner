@@ -22,7 +22,7 @@ import {
   mountains,
 } from "./expedition.ts";
 import { Avatar, Coin, Pet } from "./sprite.tsx";
-import { Landscape, panorama, useAscent } from "./landscape.tsx";
+import { Landscape, thumbnail, useAscent } from "./landscape.tsx";
 import type { Commit } from "../study/forms.tsx";
 type Props = { s: State; commit: Commit };
 export const sections = [
@@ -116,15 +116,6 @@ export function Adventure({ s, show }: { s: State; show: (v: Panel) => void }) {
         className="atlas"
         data-direction={slide?.direction}
         data-route={route}
-        data-clear={
-          here && live.y < 69
-            ? live.x < 38
-              ? "left"
-              : live.x > 62
-                ? "right"
-                : undefined
-            : undefined
-        }
         data-high={here && live.y < 60}
         role="region"
         aria-label="Mapas de la travesía"
@@ -187,57 +178,62 @@ export function Adventure({ s, show }: { s: State; show: (v: Panel) => void }) {
           />
           {here ? (
             <>
-              <span className="hud player">
-                <Avatar h={h} portrait />
-                <span>
-                  <b>{h.name}</b>
-                  <span>Nivel {t.level}</span>
-                  <span className="bar-xp">
-                    <span style={{ width: (frame % 100) + "%" }} />
-                  </span>
-                  <small>{t.xp % 100} / 100 XP</small>
-                </span>
-              </span>
-              <span className="hud purse">
-                <span>
-                  <Relic index={11} />
-                  {t.streak} {t.streak === 1 ? "día" : "días"} <Coin />
-                  {wallet(h, t)}
-                </span>
-                <small>
-                  {frame} XP · Hoy +{t.earned} · Semana +{t.weekXP}
-                </small>
-              </span>
-              <span className="hud place">
-                <span>
-                  <strong>
-                    {live.route + 1}/10 · {live.name}
-                  </strong>
-                  <span className="milestone">
-                    {live.done ? "Cima" : landmarks[live.route]?.[live.index]} ·{" "}
-                    {live.altitude} m
-                  </span>
-                  <span className="gauge">
-                    <i style={{ width: live.percent + "%" }} />
-                  </span>
+              <span className="climber-stats">
+                <span className="hud player">
+                  <Avatar h={h} portrait />
                   <span>
-                    Mapa {live.percent}% · Global {live.global}%
+                    <b>{h.name}</b>
+                    <span>Nivel {t.level}</span>
+                    <span className="bar-xp">
+                      <span style={{ width: (frame % 100) + "%" }} />
+                    </span>
+                    <small>{t.xp % 100} / 100 XP</small>
                   </span>
                 </span>
+                <span className="hud purse">
+                  <span>
+                    <Relic index={11} />
+                    {t.streak} {t.streak === 1 ? "día" : "días"} <Coin />
+                    {wallet(h, t)}
+                  </span>
+                  <small>
+                    {frame} XP · Hoy +{t.earned}
+                    <span className="week-earnings"> · Semana +{t.weekXP}</span>
+                  </small>
+                </span>
               </span>
-              <span className="hud forecast">
-                {!live.done && live.route < last ? (
-                  <img src={panorama(live.route + 1)} alt="" />
-                ) : (
-                  <Trophy />
-                )}
-                <span>
-                  <strong>
-                    {live.done
-                      ? "¡Cima conquistada!"
-                      : (mountains[live.route + 1] ?? "Cima")}
-                  </strong>
-                  {live.done ? "6.000 m" : "Faltan " + live.remaining + " XP"}
+              <span className="ridge-progress">
+                <span className="hud place">
+                  <span>
+                    <strong>
+                      {live.route + 1}/10 · {live.name}
+                    </strong>
+                    <span className="milestone">
+                      {live.done ? "Cima" : landmarks[live.route]?.[live.index]}{" "}
+                      · {live.altitude} m
+                    </span>
+                    <span className="gauge">
+                      <i style={{ width: live.percent + "%" }} />
+                    </span>
+                    <span>
+                      Mapa {live.percent}% · Global {live.global}%
+                    </span>
+                  </span>
+                </span>
+                <span className="hud forecast">
+                  {!live.done && live.route < last ? (
+                    <img src={thumbnail(live.route + 1)} alt="" />
+                  ) : (
+                    <Trophy />
+                  )}
+                  <span>
+                    <strong>
+                      {live.done
+                        ? "¡Cima conquistada!"
+                        : (mountains[live.route + 1] ?? "Cima")}
+                    </strong>
+                    {live.done ? "6.000 m" : "Faltan " + live.remaining + " XP"}
+                  </span>
                 </span>
               </span>
               {before < t.xp && (
@@ -631,7 +627,7 @@ export function Expedition({ s }: { s: State }) {
                 className={future ? "future" : ""}
               >
                 {future ? <LockKeyhole /> : active ? <Flag /> : <Check />}
-                <img src={panorama(i)} alt="" />
+                <img src={thumbnail(i)} alt="" />
                 <span>
                   {i + 1} · {name}
                   <small>

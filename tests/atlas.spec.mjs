@@ -128,3 +128,38 @@ test("Una sesión cruza los 600 XP y conserva el desbloqueo", async ({
   await click("Volver a mi ruta");
   await expect(page.locator(".expedition .walker")).toBeVisible();
 });
+
+test("Las diez subidas tienen arte panorámico y una cima más alta que la salida", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const atlas = page.locator(".atlas");
+  const scenes = new Set();
+  for (let i = 0; i < 10; i++) {
+    const terrain = atlas.locator(".mountain-" + i);
+    await expect(terrain).toBeVisible();
+    const scene = await terrain.evaluate(async (element) => {
+      const image = new Image();
+      image.src = getComputedStyle(
+        element.querySelector(".backdrop"),
+      ).backgroundImage.split('"')[1];
+      await image.decode();
+      const markers = [...element.querySelectorAll(".trail-line circle")].map(
+        (node) => node.cy.baseVal.value,
+      );
+      return {
+        url: image.src,
+        width: image.naturalWidth,
+        height: image.naturalHeight,
+        markers,
+      };
+    });
+    scenes.add(scene.url);
+    expect(scene.width).toBeGreaterThanOrEqual(2000);
+    expect(scene.height).toBeGreaterThanOrEqual(640);
+    expect(scene.markers).toHaveLength(7);
+    expect(scene.markers[0] - scene.markers.at(-1)).toBeGreaterThan(192);
+    if (i < 9) await atlas.locator(".next").click();
+  }
+  expect(scenes.size).toBe(10);
+});

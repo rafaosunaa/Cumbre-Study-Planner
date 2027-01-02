@@ -161,13 +161,6 @@
 }
 .backdrop {
   background: center/100% 100% no-repeat;
-  image-rendering: pixelated;
-}
-.mountain-1 .backdrop {
-  filter: hue-rotate(-34deg) saturate(1.2);
-}
-.mountain-2 .backdrop {
-  filter: hue-rotate(35deg) saturate(0.72) brightness(1.08);
 }
 .dark .terrain .backdrop {
   filter: brightness(0.58) saturate(0.82) hue-rotate(18deg);

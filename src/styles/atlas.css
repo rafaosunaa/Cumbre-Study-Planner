@@ -206,6 +206,7 @@
   }
 }
 
+.slope,
 .trail-line,
 .old-pass,
 .terrain.mist:after,
@@ -223,17 +224,17 @@
 .terrain.mist,
 .future img,
 .forecast img {
-  filter: saturate(0.42) brightness(0.83);
+  filter: saturate(0.85) brightness(0.96);
 }
 .terrain.mist:after,
 .terrain.revealed:after {
   content: "";
-  background: linear-gradient(165deg, #27254288, #aaa8ce38 55%, #515576bb);
+  background: linear-gradient(165deg, #27254255, #aaa8ce0d 55%, #23203c59);
 }
 .old-pass {
   background-size: 100% 100%;
   image-rendering: pixelated;
-  left: -80%;
+  z-index: 3;
 }
 .terrain.revealed:after,
 .old-pass {
@@ -373,7 +374,6 @@
 .summit-list img {
   width: 26%;
   border-radius: 3px;
-  image-rendering: pixelated;
 }
 .summit-list small {
   display: block;
@@ -519,12 +519,10 @@
   }
   .terrain.revealed .old-pass {
     display: block;
+    animation: leave-ridge 1s ease-in both;
   }
-  .terrain.revealed :is(.backdrop, .old-pass, .walker, .trail-line) {
-    animation: pan 1.2s cubic-bezier(0.3, 0, 0.2, 1) both;
-  }
-  .terrain.revealed .walker {
-    animation-name: carry;
+  .terrain.revealed :is(.backdrop, .slope) {
+    animation: higher-pass 1.15s ease-out both;
   }
   .terrain.revealed:before {
     display: block !important;
@@ -566,19 +564,22 @@
       visibility: hidden;
     }
   }
-  @keyframes pan {
-    from {
-      translate: 80% 0;
+  @keyframes leave-ridge {
+    to {
+      translate: -12% 72%;
+      opacity: 0;
     }
   }
-  .terrain.revealed {
-    container-type: inline-size;
-  }
-  @keyframes carry {
+  @keyframes higher-pass {
     from {
-      translate: 80cqw 0;
+      translate: 8% -42%;
+      opacity: 0;
+    }
+    55% {
+      opacity: 1;
     }
   }
+
   .climb.walking .pickaxe {
     animation: reach 0.5s steps(4) infinite alternate;
   }
@@ -660,29 +661,55 @@
 .app .camp .atlas-arrow[aria-disabled="true"]:focus-visible {
   opacity: 1;
 }
+.climber-stats,
+.ridge-progress {
+  display: contents;
+}
 @media (min-width: 621px) {
-  .app .today .camp .atlas .hud.player {
+  .app .today .atlas .climber-stats,
+  .app .today .atlas .ridge-progress {
+    position: absolute;
+    display: flex;
+    z-index: 3;
+    align-items: stretch;
+  }
+  .app .today .atlas .climber-stats {
     left: 2%;
-    max-width: 27%;
+    top: max(60px, 18%);
+    gap: 10px;
+    max-width: 44%;
+  }
+  .app .today .atlas .ridge-progress {
+    right: 2%;
+    bottom: max(20px, 6%);
+    max-width: 45%;
+  }
+  .app
+    .today
+    .camp
+    .atlas
+    .journey
+    :is(.climber-stats, .ridge-progress)
+    > .hud {
+    position: static;
     padding-inline: 6px;
     gap: 6px;
+  }
+  .app .today .camp .atlas .hud.player {
+    min-width: 0;
   }
   .app .today .camp .atlas .hud.player > span {
     min-width: 0;
     grid-template-columns: minmax(0, 1fr) max-content;
   }
-  .app .today .camp .atlas .hud.purse {
-    right: 2%;
-    max-width: 28%;
-    padding-inline: 6px;
+  .app .today .atlas .hud.forecast {
+    min-width: 0;
   }
-  .app .today .camp .atlas[data-clear="left"] .hud.player {
-    left: auto;
-    right: 32%;
-  }
-  .app .today .camp .atlas[data-clear="right"] .hud.purse {
-    right: auto;
-    left: 32%;
+  .app .today .atlas .hud.purse {
+    white-space: nowrap;
+    flex-shrink: 0;
+    gap: 3px;
+    align-content: center;
   }
   .app .today .camp .atlas .previous {
     left: 4px;
@@ -690,21 +717,11 @@
   .app .today .camp .atlas .next {
     right: 4px;
   }
-  .app .today .atlas[data-route="9"] .terrain {
-    top: 62px;
-    overflow: visible;
-  }
-  .app .today .atlas[data-route="9"] .terrain .backdrop {
-    mask-image: linear-gradient(transparent, #000 12%);
-  }
-  .app .today .atlas[data-route="9"] .journey {
-    background: linear-gradient(#1b254b, #514888 30%);
-  }
-  .app .today .atlas[data-route="9"] .walker {
-    height: 16%;
+  .app .today .atlas .walker {
+    height: 21%;
   }
 }
-@media (min-width: 621px) and (max-width: 1100px) {
+@media (min-width: 621px) and (max-width: 1260px) {
   .app .today .camp .atlas .hud.player .sprite {
     display: none;
   }
@@ -728,9 +745,48 @@
     grid-column: 1/-1;
   }
 }
-@media (max-width: 800px) {
-  .app .today .atlas[data-route="9"] .terrain {
-    top: 0;
+@media (min-width: 801px) {
+  .app .today .atlas :is(.backdrop, .slope) {
+    top: 54px;
+    height: auto;
+  }
+  .app .today .atlas .backdrop {
+    overflow: visible;
+  }
+  .app .today .atlas .backdrop:before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: inherit;
+    filter: blur(6px);
+    mask-image: linear-gradient(transparent, black 10%);
+    transform: translateY(calc(-100% + 24px)) scaleY(-1);
+  }
+  .app .today .camp .orb {
+    top: calc(54px + var(--orb-y));
+  }
+}
+@media (min-width: 621px) and (max-width: 1260px) {
+  .app .today .atlas .climber-stats {
+    max-width: 42%;
+    gap: 5px;
+  }
+  .app .today .atlas .forecast img {
+    display: none;
+  }
+  .app .today .atlas .forecast {
+    font-size: 11px;
+  }
+  .app .today .atlas .hud.place:has(+ .forecast) {
+    min-width: 153px;
+  }
+}
+@media (min-width: 621px) and (max-width: 800px) {
+  .app .today .atlas .climber-stats {
+    top: 5%;
+  }
+  .app .today .atlas .ridge-progress {
+    bottom: 8px;
   }
 }
 @media (max-width: 620px) {
@@ -762,5 +818,67 @@
       translate: 0 6px;
       opacity: 0.5;
     }
+  }
+}
+
+@media (min-width: 621px) and (max-width: 1260px) {
+  .app .today .atlas .purse .week-earnings {
+    display: none;
+  }
+  .app .today .atlas .hud.place:has(+ .forecast) > span {
+    grid-template-columns: auto;
+  }
+  .app .today .atlas .hud.place .gauge {
+    display: none;
+  }
+  .app .today .atlas .ridge-progress .hud :is(strong, span) {
+    font-size: 11px;
+  }
+  .app .today .atlas .ridge-progress .hud > span {
+    gap: 2px;
+  }
+  .app .today .atlas .hud.player b {
+    font-size: 21px;
+  }
+  .app .today .atlas .hud.player small {
+    font-size: 10px;
+  }
+  .app .today .camp .atlas .hud.player > span {
+    column-gap: 4px;
+  }
+}
+.app .camp .terrain .atmosphere {
+  mask-image: linear-gradient(110deg, #000 55%, #0005 88%);
+}
+.app[data-sky="noche"] .terrain {
+  --lightness: 0.68;
+}
+.app[data-sky="noche"] .camp .terrain .atmosphere {
+  mask-image: linear-gradient(115deg, black 40%, #0007 83%);
+}
+@media (min-width: 621px) {
+  .app .camp .orb {
+    left: calc(35% + var(--orb-x) * 0.5);
+  }
+  .app .today .atlas .ridge-progress .forecast > span {
+    line-height: 1.04;
+  }
+}
+@media (min-width: 621px) and (max-width: 960px) {
+  .app .today .camp .atlas .hud.purse > span {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .app .today .camp .atlas .hud.purse .coin {
+    margin-left: 2px;
+  }
+  .app .today .atlas .hud.purse {
+    padding-block: 4px;
+  }
+  .app .today .atlas .hud.place:has(+ .forecast) {
+    min-width: 145px;
+  }
+  .app .today .atlas .hud.forecast svg {
+    display: none;
   }
 }

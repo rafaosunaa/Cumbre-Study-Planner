@@ -648,15 +648,22 @@ test("XP limitada por día, sin duplicar fichas ni contar registros futuros", ()
   assert.equal(trail({ ...s, log: [{ ...l, m: 0, q: 0 }] }, date).xp, 15);
 });
 
-test("la ruta enlaza sus diez mapas y mantiene la cima sin recortar los XP", () => {
-  for (let i = 1; i < 10; i++) {
-    const before = locationAt(i * 600 - 0.001),
-      next = locationAt(i * 600);
-    assert.ok(Math.abs(before.y - next.y) < 0.001);
-    assert.ok(Math.abs(before.x - 80 - next.x) < 0.001);
-    assert.equal(next.remaining, 600);
-    assert.equal(next.global, i * 10);
+test("cada montaña gana altura y los cambios de mapa conservan el desnivel acumulado", () => {
+  for (let i = 0; i < 10; i++) {
+    const start = locationAt(i * 600);
+    assert.equal(start.remaining, 600);
+    assert.equal(start.global, i * 10);
+    let last = start;
+    for (let n = 1; n < 600; n++) {
+      const current = locationAt(i * 600 + n);
+      assert.ok(current.x > last.x && current.y <= last.y);
+      assert.equal(current.index, Math.floor(n / 100));
+      last = current;
+    }
+    assert.ok(start.y - last.y > 60);
+    assert.equal(locationAt((i + 1) * 600).altitude, last.altitude + 1);
   }
+  assert.equal(locationAt(5700).climbing, false);
   assert.equal(locationAt(5999).done, false);
   assert.equal(locationAt(6000).percent, 100);
   assert.deepEqual(locationAt(6500), locationAt(6000));
